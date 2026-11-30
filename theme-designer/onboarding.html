@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ThemeCAD — Onboarding Reference</title>
+  <meta name="description" content="Quick start, JavaScript theme module format, Node.js CLI reference, and extensible theme manifest guide for ThemeCAD."/>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
+  <link rel="alternate" type="text/markdown" href="./onboarding.md"/>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0d14;
+      --surface: #0d1117;
+      --surface-2: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --link: #58a6ff;
+      --code-bg: #161b22;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.65 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    header a:first-child {
+      color: var(--text);
+      font-weight: 700;
+      margin-right: auto;
+    }
+    header a:hover, header a.active {
+      color: var(--link);
+    }
+    header a.raw-md {
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    header a.raw-md:hover {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; gap: 24px; }
+      .toc { position: static !important; }
+    }
+    .toc {
+      position: sticky;
+      top: 64px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .toc h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc li { margin: 5px 0; }
+    .toc a { color: var(--muted); text-decoration: none; }
+    .toc a:hover { color: var(--link); }
+    article { min-width: 0; }
+    article h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.25; }
+    article h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 16px; margin: 24px 0 8px; }
+    article p { margin: 0 0 14px; }
+    article a { color: var(--link); }
+    article ul, article ol { margin: 0 0 16px; padding-left: 24px; }
+    article li { margin: 5px 0; }
+    article hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+    code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+      <a href="./index.html">Theme CAD</a>
+      <a class="active" href="./onboarding.html" aria-current="page">Onboarding</a>
+      <a href="./language.html">Language Guide</a>
+      <a class="raw-md" href="./onboarding.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
+  </header>
+  <div class="layout">
+    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-quick-start">1. Quick Start</a></li><li><a href="#2-the-themecad-js-module-format">2. The <code>.themecad.js</code> Module Format</a></li><li><a href="#3-cli-reference">3. CLI Reference</a></li><li><a href="#4-extensible-theme-collections-via-themes-js">4. Extensible Theme Collections via <code>themes.js</code></a></li><li><a href="#5-onboarding-workflows">5. Onboarding Workflows</a></li><li><a href="#6-worked-example-site-themecad-js">6. Worked Example (<code>site.themecad.js</code>)</a></li><li><a href="#7-pre-ship-checklist">7. Pre-Ship Checklist</a></li></ul></nav>
+    <article>
+<h1 id="themecad-onboarding-reference">ThemeCAD — Onboarding Reference</h1>
+<p><em>For humans and AI coding agents.</em> Everything you need to set up ThemeCAD on a new or existing website, author a JavaScript theme module (<code>.themecad.js</code>), solve it directly to production CSS and a runtime theme manifest with Node.js (zero install), and open it in the ThemeCAD web UI.</p>
+<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>Standalone Node.js CLI (Node 18+, zero deps):</strong> <code>https://pcad.cognotik.com/themecad.mjs</code></li><li><strong>Language Guide (PCS syntax &amp; constraints):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li></ul>
+<hr/>
+<h2 id="1-quick-start">1. Quick Start</h2>
+<h3 id="1-1-fetch-the-standalone-cli">1.1 Fetch the standalone CLI</h3>
+<p>ThemeCAD ships a single-file, zero-dependency ES module CLI directly from the website — no <code>npm install</code> or <code>package.json</code> required:</p>
+<pre><code class="language-bash">mkdir -p .themecad
+curl -fsSL https://pcad.cognotik.com/themecad.mjs -o .themecad/themecad.mjs</code></pre>
+<h3 id="1-2-create-or-scaffold-a-theme-module">1.2 Create or scaffold a theme module</h3>
+<pre><code class="language-bash">node .themecad/themecad.mjs init theme.themecad.js</code></pre>
+<p>Or write <code>theme.themecad.js</code> directly (see §2 and §6).</p>
+<h3 id="1-3-solve-directly-to-css-js-theme-manifest">1.3 Solve directly to CSS + JS theme manifest</h3>
+<pre><code class="language-bash">node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code></pre>
+<p>This parses the constraint sketch, solves all themes in perceptual OKLab space, checks WCAG/APCA contrast and sRGB gamut rules, writes:</p>
+<ol><li><code>tokens.css</code> (custom properties for <code>:root</code>, <code>@media (prefers-color-scheme)</code>, <code>[data-theme=&quot;...&quot;]</code>, and/or <code>.theme-...</code>), and</li><li><code>themes.js</code> (an ES module manifest summarizing every available theme with labels, <code>colorScheme</code>, preview hex <code>swatches</code>, and an <code>applyTheme()</code> helper),</li></ol>
+<p>and prints a machine-readable JSON report.</p>
+<h3 id="1-4-iterate-until-unmetcount-0">1.4 Iterate until <code>unmetCount === 0</code></h3>
+<p>Check <code>unmetCount</code> and <code>themes.&lt;name&gt;.unmet</code> in the JSON report. Adjust constraints, anchors, or dark-theme seeds in <code>theme.themecad.js</code> and re-run with <code>--strict --json</code> until <code>unmetCount</code> is <code>0</code>.</p>
+<h3 id="1-5-wire-into-your-site">1.5 Wire into your site</h3>
+<ol><li>Load <code>tokens.css</code> <strong>first</strong>, before component stylesheets, and replace colour literals with <code>var(--color-...)</code>.</li><li>Import <code>themes.js</code> in your theme switcher so the UI supports an extensible theme collection automatically (see §4).</li><li>Never hand-edit <code>tokens.css</code> or <code>themes.js</code> — edit <code>theme.themecad.js</code> and re-run the CLI.</li></ol>
+<h3 id="1-6-open-in-the-themecad-web-ui-visual-inspection-editing">1.6 Open in the ThemeCAD Web UI (visual inspection &amp; editing)</h3>
+<p>The exact same <code>theme.themecad.js</code> file opens directly in <code>https://pcad.cognotik.com/</code>:</p>
+<ul><li>Click <strong>Open…</strong> or drag-and-drop <code>theme.themecad.js</code> onto the viewport, <strong>or</strong></li><li>Pass a URL parameter: <code>https://pcad.cognotik.com/?src=&lt;url-to-theme.themecad.js&gt;</code> (also accepts <code>?js=</code>, <code>?theme=</code>, <code>?url=</code>, <code>?file=</code>).</li></ul>
+<p>After visual tweaks in the UI, click <strong>Save .js</strong> to export the updated <code>.themecad.js</code> module.</p>
+<hr/>
+<h2 id="2-the-themecad-js-module-format">2. The <code>.themecad.js</code> Module Format</h2>
+<p>A ThemeCAD theme module is a standard ES module (<code>export default { ... }</code>) using template literals for multi-line content (no JSON escaping). It works in both the browser UI and Node.js — even in repositories without <code>&quot;type&quot;: &quot;module&quot;</code> in <code>package.json</code>.</p>
+<pre><code class="language-js">export default {
+  // Project title (used in UI title, guide header, and manifest metadata)
+  project: 'My Site',
+
+  // Output paths (relative to this file) and CSS emitter options
+  output: {
+    css: 'tokens.css',                  // Realized CSS custom properties
+    manifest: 'themes.js',              // JS theme manifest for extensible switching
+    tokens: 'tokens.json',              // Optional: W3C Design Tokens JSON
+    guide: 'integration.md',            // Optional: markdown integration guide
+    prefix: 'color-',                   // Custom property prefix -&gt; --color-&lt;kebab-token&gt;
+    format: 'oklch',                    // 'oklch' | 'oklab' | 'rgb' | 'hex'
+    scope: ':root',                     // Base CSS selector
+    switchMode: ['media', 'attribute'], // Any subset of 'media', 'attribute', 'class'
+    defaultTheme: 'light',              // Theme emitted in base scope (default: first theme)
+    fallback: false,                    // true -&gt; prepend rgb() fallback before oklch()/oklab()
+  },
+
+  // Point-CAD constraint sketch (PCS) — see the Language Guide (language.md)
+  pcad: `
+space oklab
+units none deg
+gamut srgb
+...
+`,
+
+  // Optional: live preview markup &amp; CSS shown in the UI Preview window
+  preview: {
+    html: `&lt;h2&gt;My Site&lt;/h2&gt;&lt;p&gt;Body text on &lt;code&gt;canvas&lt;/code&gt;.&lt;/p&gt;`,
+    css: `body { background: var(--color-canvas); color: var(--color-text); }`,
+  },
+
+  // Optional: markdown migration notes &amp; evidence (shown in UI Handoff panel &amp; guide)
+  doc: {
+    summary: `...`,
+    replacements: `...`,
+    plumbing: `...`,
+    alpha: `...`,
+    skip: `...`,
+    order: `...`,
+    findings: `...`,
+    inventory: `...`,
+    tokenMap: `...`,
+    relations: `...`,
+    expected: `...`,
+  },
+};</code></pre>
+<p><strong>Notes:</strong></p>
+<ul><li><code>export default () =&gt; ({ ... })</code> (sync or async) and named exports (<code>export const pcad = ...</code>) are also supported.</li><li>Token names in <code>pcad</code> are <code>camelCase</code>; emitted CSS variables are kebab-cased (<code>surface1</code> -&gt; <code>--color-surface-1</code>, <code>textMuted</code> -&gt; <code>--color-text-muted</code>).</li></ul>
+<hr/>
+<h2 id="3-cli-reference">3. CLI Reference</h2>
+<pre><code class="language-bash">node themecad.mjs &lt;command&gt; &lt;input&gt; [options]</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>solve &lt;input&gt;</code></td><td>Parse, solve all themes, and write CSS + JS manifest (default command).</td></tr><tr><td><code>inspect &lt;input&gt;</code></td><td>Solve and inspect tokens &amp; unmet constraints without writing files.</td></tr><tr><td><code>init [file.themecad.js]</code></td><td>Scaffold a starter two-theme <code>.themecad.js</code> file.</td></tr><tr><td><code>convert &lt;input&gt; [out.js]</code></td><td>Convert <code>.pcad</code>, <code>.tcad</code>, or legacy <code>.html</code> harness into <code>.themecad.js</code>.</td></tr></tbody></table></div>
+<p><code>&lt;input&gt;</code> may be a local path (<code>.themecad.js</code>, <code>.mjs</code>, <code>.js</code>, <code>.pcad</code>, <code>.tcad</code>, <code>.json</code>, <code>.html</code>) or an <code>http(s)://</code> URL.</p>
+<h3 id="options">Options</h3>
+<div class="table-wrap"><table><thead><tr><th>Flag</th><th>Description</th></tr></thead><tbody><tr><td><code>-o, --out &lt;path&gt;</code></td><td>Override CSS output path (default: <code>output.css</code> or <code>&lt;stem&gt;-tokens.css</code>).</td></tr><tr><td><code>--manifest [path]</code></td><td>Override JS manifest output path (default: <code>output.manifest</code> or <code>&lt;stem&gt;-themes.js</code>).</td></tr><tr><td><code>--no-manifest</code></td><td>Skip writing the JS theme manifest.</td></tr><tr><td><code>--stdout</code></td><td>Print generated CSS to stdout instead of writing CSS or manifest files.</td></tr><tr><td><code>--tokens [path]</code></td><td>Also write W3C Design Tokens JSON.</td></tr><tr><td><code>--guide [path]</code></td><td>Also write markdown integration guide.</td></tr><tr><td><code>--all</code></td><td>Write CSS, JS manifest, tokens JSON, and markdown guide.</td></tr><tr><td><code>--prefix &lt;str&gt;</code></td><td>Override CSS custom property prefix (default: <code>color-</code>).</td></tr><tr><td><code>--format &lt;fmt&gt;</code></td><td>Override colour format: <code>oklch</code>, <code>oklab</code>, <code>rgb</code>, or <code>hex</code>.</td></tr><tr><td><code>--scope &lt;sel&gt;</code></td><td>Override base selector (default: <code>:root</code>).</td></tr><tr><td><code>--switch-mode &lt;list&gt;</code></td><td>Comma-separated switching modes: <code>media</code>, <code>attribute</code>, <code>class</code>.</td></tr><tr><td><code>--default-theme &lt;id&gt;</code></td><td>Override default theme emitted in base scope.</td></tr><tr><td><code>--fallback</code></td><td>Prepend an <code>rgb()</code> fallback before <code>oklch()</code> / <code>oklab()</code>.</td></tr><tr><td><code>--max-iterations &lt;n&gt;</code></td><td>Override Gauss-Newton iteration limit.</td></tr><tr><td><code>--tolerance &lt;n&gt;</code></td><td>Override Gauss-Newton convergence tolerance.</td></tr><tr><td><code>--json</code></td><td>Emit structured JSON report to stdout (recommended for agents).</td></tr><tr><td><code>--check</code>, <code>--dry-run</code></td><td>Solve and report without writing any files.</td></tr><tr><td><code>--strict</code></td><td>Exit with code <code>1</code> if <code>unmetCount &gt; 0</code> (parse errors always exit <code>1</code>).</td></tr></tbody></table></div>
+<h3 id="json-output-schema"><code>--json</code> Output Schema</h3>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;input&quot;: &quot;/abs/path/theme.themecad.js&quot;,
+  &quot;kind&quot;: &quot;js&quot;,
+  &quot;project&quot;: &quot;My Site&quot;,
+  &quot;converged&quot;: true,
+  &quot;iterations&quot;: 38,
+  &quot;residualNorm&quot;: 4.2e-7,
+  &quot;unknowns&quot;: 39,
+  &quot;rank&quot;: 39,
+  &quot;unmetCount&quot;: 0,
+  &quot;themes&quot;: {
+    &quot;light&quot;: {
+      &quot;unmetCount&quot;: 0,
+      &quot;unmet&quot;: [],
+      &quot;tokens&quot;: {
+        &quot;canvas&quot;: {
+          &quot;property&quot;: &quot;--color-canvas&quot;,
+          &quot;role&quot;: &quot;anchor&quot;,
+          &quot;value&quot;: &quot;oklch(98% 0.005 90)&quot;,
+          &quot;hex&quot;: &quot;#faf8f5&quot;
+        }
+      }
+    }
+  },
+  &quot;filesWritten&quot;: [
+    &quot;/abs/path/tokens.css&quot;,
+    &quot;/abs/path/themes.js&quot;
+  ]
+}</code></pre>
+<p>When <code>unmetCount &gt; 0</code>, each item in <code>themes.&lt;name&gt;.unmet</code> reports <code>{ id, type, points, measure, target, residual }</code>.</p>
+<hr/>
+<h2 id="4-extensible-theme-collections-via-themes-js">4. Extensible Theme Collections via <code>themes.js</code></h2>
+<p>By default, <code>solve</code> emits a zero-dependency ES module manifest (<code>output.manifest</code>, e.g. <code>themes.js</code>) alongside <code>tokens.css</code>. This lets your application support an <strong>extensible theme collection</strong> (light, dark, dim, midnight, highContrast, paper, seasonal themes, etc.) without hardcoding theme names or preview colours in app code.</p>
+<h3 id="manifest-exports">Manifest Exports</h3>
+<ul><li><code>project</code>, <code>defaultTheme</code>, <code>prefix</code>, <code>scope</code>, <code>switchMode</code>, <code>css</code> — emitter metadata.</li><li><code>themes</code> — ordered array of theme descriptors: ``<code>js { id: 'highContrast', label: 'High Contrast',       // humanised display label colorScheme: 'dark',          // 'light' | 'dark' inferred from canvas lightness isDefault: false, attribute: 'highContrast',    // data-theme=&quot;...&quot; value className: 'theme-highContrast', swatches: { canvas: '#030406', surface: '#0a0d12', text: '#fcfcfd', brand: '#e3d51a', accent: '#bda2e8', }, tokens: { '--color-canvas': 'oklch(7% 0.002 266)', // ...every exported CSS custom property }, } </code>``</li><li><code>themeIds</code> — array of all theme IDs.</li><li><code>getTheme(id)</code> — look up a theme descriptor by ID.</li><li><code>applyTheme(id, root = document.documentElement)</code> — applies <code>data-theme</code> / <code>.theme-&lt;id&gt;</code> and sets <code>root.style.colorScheme</code> so native form controls and scrollbars match. Pass <code>null</code>, <code>''</code>, or <code>'system'</code> to clear overrides and follow <code>prefers-color-scheme</code>.</li></ul>
+<h3 id="wiring-a-dynamic-theme-picker">Wiring a Dynamic Theme Picker</h3>
+<pre><code class="language-js">import { themes, defaultTheme, applyTheme } from './themes.js';
+
+const select = document.querySelector('#theme-picker');
+for (const t of themes) {
+  const opt = document.createElement('option');
+  opt.value = t.id;
+  opt.textContent = t.label;
+  select.append(opt);
+}
+
+const saved = localStorage.getItem('theme') || defaultTheme;
+select.value = saved;
+applyTheme(saved);
+
+select.addEventListener('change', () =&gt; {
+  localStorage.setItem('theme', select.value);
+  applyTheme(select.value);
+});</code></pre>
+<p>Whenever you add a new <code>theme</code> block to <code>theme.themecad.js</code> and re-run <code>solve</code>, both <code>tokens.css</code> and <code>themes.js</code> update together automatically.</p>
+<hr/>
+<h2 id="5-onboarding-workflows">5. Onboarding Workflows</h2>
+<h3 id="workflow-a-creating-a-new-theme-from-scratch">Workflow A: Creating a New Theme from Scratch</h3>
+<ol><li>Choose <strong>2–3 anchors</strong> (<code>canvas</code>, <code>brand</code>, optionally a secondary brand) and <strong>1–2 orientation points</strong> (<code>warmth</code> for surface tint, <code>readingGray</code> for text/border hue &amp; chroma).</li><li>Declare <strong>derived tokens</strong> (<code>surface1</code>, <code>surface2</code>, <code>text</code>, <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, <code>brandHover</code>, <code>success</code>, <code>warning</code>, <code>danger</code>, <code>onAccent</code>).</li><li>Express design rules as constraints (see the <a href="./language.md">Language Guide</a>): - Even lightness steps on surfaces (<code>dL</code>, <code>lock H</code>, <code>lock C</code>, <code>dC</code>) - WCAG contrast floors (<code>&gt;= 7</code> AAA body text, <code>&gt;= 4.5</code> AA text/links/muted, <code>&gt;= 3</code> borders/UI) - Hue relationships for accents &amp; status colours (<code>dH</code>, <code>lock H</code>)</li><li>Add <code>theme light { ... }</code>, <code>theme dark { ... }</code>, and any extra themes. Always seed derived tokens on the light side of a dark canvas.</li><li>Run <code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> and verify <code>unmetCount === 0</code>.</li></ol>
+<h3 id="workflow-b-migrating-an-existing-site-s-css">Workflow B: Migrating an Existing Site's CSS</h3>
+<ol><li><strong>Inventory</strong> every colour literal across the site's stylesheets (<code>color</code>, <code>background</code>, <code>border</code>, <code>outline</code>, <code>fill</code>, <code>stroke</code>, custom properties). Separate alpha (<code>rgba(0,0,0,.12)</code> -&gt; colour + alpha).</li><li><strong>Normalise to OKLCH</strong> and <strong>cluster</strong> colours within <code>ΔE_ok &lt;= 0.02</code>.</li><li><strong>Detect existing themes</strong> (<code>prefers-color-scheme</code>, <code>[data-theme=...]</code>, <code>.dark</code>). If only one scheme exists, emit it from observed values and propose a companion theme (e.g. <code>dark</code>) using anchors + orientation overrides + derived seeds.</li><li><strong>Assign roles</strong> (<code>anchor</code>, <code>orientation</code>, <code>derived</code>) and seed derived points with observed light-theme values so the solver preserves the existing design while fixing any failing contrast floors.</li><li><strong>Write <code>theme.themecad.js</code></strong>, run <code>solve --strict --json</code>, compare <code>themes.&lt;name&gt;.tokens</code> against observed colours, and rewrite stylesheets to use <code>var(--color-...)</code>. - Translucent uses: <code>color-mix(in oklab, var(--color-X) 40%, transparent)</code>. - Leave <code>currentColor</code>, <code>transparent</code>, pure shadows/scrims, and third-party widgets literal.</li></ol>
+<hr/>
+<h2 id="6-worked-example-site-themecad-js">6. Worked Example (<code>site.themecad.js</code>)</h2>
+<pre><code class="language-js">export default {
+  project: 'Acme Docs',
+
+  output: {
+    css: 'tokens.css',
+    manifest: 'themes.js',
+    prefix: 'color-',
+    format: 'oklch',
+    scope: ':root',
+    switchMode: ['media', 'attribute'],
+    defaultTheme: 'light',
+    fallback: false,
+  },
+
+  pcad: `space oklab
+units none deg
+gamut srgb
+
+var stepL   = -0.04
+var mutedC  = 4.5   locked
+var accentC = 0.12  shared
+
+# inputs
+point canvas      at oklch(98% 0.005 90)   anchor
+point brand       at #3b5bdb               anchor
+point warmth      at oklch(70% 0.06 70)    orientation
+point readingGray at oklch(50% 0.01 260)   orientation
+
+# outputs
+point surface1  at oklch(94% 0.006 88)  derived
+point surface2  at oklch(90% 0.007 86)  derived
+point text      at oklch(25% 0.01 260)  derived
+point textMuted at oklch(45% 0.01 260)  derived
+point border    at oklch(70% 0.01 260)  derived
+point accent    at oklch(60% 0.12 80)   derived
+point link      at oklch(45% 0.15 262)  derived
+
+# surfaces
+dL canvas surface1 = stepL
+dL surface1 surface2 = stepL
+lock H warmth surface1 surface2 weight 0.3
+lock C surface1 surface2
+dC canvas surface2 = 0.008
+
+# reading family
+lock H readingGray text textMuted border
+lock C readingGray text textMuted border
+contrast text canvas      &gt;= 7
+contrast textMuted canvas &gt;= mutedC
+contrast border canvas    &gt;= 3
+distance canvas text      -&gt; min weight 0.05
+distance canvas textMuted -&gt; min weight 0.05
+distance canvas border    -&gt; min weight 0.05
+
+# accents &amp; links
+dH brand accent = 180
+lock L brand accent
+C accent = accentC
+contrast accent canvas &gt;= 3
+lock H brand link
+contrast link canvas &gt;= 4.5
+distance link brand -&gt; min
+
+theme light {
+  canvas at oklch(98% 0.005 90)
+  brand  at #3b5bdb
+}
+theme dark {
+  canvas      at oklch(16% 0.01 260)
+  brand       at oklch(72% 0.14 262)
+  warmth      at oklch(40% 0.03 260)
+  readingGray at oklch(85% 0.01 260)
+  var stepL = 0.035
+  text      at oklch(92% 0.01 260)
+  textMuted at oklch(75% 0.01 260)
+  border    at oklch(42% 0.01 260)
+  link      at oklch(80% 0.12 262)
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6`,
+
+  preview: {
+    html: `&lt;h2&gt;Acme Docs&lt;/h2&gt;
+&lt;p&gt;Body text on &lt;code&gt;canvas&lt;/code&gt;. &lt;span class=&quot;muted&quot;&gt;Muted caption.&lt;/span&gt; &lt;a href=&quot;#&quot;&gt;Inline link&lt;/a&gt;.&lt;/p&gt;
+&lt;div class=&quot;card&quot;&gt;&lt;b&gt;surface1&lt;/b&gt;&lt;div class=&quot;card&quot;&gt;&lt;b&gt;surface2&lt;/b&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;p&gt;&lt;span class=&quot;btn&quot;&gt;Primary action&lt;/span&gt;&lt;/p&gt;`,
+    css: `body { margin: 0; padding: 20px; font: 14px/1.5 system-ui, sans-serif; background: var(--color-canvas); color: var(--color-text); }
+.muted { color: var(--color-text-muted); }
+a { color: var(--color-link); }
+.card { background: var(--color-surface-1); border: 1px solid var(--color-border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.card .card { background: var(--color-surface-2); }
+.btn { display: inline-block; background: var(--color-accent); color: var(--color-canvas); border-radius: 6px; padding: 6px 12px; font-weight: 600; }`,
+  },
+};</code></pre>
+<hr/>
+<h2 id="7-pre-ship-checklist">7. Pre-Ship Checklist</h2>
+<ul><li><code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> exits <code>0</code> with <code>unmetCount: 0</code>.</li><li><code>tokens.css</code> is loaded first; no stray colour literals remain outside <code>tokens.css</code> (except intentional shadows/scrims).</li><li><code>themes.js</code> is wired to the app's theme switcher so new themes added to <code>theme.themecad.js</code> appear automatically.</li><li>Dark/alternate themes have derived seeds on the correct side of <code>canvas</code>.</li><li><code>gamut srgb</code> is enabled and all anchors are in-gamut.</li></ul>
+    </article>
+  </div>
+</body>
+</html>

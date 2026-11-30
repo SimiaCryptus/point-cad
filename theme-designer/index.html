@@ -124,12 +124,15 @@
 <body>
 <header>
     <h1>Theme CAD</h1>
-    <button data-action="open" title="Open a .tcad / .pcad constraint file (or pass ?src=<url>)">Open…</button>
+    <button data-action="open" title="Open a .themecad.js / .mjs / .tcad / .pcad file (or pass ?src=<url>)">Open…</button>
     <button class="primary" data-action="solve">Solve themes</button>
+    <button data-export="js" title="Save as a ThemeCAD JavaScript module (.themecad.js)">Save .js</button>
     <button data-export="pcad" title="Save the constraint script (.pcad)">Save .pcad</button>
     <button data-export="css" title="Publish the solved CSS custom properties">Save CSS</button>
     <button data-export="tokens" title="Export W3C Design Tokens JSON">Save tokens</button>
     <button data-export="md" title="Export markdown integration guide">Save guide (.md)</button>
+    <a href="./onboarding.html" style="color:#58a6ff;font-size:13px;text-decoration:none;margin-left:6px;" title="Onboarding &amp; CLI reference (HTML &amp; Markdown)">Onboarding</a>
+    <a href="./language.html" style="color:#58a6ff;font-size:13px;text-decoration:none;margin-left:4px;" title="ThemeCAD PCS language guide (HTML &amp; Markdown)">Language</a>
 </header>
 
 <point-cad
@@ -149,7 +152,7 @@
         });
     }
 
-    const HARNESS_URL = '../extensions/theme/ui/harness.js';
+    const HARNESS_URL = './extensions/theme/ui/harness.js';
     try {
         const {bootHarness} = await import(HARNESS_URL);
         await bootHarness(document.getElementById('cad'), {log: document.getElementById('log')});

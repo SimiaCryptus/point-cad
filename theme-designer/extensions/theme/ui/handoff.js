@@ -3,6 +3,7 @@
 // window that edits the fields all of them read.
 import {fmt, h, panelShell} from '../../../ui/dom.js';
 import {emitCSS} from '../emit-css.js';
+import {emitManifestJS} from '../emit-manifest.js';
 import {emitTokensString} from '../emit-tokens.js';
 import {
      exportedPoints,
@@ -12,6 +13,7 @@ import {
      themeList,
      themeMetadata,
 } from '../themes.js';
+import {formatThemeModule} from '../theme-module.js';
 import {slug, themeDoc} from './doc-store.js';
 
 export const FORMATS = ['oklch', 'oklab', 'rgb', 'hex'];
@@ -53,9 +55,11 @@ export function fileNames(d = themeDoc.get(), sketch = null) {
     return {
         base,
          css: out.css || d.outputCssPath || `${base}-tokens.css`,
+         manifest: out.manifest || d.outputManifestPath || `${base}-themes.js`,
          tokens: out.tokens || d.outputTokensPath || `${base}-tokens.json`,
         pcad: `${base}.pcad`,
          tcad: `${base}.tcad`,
+         js: `${base}.themecad.js`,
          md: out.guide || d.outputGuidePath || `${base}-integration.md`,
         html: `${base}-theme.html`,
          templateHtml: tpl.html || d.templateHtmlPath || 'preview.html',
@@ -329,8 +333,21 @@ ${jsonScript(payload)}
 export function artifact(ctx, kind, d = themeDoc.get()) {
      const files = fileNames(d, ctx.sketch);
     switch (kind) {
+        case 'js':
+            return {name: files.js, text: formatThemeModule(ctx.toScript(), d), type: 'text/javascript'};
         case 'css':
             return {name: files.css, text: buildCSS(ctx, d), type: 'text/css'};
+        case 'manifest':
+            return {
+                name: files.manifest,
+                text: emitManifestJS(ctx.sketch, ctx.result, {
+                    ...cssOptions(d, ctx.sketch),
+                    project: d.project,
+                    cssFile: files.css,
+                    registry: ctx.registry,
+                }),
+                type: 'text/javascript',
+            };
         case 'tokens':
             return {name: files.tokens, text: buildTokens(ctx, d), type: 'application/json'};
         case 'pcad':

@@ -13,11 +13,16 @@ import {
      THEMECAD_MIME,
      themeMetadata,
 } from '../themes.js';
+import {
+     isThemeModuleSource,
+     normalizeThemeModule,
+     THEME_JS_MIMES,
+} from '../theme-module.js';
 
-export const EXPORTS = ['css', 'tokens', 'pcad', 'tcad', 'template-html', 'template-css', 'md', 'html'];
+export const EXPORTS = ['js', 'css', 'manifest', 'tokens', 'pcad', 'tcad', 'template-html', 'template-css', 'md', 'html'];
 export {POINTCAD_MIME, THEMECAD_MIME, POINTCAD_MIMES, POINTCAD_EXTENSIONS};
 
-const URL_PARAM_KEYS = ['src', 'url', 'file', 'pcad', 'tcad', 'sketch'];
+const URL_PARAM_KEYS = ['src', 'url', 'file', 'js', 'theme', 'pcad', 'tcad', 'sketch'];
 
 const DOC_BLOCK_RE = /<script[^>]*\bid=["']theme-doc["'][^>]*>([\s\S]*?)<\/script>/i;
 const asPayload = (obj) =>
@@ -187,14 +192,67 @@ export function loadText(el, text, name = '', sourceUrl = null) {
     }
 }
 /**
-  * Fetch a Point-CAD / Theme-CAD file from a URL, parse it, and resolve its
-  * referenced `template html` and `template css` files relative to that URL.
-  */
+ * Dynamically import an ES module from source text via an ephemeral Blob URL.
+ */
+export async function importModuleFromText(text) {
+    const blob = new Blob([String(text ?? '')], {type: 'text/javascript'});
+    const url = URL.createObjectURL(blob);
+    try {
+        return await import(/* @vite-ignore */ url);
+    } finally {
+        URL.revokeObjectURL(url);
+    }
+}
+
+/**
+ * Normalize and apply an imported JS theme module to the <point-cad> element
+ * and shared `themeDoc` store.
+ */
+export async function applyThemeModule(el, mod, name = '', sourceUrl = null) {
+    const normalized = await normalizeThemeModule(mod, name);
+    const nextDoc = sourceUrl ? {...normalized.doc, sourceUrl: String(sourceUrl)} : normalized.doc;
+    themeDoc.set(nextDoc);
+    const res = normalized.pcad != null ? el.fromScript(normalized.pcad) : null;
+    themeDoc.syncFromSketch(el.sketch, sourceUrl || undefined);
+    // Keep explicit JS module fields taking precedence over sketch defaults
+    if (Object.keys(normalized.doc).length > 0) {
+        const {preview, ...rest} = normalized.doc;
+        if (Object.keys(rest).length > 0) themeDoc.patch(rest);
+        if (preview && Object.keys(preview).length > 0) themeDoc.patchPreview(preview);
+    }
+    const proj = themeDoc.get().project;
+    if (proj && typeof document !== 'undefined') {
+        document.title = `${proj} — Theme-CAD`;
+    }
+    if (res && !res.ok) {
+        console.warn(`Theme module "${name}" has parse errors:`, res.errors);
+    }
+    return {kind: 'js', ok: res ? res.ok : true, errors: res?.errors ?? []};
+}
+
+/**
+ * Fetch a Point-CAD / Theme-CAD file (.themecad.js / .mjs / .pcad / .tcad / .json / .html)
+ * from a URL, parse it, and resolve any referenced `template html` / `template css` files.
+ */
 export async function loadFromUrl(el, url) {
      const resolvedUrl = new URL(url, typeof location !== 'undefined' ? location.href : undefined).href;
+     const cleanPath = resolvedUrl.split('?')[0].split('#')[0];
+
+     // Prefer native ES module import for .js / .mjs URLs so relative imports work.
+     if (/\.m?js$/i.test(cleanPath)) {
+         try {
+             const mod = await import(/* @vite-ignore */ resolvedUrl);
+             const r = await applyThemeModule(el, mod, resolvedUrl, resolvedUrl);
+             const templates = await resolveSketchTemplates(el.sketch, resolvedUrl);
+             return {...r, url: resolvedUrl, contentType: 'text/javascript', templates};
+         } catch (importErr) {
+             console.warn(`Direct ES import failed for "${resolvedUrl}", falling back to fetch:`, importErr);
+         }
+     }
+
      const resp = await fetch(resolvedUrl, {
          headers: {
-             Accept: `${THEMECAD_MIME}, ${POINTCAD_MIME}, text/x-pcad, text/plain, application/json, */*`,
+             Accept: `text/javascript, application/javascript, ${THEMECAD_MIME}, ${POINTCAD_MIME}, text/x-pcad, text/plain, application/json, */*`,
          },
      });
      if (!resp.ok) {
@@ -202,7 +260,13 @@ export async function loadFromUrl(el, url) {
      }
      const contentType = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
      const text = await resp.text();
-     const r = loadText(el, text, resolvedUrl, resolvedUrl);
+     let r;
+     if (isThemeModuleSource(text, resolvedUrl, contentType)) {
+         const mod = await importModuleFromText(text);
+         r = await applyThemeModule(el, mod, resolvedUrl, resolvedUrl);
+     } else {
+         r = loadText(el, text, resolvedUrl, resolvedUrl);
+     }
      const templates = await resolveSketchTemplates(el.sketch, resolvedUrl);
      return {...r, url: resolvedUrl, contentType, templates};
 }
@@ -325,7 +389,13 @@ export async function bootHarness(elOrOpts, opts = {}) {
     };
      const open = async (text, name = 'file', sourceUrl = null) => {
         try {
-             const r = loadText(el, text, name, sourceUrl);
+             let r;
+             if (isThemeModuleSource(text, name)) {
+                 const mod = await importModuleFromText(text);
+                 r = await applyThemeModule(el, mod, name, sourceUrl);
+             } else {
+                 r = loadText(el, text, name, sourceUrl);
+             }
              if (r.ok && sourceUrl) {
                  await resolveSketchTemplates(el.sketch, sourceUrl);
              }
@@ -349,6 +419,9 @@ export async function bootHarness(elOrOpts, opts = {}) {
         const input = document.createElement('input');
         input.type = 'file';
          input.accept = [
+             '.js',
+             '.mjs',
+             ...THEME_JS_MIMES,
              ...POINTCAD_EXTENSIONS,
              ...POINTCAD_MIMES,
              '.json',

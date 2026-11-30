@@ -1,10 +1,15 @@
-const CACHE_NAME = 'themecad-pwa-v2';
+const CACHE_NAME = 'themecad-pwa-v4';
 const ASSETS = [
     './',
     './index.html',
     './theme.tcad',
     './preview.html',
     './preview.css',
+    './onboarding.html',
+    './onboarding.md',
+    './language.html',
+    './language.md',
+    './themecad.mjs',
     './manifest.webmanifest',
     './icon.svg',
 ];

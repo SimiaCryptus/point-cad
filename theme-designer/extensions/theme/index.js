@@ -112,3 +112,12 @@ export * from './constraints-color.js';
 export * from './themes.js';
 export {emitCSS} from './emit-css.js';
 export {emitTokens, emitTokensString} from './emit-tokens.js';
+export {emitGuide, resolveCssOptions} from './emit-guide.js';
+export {emitManifest, emitManifestJS, humanizeThemeId} from './emit-manifest.js';
+export {
+    THEME_JS_EXTENSIONS,
+    THEME_JS_MIMES,
+    isThemeModuleSource,
+    normalizeThemeModule,
+    formatThemeModule,
+} from './theme-module.js';

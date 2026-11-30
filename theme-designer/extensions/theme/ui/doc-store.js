@@ -35,6 +35,7 @@ export const DEFAULT_DOC = {
      templateHtmlPath: '',
      templateCssPath: '',
      outputCssPath: '',
+     outputManifestPath: '',
      outputTokensPath: '',
      outputGuidePath: '',
     // emitter options (see emit-css.js)
@@ -141,6 +142,7 @@ export const themeDoc = {
          if (tpl.html !== undefined) delta.templateHtmlPath = tpl.html || '';
          if (tpl.css !== undefined) delta.templateCssPath = tpl.css || '';
          if (out.css !== undefined) delta.outputCssPath = out.css || '';
+         if (out.manifest !== undefined) delta.outputManifestPath = out.manifest || '';
          if (out.tokens !== undefined) delta.outputTokensPath = out.tokens || '';
          if (out.guide !== undefined) delta.outputGuidePath = out.guide || '';
          if (out.prefix !== undefined) delta.prefix = out.prefix;

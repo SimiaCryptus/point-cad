@@ -161,6 +161,8 @@ export const outputStatement = {
                  out.css = acceptStringOrIdent(parser, 'CSS output path');
              } else if (parser.acceptIdent('tokens')) {
                  out.tokens = acceptStringOrIdent(parser, 'tokens JSON output path');
+             } else if (parser.acceptIdent('manifest')) {
+                 out.manifest = acceptStringOrIdent(parser, 'theme manifest JS output path');
              } else if (parser.acceptIdent('guide') || parser.acceptIdent('md')) {
                  out.guide = acceptStringOrIdent(parser, 'markdown guide output path');
              } else if (parser.acceptIdent('prefix')) {
@@ -206,6 +208,7 @@ export const outputStatement = {
              lines.push(`output ${cssOpts.join(' ')}`);
          }
          if (out.tokens) lines.push(`output tokens "${escStr(out.tokens)}"`);
+         if (out.manifest) lines.push(`output manifest "${escStr(out.manifest)}"`);
          if (out.guide) lines.push(`output guide "${escStr(out.guide)}"`);
          return lines;
      },
@@ -229,6 +232,7 @@ export function themeMetadata(sketch) {
          },
          output: {
              css: t.output?.css ?? null,
+             manifest: t.output?.manifest ?? null,
              tokens: t.output?.tokens ?? null,
              guide: t.output?.guide ?? null,
              prefix: t.output?.prefix,
