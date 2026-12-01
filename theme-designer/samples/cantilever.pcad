@@ -1,0 +1,41 @@
+# Warren Cantilever Truss — 2-bay planar bridge structure anchored to a wall
+space euclidean3
+units mm deg
+
+var bay   = 80 locked
+var depth = 60 locked
+var diag  = 100 locked     # 3-4-5 right-triangle diagonal (60-80-100)
+
+# Wall mounts (fixed)
+point B0 at (0, 0, 0)    fixed label "base0"
+point T0 at (0, 0, 60)   fixed label "top0"
+point N  at (0, 100, 0)  fixed label "planeRef"
+
+# Free truss joints (slightly perturbed seeds so Solve visibly snaps them into place)
+point B1 at (76, 4, -5)   label "base1"
+point T1 at (84, -3, 64)  label "top1"
+point B2 at (154, 5, -8)  label "base2"
+point T2 at (166, -4, 66) label "top2"
+
+# Keep all free joints in the XZ plane
+angle N B0 B1 = 90
+angle N B0 T1 = 90
+angle N B0 B2 = 90
+angle N B0 T2 = 90
+
+# Bay 1
+distance B0 B1 = bay
+distance T0 T1 = bay
+distance B1 T1 = depth
+distance B0 T1 = diag
+distance T0 B1 = diag
+
+# Bay 2
+distance B1 B2 = bay
+distance T1 T2 = bay
+distance B2 T2 = depth
+distance B1 T2 = diag
+distance T1 B2 = diag
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (80, -280, 90) target (80, 0, 30) up (0, 0, 1) perspective

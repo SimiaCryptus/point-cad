@@ -1,0 +1,39 @@
+# Regular Octahedron — 6 vertices, 12 equal edges, 3 orthogonal diagonals
+space euclidean3
+units mm deg
+
+var edge = 90 locked
+var diag = 127.279221     # free: solver finds edge * sqrt(2)
+
+point N  at (0, 0, 70)   label "north"
+point S  at (0, 0, -70)  label "south"
+point E  at (70, 0, 0)   label "east"
+point W  at (-70, 0, 0)  label "west"
+point F  at (0, 70, 0)   label "front"
+point B  at (0, -70, 0)  label "back"
+
+# Equatorial square
+distance E F = edge
+distance F W = edge
+distance W B = edge
+distance B E = edge
+
+# Upper pyramid
+distance N E = edge
+distance N F = edge
+distance N W = edge
+distance N B = edge
+
+# Lower pyramid
+distance S E = edge
+distance S F = edge
+distance S W = edge
+distance S B = edge
+
+# Shared diagonal length across all three axes
+distance N S = diag
+distance E W = diag
+distance F B = diag
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame auto
+view camera (220, 200, 160) target (0, 0, 0) up (0, 0, 1) perspective

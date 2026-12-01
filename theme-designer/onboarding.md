@@ -4,8 +4,10 @@
 Everything you need to set up ThemeCAD on a new or existing website, author a JavaScript theme module (`.themecad.js`), solve it directly to production CSS and a runtime theme manifest with Node.js (zero install), and open it in the ThemeCAD web UI.
 
 - **ThemeCAD Web UI:** `https://pcad.cognotik.com/`
-- **Standalone Node.js CLI (Node 18+, zero deps):** `https://pcad.cognotik.com/themecad.mjs`
-- **Language Guide (PCS syntax & constraints):** `https://pcad.cognotik.com/language.md` ([HTML](./language.html))
+- **Standalone ThemeCAD CLI (Node 18+, zero deps):** `https://pcad.cognotik.com/themecad.mjs`
+- **ThemeCAD Language Guide (OKLab):** `https://pcad.cognotik.com/language.md` ([HTML](./language.html))
+- **Point-CAD CLI Reference:** `https://pcad.cognotik.com/pointcad-cli.md` ([HTML](./pointcad-cli.html))
+- **Point-CAD Language Reference (core PCS):** `https://pcad.cognotik.com/pointcad-language.md` ([HTML](./pointcad-language.html))
 - **This page (Markdown / HTML):** `https://pcad.cognotik.com/onboarding.md` ([HTML](./onboarding.html))
 
 ---
@@ -260,32 +262,48 @@ Whenever you add a new `theme` block to `theme.themecad.js` and re-run `solve`, 
 
 ---
 
-## 5. Onboarding Workflows
+## 5. Design Direction: Demand Bold, Colour-Theory-Driven Variety
 
-### Workflow A: Creating a New Theme from Scratch
+**Do not settle for timid gray-and-blue clones.** The entire point of parametric colour-theory optimization in OKLab is that the solver automatically enforces WCAG AAA/AA contrast (`contrast >= 7`, `>= 4.5`, `>= 3`) and sRGB gamut safety (`gamut srgb`) — which frees you to design **bold, expressive, deeply chromatic themes** that would be risky or tedious to hand-tune.
 
-1. Choose **2–3 anchors** (`canvas`, `brand`, optionally a secondary brand) and **1–2 orientation points** (`warmth` for surface tint, `readingGray` for text/border hue & chroma).
-2. Declare **derived tokens** (`surface1`, `surface2`, `text`, `textMuted`, `border`, `link`, `accent`, `brandHover`, `success`, `warning`, `danger`, `onAccent`).
+When implementing themes for an application, follow these creative standards:
+
+1. **Avoid the "five shades of slate + blue" trap.** Shipping only `dark`, `light`, `dim`, and `midnight` where every canvas has `C < 0.015` and every brand colour is blue/cyan wastes the solver. Include classic `dark`, `light`, and `highContrast` for utility, then push into **distinct hue families, temperatures, and moods** across both dark and light polarities (aim for **6–12 genuinely distinct themes**).
+2. **Use expressive chromatic canvases (`C = 0.025–0.07`).** Tinted dark and light canvases feel rich and atmospheric while staying effortless to read when `text` and `textMuted` are solved against them:
+   - *Dark chromatic ideas:* Prussian **Blueprint** (`H ~ 250°, C ~ 0.065`), Botanical **Forest** (`H ~ 155°, C ~ 0.04`), Ultraviolet **Synthwave** (`H ~ 292°, C ~ 0.06`), Velvet **Rosewood** (`H ~ 348°, C ~ 0.05`), Twilight **Solstice** (`H ~ 312°, C ~ 0.05`), Retro **Amber CRT** (`H ~ 68°, C ~ 0.025`).
+   - *Light chromatic ideas:* Sunbaked **Terracotta** (`H ~ 68°, C ~ 0.032`), Kyoto **Matcha** (`H ~ 128°, C ~ 0.028`), Blush **Sakura** (`H ~ 14°, C ~ 0.022`), Warm **Paper / Ochre** (`H ~ 85°, C ~ 0.025`).
+3. **Express real colour-theory harmonies with `dH` constraints.** Every theme should include a distinct secondary `accent` token solved by hue relationship from `brand` — complementary (`±180°`), split-complementary (`±145–160°`), or triadic (`±120°`) — rather than recycling the same hue everywhere.
+4. **Theme *all* visual surfaces — including canvases, SVGs, diagrams, and charts.** Don't stop at headers and buttons. Wire grids, major axes, strokes, active/selected geometry, data series, badges, and status indicators to your solved tokens (`--color-brand`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger`, and `color-mix(in oklab, ...)`), so switching themes transforms the entire visual experience.
+5. **Audit swatch diversity before shipping.** Inspect the generated `swatches` in `themes.js`. If several themes share the same canvas hue or brand hue, differentiate them until every theme has an unmistakable identity at a glance.
+
+---
+
+## 6. Onboarding Workflows
+
+### Workflow A: Creating a New Theme Collection from Scratch
+
+1. Choose **2–3 anchors** (`canvas`, `brand`, optionally a secondary brand) and **1–2 orientation points** (`warmth` for surface tint, `readingGray` for tinted-neutral text/border hue & chroma).
+2. Declare **derived tokens** (`surface1`, `surface2`, `surface3`, `text`, `textMuted`, `border`, `link`, `accent`, `onBrand`, `success`, `warning`, `danger`).
 3. Express design rules as constraints (see the [Language Guide](./language.md)):
-   - Even lightness steps on surfaces (`dL`, `lock H`, `lock C`, `dC`)
-   - WCAG contrast floors (`>= 7` AAA body text, `>= 4.5` AA text/links/muted, `>= 3` borders/UI)
-   - Hue relationships for accents & status colours (`dH`, `lock H`)
-4. Add `theme light { ... }`, `theme dark { ... }`, and any extra themes. Always seed derived tokens on the light side of a dark canvas.
+   - Even lightness steps on surfaces (`dL`, `lock H`, `lock C`)
+   - WCAG contrast floors (`>= 7` AAA body text, `>= 4.5` AA text/links/muted/accents/status, `>= 3` borders/UI)
+   - Hue relationships for secondary accents & status colours (`dH`, `lock H`)
+4. Author a **varied, expressive set of themes** (`dark`, `light`, `highContrast`, plus chromatic dark and light themes across distinct hue families — see §5). Always seed derived tokens on the light side of a dark canvas and the dark side of a light canvas, and watch for the `±180°` wrap-around when choosing `dH` seeds.
 5. Run `node .themecad/themecad.mjs solve theme.themecad.js --strict --json` and verify `unmetCount === 0`.
 
 ### Workflow B: Migrating an Existing Site's CSS
 
-1. **Inventory** every colour literal across the site's stylesheets (`color`, `background`, `border`, `outline`, `fill`, `stroke`, custom properties). Separate alpha (`rgba(0,0,0,.12)` -> colour + alpha).
+1. **Inventory** every colour literal across the site's stylesheets, inline styles, and SVG/canvas drawing layers (`color`, `background`, `border`, `outline`, `fill`, `stroke`, custom properties). Separate alpha (`rgba(0,0,0,.12)` -> colour + alpha).
 2. **Normalise to OKLCH** and **cluster** colours within `ΔE_ok <= 0.02`.
-3. **Detect existing themes** (`prefers-color-scheme`, `[data-theme=...]`, `.dark`). If only one scheme exists, emit it from observed values and propose a companion theme (e.g. `dark`) using anchors + orientation overrides + derived seeds.
-4. **Assign roles** (`anchor`, `orientation`, `derived`) and seed derived points with observed light-theme values so the solver preserves the existing design while fixing any failing contrast floors.
-5. **Write `theme.themecad.js`**, run `solve --strict --json`, compare `themes.<name>.tokens` against observed colours, and rewrite stylesheets to use `var(--color-...)`.
+3. **Detect existing themes** (`prefers-color-scheme`, `[data-theme=...]`, `.dark`). Preserve the existing scheme(s) accurately as the default, then **expand the collection** with bold, colour-theory-driven companion themes (see §5) using anchor/orientation/variable overrides and derived seeds.
+4. **Assign roles** (`anchor`, `orientation`, `derived`) and seed derived points with observed default-theme values so the solver preserves the existing design while fixing any failing contrast floors.
+5. **Write `theme.themecad.js`**, run `solve --strict --json`, compare `themes.<name>.tokens` against observed colours, and rewrite stylesheets and drawing/SVG styles to use `var(--color-...)`.
    - Translucent uses: `color-mix(in oklab, var(--color-X) 40%, transparent)`.
    - Leave `currentColor`, `transparent`, pure shadows/scrims, and third-party widgets literal.
 
 ---
 
-## 6. Worked Example (`site.themecad.js`)
+## 7. Worked Example (`site.themecad.js`)
 
 ```js
 export default {
@@ -386,10 +404,11 @@ a { color: var(--color-link); }
 
 ---
 
-## 7. Pre-Ship Checklist
+## 8. Pre-Ship Checklist
 
 - `node .themecad/themecad.mjs solve theme.themecad.js --strict --json` exits `0` with `unmetCount: 0`.
-- `tokens.css` is loaded first; no stray colour literals remain outside `tokens.css` (except intentional shadows/scrims).
-- `themes.js` is wired to the app's theme switcher so new themes added to `theme.themecad.js` appear automatically.
+- `tokens.css` is loaded first; no stray colour literals remain outside `tokens.css` — including SVG, canvas, chart, and diagram drawing layers (except intentional shadows/scrims).
+- `themes.js` is wired to the app's theme switcher (displaying live swatch chips) so new themes added to `theme.themecad.js` appear automatically.
+- The theme collection spans **genuinely varied hues, temperatures, and polarities** (not repetitive gray+blue variants), with expressive chromatic canvases and colour-theory `dH` harmonies.
 - Dark/alternate themes have derived seeds on the correct side of `canvas`.
 - `gamut srgb` is enabled and all anchors are in-gamut.

@@ -1,0 +1,34 @@
+# Camera Tripod — 3 ground feet + adjustable apex height
+# Demonstrates inequality bounds (>= minHeight) and symmetric leg lengths.
+space euclidean3
+units mm deg
+
+var legLen    = 140 locked
+var spread    = 110 locked
+var minHeight = 115 locked
+var apexAngle = 45          # free: solved angle between adjacent legs
+
+point F1   at (63.50853, 0, 0)         fixed label "foot1"
+point F2   at (-31.754265, 55, 0)      fixed label "foot2"
+point F3   at (-31.754265, -55, 0)     fixed label "foot3"
+point C    at (0, 0, 0)                fixed label "center"
+point Head at (8, -6, 115)                   label "head"
+
+# Equal leg lengths
+distance F1 Head = legLen
+distance F2 Head = legLen
+distance F3 Head = legLen
+
+# Ground footprint check
+distance F1 F2 = spread
+distance F2 F3 = spread
+distance F3 F1 = spread
+
+# Clearance floor above ground center
+distance C Head >= minHeight note "minimum working height"
+
+# Measure leg-to-leg angle at the head
+angle F1 Head F2 = apexAngle
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (240, 220, 180) target (0, 0, 60) up (0, 0, 1) perspective

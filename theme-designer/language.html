@@ -3,21 +3,23 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>ThemeCAD — Language Guide (PCS)</title>
-  <meta name="description" content="Complete reference for the Point-CAD Sketch (PCS) colour constraint language: OKLab coordinates, variables, point roles, constraints, and themes."/>
+  <title>ThemeCAD — Language Guide (OKLab)</title>
+  <meta name="description" content="Complete reference for the ThemeCAD colour constraint language: OKLab coordinates, colour literals, variables, point roles, contrast/gamut constraints, and themes."/>
   <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
   <link rel="alternate" type="text/markdown" href="./language.md"/>
+  <link rel="stylesheet" href="./ui-tokens.css"/>
+  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0a0d14;
-      --surface: #0d1117;
-      --surface-2: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --link: #58a6ff;
-      --code-bg: #161b22;
+      --bg: var(--color-canvas);
+      --surface: var(--color-surface-1);
+      --surface-2: var(--color-surface-2);
+      --surface-3: var(--color-surface-3);
+      --border: var(--color-border);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --link: var(--color-link);
+      --code-bg: var(--color-surface-2);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -45,13 +47,111 @@
       font-size: 14px;
       font-weight: 500;
     }
-    header a:first-child {
+    header a.brand {
       color: var(--text);
       font-weight: 700;
       margin-right: auto;
     }
     header a:hover, header a.active {
       color: var(--link);
+    }
+    .docs-menu {
+      position: relative;
+    }
+    .docs-menu summary {
+      list-style: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .docs-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .docs-menu summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .docs-menu summary:hover,
+    .docs-menu[open] summary {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .docs-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 210px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+    }
+    .docs-dropdown a,
+    .docs-dropdown .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font: 13px/1.4 inherit;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .docs-dropdown a:hover,
+    .docs-dropdown .theme-option:hover {
+      background: var(--surface-3);
+      color: var(--link);
+    }
+    .docs-dropdown a.active,
+    .docs-dropdown .theme-option.active {
+      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+      color: var(--link);
+      font-weight: 600;
+    }
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+      flex: none;
+    }
+    .theme-chips {
+      display: inline-flex;
+      gap: 2px;
+      flex: none;
+    }
+    .theme-chips i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+    }
+    .docs-dropdown .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
     }
     header a.raw-md {
       padding: 3px 10px;
@@ -158,9 +258,20 @@
 </head>
 <body>
   <header>
-      <a href="./index.html">Theme CAD</a>
-      <a href="./onboarding.html">Onboarding</a>
-      <a class="active" href="./language.html" aria-current="page">Language Guide</a>
+      <a class="brand" href="./index.html">Theme CAD</a>
+      <details class="docs-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+        <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>
+      <details class="docs-menu" id="docs-menu">
+        <summary>Docs: ThemeCAD Language</summary>
+        <nav class="docs-dropdown" aria-label="Documentation">
+          <a href="./onboarding.html">ThemeCAD Onboarding</a>
+          <a class="active" href="./language.html" aria-current="page">ThemeCAD Language</a>
+          <a href="./pointcad-cli.html">Point-CAD CLI</a>
+          <a href="./pointcad-language.html">Point-CAD Language</a>
+        </nav>
+      </details>
       <a class="raw-md" href="./language.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
   </header>
   <div class="layout">
@@ -168,7 +279,7 @@
     <article>
 <h1 id="themecad-language-guide-pcs">ThemeCAD — Language Guide (PCS)</h1>
 <p><em>For humans and AI coding agents.</em> Complete specification of the Point-CAD Sketch (PCS) constraint language used inside <code>.themecad.js</code> modules (<code>pcad</code> field) and <code>.tcad</code> / <code>.pcad</code> files.</p>
-<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>Onboarding &amp; CLI Reference:</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li></ul>
+<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>ThemeCAD Onboarding &amp; CLI Reference:</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li><li><strong>Point-CAD Language Reference (core PCS / 3D geometry):</strong> <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a href="./pointcad-language.html">HTML</a>)</li><li><strong>Point-CAD CLI Reference:</strong> <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li></ul>
 <hr/>
 <h2 id="1-mental-model">1. Mental Model</h2>
 <p>Instead of picking every hex colour by hand, a ThemeCAD sketch declares:</p>
@@ -278,5 +389,21 @@ contrast brandHover canvas &gt;= 4.5</code></pre>
 <ul><li><strong>Near-neutral hue (<code>C &lt; 0.02</code>):</strong> Hue is numerically unstable near the neutral axis. Always lock gray hues to an <code>orientation</code> point (<code>readingGray</code>), never to another near-neutral point.</li><li><strong>Dark-theme contrast solving on the wrong side:</strong> If <code>text</code> solves to black on a dark canvas, add a light seed (<code>text at oklch(92% 0.01 260)</code>) inside <code>theme dark { ... }</code>.</li><li><strong>Unwanted lightness drift from <code>-&gt; min</code>:</strong> <code>distance canvas text -&gt; min</code> finds the <em>lightest</em> colour that still passes contrast. If you want deeper/crisper text, omit <code>-&gt; min</code> or pin <code>L text = 0.25</code>.</li><li><strong>Surfaces turning overly saturated:</strong> <code>lock H</code> alone leaves chroma unconstrained. Pair <code>lock H</code> with <code>lock C</code> and either <code>dC canvas surfaceN = ...</code> or <code>lock C canvas surface1 ...</code>.</li><li><strong>Out-of-gamut anchors:</strong> With <code>gamut srgb</code>, <code>anchor</code> points are fixed and cannot move inside gamut. Replace out-of-gamut anchor literals with their in-gamut equivalents.</li><li><strong>Unmet constraints in CLI:</strong> Run <code>themecad.mjs inspect theme.themecad.js --json</code> to see each unmet constraint's <code>type</code>, <code>points</code>, <code>measure</code>, <code>target</code>, and <code>residual</code>.</li></ul>
     </article>
   </div>
+  <script type="module">
+    import {initThemeSwitcher} from './ui-theme-switcher.js';
+    initThemeSwitcher(document.getElementById('theme-menu'));
+  </script>
+  <script>
+    (function () {
+      var m = document.getElementById('docs-menu');
+      if (!m) return;
+      document.addEventListener('click', function (e) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && m.open) m.open = false;
+      });
+    })();
+  </script>
 </body>
 </html>

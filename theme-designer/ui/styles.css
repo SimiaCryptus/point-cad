@@ -8,36 +8,43 @@
     Roboto,
     sans-serif;
     color: var(--pc-fg);
-    --pc-bg: #ffffff;
-    --pc-fg: #1c1c1e;
-    --pc-muted: #7a7f87;
-    --pc-border: #d9dde3;
-    --pc-panel: #f6f7f9;
-    --pc-accent: #2f6fed;
-    --pc-ok: #2ea043;
-    --pc-warn: #d4a017;
-    --pc-bad: #d1242f;
-    --pc-grid: #e2e5ea;
-    --pc-grid-major: #c3c8d0;
-    --pc-view-bg: #fbfbfd;
-    --pc-point: #1c1c1e;
-    --pc-seed: #9aa0a6;
-    --pc-sel: #2f6fed;
+    --pc-bg: var(--color-canvas, #ffffff);
+    --pc-fg: var(--color-text, #1c1c1e);
+    --pc-muted: var(--color-text-muted, #7a7f87);
+    --pc-border: var(--color-border, #d9dde3);
+    --pc-panel: var(--color-surface-1, #f6f7f9);
+    --pc-accent: var(--color-brand, #2f6fed);
+    --pc-accent-2: var(--color-accent, var(--color-brand, #2f6fed));
+    --pc-on-accent: var(--color-on-brand, #ffffff);
+    --pc-ok: var(--color-success, #2ea043);
+    --pc-warn: var(--color-warning, #d4a017);
+    --pc-bad: var(--color-danger, #d1242f);
+    --pc-grid: color-mix(in oklab, var(--color-border, #d9dde3) 36%, var(--color-canvas, #fbfbfd));
+    --pc-grid-major: color-mix(in oklab, var(--color-brand, #2f6fed) 40%, var(--color-border, #c3c8d0));
+    --pc-view-bg: var(--color-canvas, #fbfbfd);
+    --pc-point: var(--color-text, #1c1c1e);
+    --pc-seed: var(--color-text-muted, #9aa0a6);
+    --pc-sel: var(--color-accent, var(--color-link, var(--color-brand, #2f6fed)));
 }
 
 :host([theme='dark']) {
-    --pc-bg: #15171b;
-    --pc-fg: #e8eaed;
-    --pc-muted: #8b919a;
-    --pc-border: #2f343b;
-    --pc-panel: #1d2026;
-    --pc-accent: #5b8def;
-    --pc-grid: #262a31;
-    --pc-grid-major: #3a404a;
-    --pc-view-bg: #111318;
-    --pc-point: #e8eaed;
-    --pc-seed: #5f656e;
-    --pc-sel: #5b8def;
+    --pc-bg: var(--color-canvas, #15171b);
+    --pc-fg: var(--color-text, #e8eaed);
+    --pc-muted: var(--color-text-muted, #8b919a);
+    --pc-border: var(--color-border, #2f343b);
+    --pc-panel: var(--color-surface-1, #1d2026);
+    --pc-accent: var(--color-brand, #5b8def);
+    --pc-accent-2: var(--color-accent, var(--color-brand, #5b8def));
+    --pc-on-accent: var(--color-on-brand, #ffffff);
+    --pc-ok: var(--color-success, #2ea043);
+    --pc-warn: var(--color-warning, #d4a017);
+    --pc-bad: var(--color-danger, #d1242f);
+    --pc-grid: color-mix(in oklab, var(--color-border, #3a404a) 36%, var(--color-canvas, #111318));
+    --pc-grid-major: color-mix(in oklab, var(--color-brand, #5b8def) 40%, var(--color-border, #3a404a));
+    --pc-view-bg: var(--color-canvas, #111318);
+    --pc-point: var(--color-text, #e8eaed);
+    --pc-seed: var(--color-text-muted, #5f656e);
+    --pc-sel: var(--color-accent, var(--color-link, var(--color-brand, #5b8def)));
 }
 
 [hidden] {
@@ -92,7 +99,7 @@
     padding: 4px 8px;
     border-radius: 4px;
     background: var(--pc-accent);
-    color: #fff;
+    color: var(--pc-on-accent);
     font-size: 12px;
     display: none;
     pointer-events: none;
@@ -137,7 +144,7 @@
 .pc-tool.pc-active {
     background: var(--pc-accent);
     border-color: var(--pc-accent);
-    color: #fff;
+    color: var(--pc-on-accent);
 }
 
 .pc-tool-sep {
@@ -167,20 +174,20 @@
 
 .pc-axis-x,
 .pc-axis-label.pc-axis-x {
-    stroke: #d1242f;
-    fill: #d1242f;
+    stroke: var(--pc-bad);
+    fill: var(--pc-bad);
 }
 
 .pc-axis-y,
 .pc-axis-label.pc-axis-y {
-    stroke: #2ea043;
-    fill: #2ea043;
+    stroke: var(--pc-ok);
+    fill: var(--pc-ok);
 }
 
 .pc-axis-z,
 .pc-axis-label.pc-axis-z {
-    stroke: #2f6fed;
-    fill: #2f6fed;
+    stroke: var(--pc-accent);
+    fill: var(--pc-accent);
 }
 
 .pc-axis-label {
@@ -216,7 +223,7 @@
 .pc-gizmo-text {
     font-size: 10px;
     font-weight: 700;
-    fill: #fff;
+    fill: var(--pc-on-accent);
     stroke: none;
     pointer-events: none;
 }
@@ -321,7 +328,7 @@
 
 .pc-glyph.pc-status-objective,
 .pc-dot.pc-status-objective {
-    stroke: var(--pc-accent);
+    stroke: var(--pc-accent-2);
     stroke-dasharray: 5 3;
 }
 
@@ -349,7 +356,7 @@
 }
 
 .pc-glyph-label.pc-status-objective {
-    fill: var(--pc-accent);
+    fill: var(--pc-accent-2);
 }
 
 /* ---- floating tool windows ---- */
@@ -537,7 +544,7 @@
 .pc-btn.pc-primary {
     background: var(--pc-accent);
     border-color: var(--pc-accent);
-    color: #fff;
+    color: var(--pc-on-accent);
 }
 
 .pc-btn:disabled {
@@ -688,7 +695,7 @@
 }
 
 .pc-dot.pc-status-objective {
-    background: var(--pc-accent);
+    background: var(--pc-accent-2);
 }
 
 .pc-dot.pc-status-disabled {
@@ -792,7 +799,7 @@
     width: 28px;
     height: 28px;
     border-radius: 6px;
-    border: 1px solid rgba(0, 0, 0, 0.15);
+    border: 1px solid color-mix(in oklab, var(--pc-fg) 20%, transparent);
     flex: none;
 }
 
@@ -841,7 +848,7 @@
     min-height: 120px;
     border: 1px solid var(--pc-border);
     border-radius: 4px;
-    background: #fff;
+    background: var(--pc-bg);
     box-sizing: border-box;
 }
 

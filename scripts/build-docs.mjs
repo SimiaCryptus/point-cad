@@ -16,13 +16,25 @@ const DOCS = [
         slug: 'onboarding',
         title: 'ThemeCAD — Onboarding Reference',
         description: 'Quick start, JavaScript theme module format, Node.js CLI reference, and extensible theme manifest guide for ThemeCAD.',
-        navLabel: 'Onboarding',
+        navLabel: 'ThemeCAD Onboarding',
     },
     {
         slug: 'language',
-        title: 'ThemeCAD — Language Guide (PCS)',
-        description: 'Complete reference for the Point-CAD Sketch (PCS) colour constraint language: OKLab coordinates, variables, point roles, constraints, and themes.',
-        navLabel: 'Language Guide',
+        title: 'ThemeCAD — Language Guide (OKLab)',
+        description: 'Complete reference for the ThemeCAD colour constraint language: OKLab coordinates, colour literals, variables, point roles, contrast/gamut constraints, and themes.',
+        navLabel: 'ThemeCAD Language',
+    },
+    {
+        slug: 'pointcad-cli',
+        title: 'Point-CAD — CLI Reference',
+        description: 'Complete reference for the general Point-CAD Node.js CLI: solving, inspecting, validating, sweeping parameters, and converting .pcad and .json sketches.',
+        navLabel: 'Point-CAD CLI',
+    },
+    {
+        slug: 'pointcad-language',
+        title: 'Point-CAD — Language Reference (PCS)',
+        description: 'Complete specification of the core Point-CAD Sketch (PCS) constraint language: Euclidean 3D geometry, vector expressions, distance/angle constraints, macros, scenarios, solver, and commands.',
+        navLabel: 'Point-CAD Language',
     },
 ];
 
@@ -199,13 +211,24 @@ function parseMarkdown(md) {
 }
 
 function wrapPage(doc, bodyHtml, toc) {
+    const docMenuItems = DOCS.map((d) =>
+        d.slug === doc.slug
+            ? `<a class="active" href="./${d.slug}.html" aria-current="page">${d.navLabel}</a>`
+            : `<a href="./${d.slug}.html">${d.navLabel}</a>`
+    ).join('\n          ');
+
     const navLinks = [
-        `<a href="./index.html">Theme CAD</a>`,
-        ...DOCS.map((d) =>
-            d.slug === doc.slug
-                ? `<a class="active" href="./${d.slug}.html" aria-current="page">${d.navLabel}</a>`
-                : `<a href="./${d.slug}.html">${d.navLabel}</a>`
-        ),
+        `<a class="brand" href="./index.html">Theme CAD</a>`,
+        `<details class="docs-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+        <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>`,
+        `<details class="docs-menu" id="docs-menu">
+        <summary>Docs: ${escHtml(doc.navLabel)}</summary>
+        <nav class="docs-dropdown" aria-label="Documentation">
+          ${docMenuItems}
+        </nav>
+      </details>`,
         `<a class="raw-md" href="./${doc.slug}.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>`,
     ].join('\n      ');
 
@@ -224,17 +247,19 @@ function wrapPage(doc, bodyHtml, toc) {
   <meta name="description" content="${escHtml(doc.description)}"/>
   <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
   <link rel="alternate" type="text/markdown" href="./${doc.slug}.md"/>
+  <link rel="stylesheet" href="./ui-tokens.css"/>
+  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0a0d14;
-      --surface: #0d1117;
-      --surface-2: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --link: #58a6ff;
-      --code-bg: #161b22;
+      --bg: var(--color-canvas);
+      --surface: var(--color-surface-1);
+      --surface-2: var(--color-surface-2);
+      --surface-3: var(--color-surface-3);
+      --border: var(--color-border);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --link: var(--color-link);
+      --code-bg: var(--color-surface-2);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -262,13 +287,111 @@ function wrapPage(doc, bodyHtml, toc) {
       font-size: 14px;
       font-weight: 500;
     }
-    header a:first-child {
+    header a.brand {
       color: var(--text);
       font-weight: 700;
       margin-right: auto;
     }
     header a:hover, header a.active {
       color: var(--link);
+    }
+    .docs-menu {
+      position: relative;
+    }
+    .docs-menu summary {
+      list-style: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .docs-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .docs-menu summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .docs-menu summary:hover,
+    .docs-menu[open] summary {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .docs-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 210px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+    }
+    .docs-dropdown a,
+    .docs-dropdown .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font: 13px/1.4 inherit;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .docs-dropdown a:hover,
+    .docs-dropdown .theme-option:hover {
+      background: var(--surface-3);
+      color: var(--link);
+    }
+    .docs-dropdown a.active,
+    .docs-dropdown .theme-option.active {
+      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+      color: var(--link);
+      font-weight: 600;
+    }
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+      flex: none;
+    }
+    .theme-chips {
+      display: inline-flex;
+      gap: 2px;
+      flex: none;
+    }
+    .theme-chips i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+    }
+    .docs-dropdown .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
     }
     header a.raw-md {
       padding: 3px 10px;
@@ -383,6 +506,22 @@ function wrapPage(doc, bodyHtml, toc) {
 ${bodyHtml}
     </article>
   </div>
+  <script type="module">
+    import {initThemeSwitcher} from './ui-theme-switcher.js';
+    initThemeSwitcher(document.getElementById('theme-menu'));
+  </script>
+  <script>
+    (function () {
+      var m = document.getElementById('docs-menu');
+      if (!m) return;
+      document.addEventListener('click', function (e) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && m.open) m.open = false;
+      });
+    })();
+  </script>
 </body>
 </html>
 `;

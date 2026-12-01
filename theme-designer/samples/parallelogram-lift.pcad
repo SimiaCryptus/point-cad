@@ -1,0 +1,51 @@
+# Parallelogram Lift — uses hygienic `def` macros to keep a platform level
+# across `low` and `high` elevation scenarios.
+space euclidean3
+units mm deg
+
+var baseSpan = 100 locked
+var armLen   = 90  locked
+var lift     = 50  locked
+
+point A at (0, 0, 0)     fixed label "baseL"
+point B at (100, 0, 0)   fixed label "baseR"
+point C at (140, 0, 60)        label "platR"
+point D at (40, 0, 60)         label "platL"
+point N at (0, 100, 0)   fixed label "planeRef"
+
+# Reusable midpoint macro
+def midpoint(P, Q, M) {
+  var half
+  distance P M = half
+  distance M Q = half
+  angle P M Q = 180
+}
+
+# Keep the mechanism in the XZ plane
+angle N A C = 90
+angle N A D = 90
+
+# Base & arm lengths
+distance A B = baseSpan
+distance C D = baseSpan
+distance A D = armLen
+distance B C = armLen
+
+# Enforce parallelogram via diagonals bisecting at midpoint M
+point M at (A + C) / 2 label "diagMid"
+angle N A M = 90
+midpoint A C M
+midpoint B D M
+
+# Vertical elevation controlled by `lift` (measured from baseL to platL's height via angle)
+angle B A D = lift note "arm elevation angle (deg)"
+
+scenario low {
+  var lift = 30
+}
+scenario high {
+  var lift = 70
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (70, -260, 110) target (70, 0, 45) up (0, 0, 1) perspective

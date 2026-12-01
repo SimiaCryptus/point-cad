@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Point-CAD — CLI Reference</title>
+  <meta name="description" content="Complete reference for the general Point-CAD Node.js CLI: solving, inspecting, validating, sweeping parameters, and converting .pcad and .json sketches."/>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
+  <link rel="alternate" type="text/markdown" href="./pointcad-cli.md"/>
+  <link rel="stylesheet" href="./ui-tokens.css"/>
+  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <style>
+    :root {
+      --bg: var(--color-canvas);
+      --surface: var(--color-surface-1);
+      --surface-2: var(--color-surface-2);
+      --surface-3: var(--color-surface-3);
+      --border: var(--color-border);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --link: var(--color-link);
+      --code-bg: var(--color-surface-2);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.65 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    header a.brand {
+      color: var(--text);
+      font-weight: 700;
+      margin-right: auto;
+    }
+    header a:hover, header a.active {
+      color: var(--link);
+    }
+    .docs-menu {
+      position: relative;
+    }
+    .docs-menu summary {
+      list-style: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .docs-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .docs-menu summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .docs-menu summary:hover,
+    .docs-menu[open] summary {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .docs-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 210px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+    }
+    .docs-dropdown a,
+    .docs-dropdown .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font: 13px/1.4 inherit;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .docs-dropdown a:hover,
+    .docs-dropdown .theme-option:hover {
+      background: var(--surface-3);
+      color: var(--link);
+    }
+    .docs-dropdown a.active,
+    .docs-dropdown .theme-option.active {
+      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+      color: var(--link);
+      font-weight: 600;
+    }
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+      flex: none;
+    }
+    .theme-chips {
+      display: inline-flex;
+      gap: 2px;
+      flex: none;
+    }
+    .theme-chips i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+    }
+    .docs-dropdown .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+    header a.raw-md {
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    header a.raw-md:hover {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; gap: 24px; }
+      .toc { position: static !important; }
+    }
+    .toc {
+      position: sticky;
+      top: 64px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .toc h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc li { margin: 5px 0; }
+    .toc a { color: var(--muted); text-decoration: none; }
+    .toc a:hover { color: var(--link); }
+    article { min-width: 0; }
+    article h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.25; }
+    article h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 16px; margin: 24px 0 8px; }
+    article p { margin: 0 0 14px; }
+    article a { color: var(--link); }
+    article ul, article ol { margin: 0 0 16px; padding-left: 24px; }
+    article li { margin: 5px 0; }
+    article hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+    code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+      <a class="brand" href="./index.html">Theme CAD</a>
+      <details class="docs-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+        <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>
+      <details class="docs-menu" id="docs-menu">
+        <summary>Docs: Point-CAD CLI</summary>
+        <nav class="docs-dropdown" aria-label="Documentation">
+          <a href="./onboarding.html">ThemeCAD Onboarding</a>
+          <a href="./language.html">ThemeCAD Language</a>
+          <a class="active" href="./pointcad-cli.html" aria-current="page">Point-CAD CLI</a>
+          <a href="./pointcad-language.html">Point-CAD Language</a>
+        </nav>
+      </details>
+      <a class="raw-md" href="./pointcad-cli.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
+  </header>
+  <div class="layout">
+    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-quick-start">1. Quick Start</a></li><li><a href="#2-commands">2. Commands</a></li><li><a href="#3-options-reference">3. Options Reference</a></li><li><a href="#4-parametric-sweeps-scenarios">4. Parametric Sweeps &amp; Scenarios</a></li><li><a href="#5-json-output-schema">5. <code>--json</code> Output Schema</a></li><li><a href="#6-euclidean-3d-sketch-primer">6. Euclidean 3D Sketch Primer</a></li><li><a href="#7-point-cad-cli-vs-themecad-cli">7. Point-CAD CLI vs. ThemeCAD CLI</a></li></ul></nav>
+    <article>
+<h1 id="point-cad-cli-reference">Point-CAD — CLI Reference</h1>
+<p><em>For humans and AI coding agents.</em> Everything you need to parse, validate, solve, inspect, sweep parameters on, and convert general Point-CAD constraint sketches (<code>.pcad</code>, <code>.json</code>) from Node.js — with zero installation.</p>
+<ul><li><strong>Point-CAD 3D Demo:</strong> <code>https://pcad.cognotik.com/demo/</code> (<a href="./demo/index.html">Open</a>)</li><li><strong>Standalone Point-CAD CLI (Node 18+, zero deps):</strong> <code>https://pcad.cognotik.com/pointcad.mjs</code></li><li><strong>Point-CAD Language Reference (PCS):</strong> <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a href="./pointcad-language.html">HTML</a>)</li><li><strong>ThemeCAD Onboarding &amp; Theme CLI:</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li><li><strong>ThemeCAD Language Guide (OKLab):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html">HTML</a>)</li></ul>
+<hr/>
+<h2 id="1-quick-start">1. Quick Start</h2>
+<h3 id="1-1-fetch-the-standalone-cli">1.1 Fetch the standalone CLI</h3>
+<p>Point-CAD ships a single-file, zero-dependency ES module CLI directly from the website — no <code>npm install</code> or <code>package.json</code> required:</p>
+<pre><code class="language-bash">mkdir -p .pointcad
+curl -fsSL https://pcad.cognotik.com/pointcad.mjs -o .pointcad/pointcad.mjs</code></pre>
+<p>If you have this repository installed locally, <code>pointcad</code> is also registered in <code>package.json</code> <code>bin</code> (or run <code>node theme-designer/pointcad-cli.mjs</code>).</p>
+<h3 id="1-2-scaffold-a-starter-3d-sketch">1.2 Scaffold a starter 3D sketch</h3>
+<pre><code class="language-bash">node .pointcad/pointcad.mjs init bracket.pcad</code></pre>
+<h3 id="1-3-solve-and-inspect-the-result">1.3 Solve and inspect the result</h3>
+<pre><code class="language-bash">node .pointcad/pointcad.mjs solve bracket.pcad --strict --json</code></pre>
+<p>This parses the sketch, runs the damped Gauss-Newton / Levenberg-Marquardt solver in <code>euclidean3</code> (or whatever <code>space</code> the sketch declares), checks degrees of freedom and constraint residuals, and prints a structured JSON report.</p>
+<h3 id="1-4-write-solved-coordinates-back-to-pcad-json-or-csv">1.4 Write solved coordinates back to <code>.pcad</code>, <code>.json</code>, or <code>.csv</code></h3>
+<pre><code class="language-bash"># Write solved sketch with updated coordinates adopted as seeds
+node .pointcad/pointcad.mjs solve bracket.pcad -o bracket.solved.pcad
+
+# Export solved point coordinates to CSV
+node .pointcad/pointcad.mjs solve bracket.pcad --format csv --stdout
+
+# Pipe a sketch from stdin
+cat bracket.pcad | node .pointcad/pointcad.mjs solve - --json</code></pre>
+<hr/>
+<h2 id="2-commands">2. Commands</h2>
+<pre><code class="language-bash">node pointcad.mjs &lt;command&gt; &lt;input&gt; [options]</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody><tr><td><code>solve &lt;input&gt;</code></td><td>Parse, solve, and print a summary (or <code>--json</code> / <code>--stdout</code> / <code>-o &lt;path&gt;</code>). Default command when omitted.</td></tr><tr><td><code>inspect &lt;input&gt;</code></td><td>Solve and print detailed tables of variables, points, and every constraint residual without writing files. Pass <code>--no-solve</code> to evaluate at current seeds.</td></tr><tr><td><code>validate &lt;input&gt;</code></td><td>Parse and validate syntax, references, and space/constraint compatibility without running the solver (alias: <code>check</code>). Exits <code>1</code> on errors.</td></tr><tr><td><code>convert &lt;input&gt; [output]</code></td><td>Convert between <code>.pcad</code> (PCS), <code>.json</code> (Point-CAD JSON document), and <code>.csv</code> (point coordinates table).</td></tr><tr><td><code>init [file.pcad]</code></td><td>Scaffold a starter 3D Euclidean parametric <code>.pcad</code> sketch.</td></tr></tbody></table></div>
+<h3 id="supported-inputs">Supported Inputs</h3>
+<p><code>&lt;input&gt;</code> may be:</p>
+<ul><li>A local file path: <code>.pcad</code>, <code>.pointcad</code>, <code>.tcad</code>, or <code>.json</code> (serialized Point-CAD sketch JSON).</li><li>An <code>http://</code> or <code>https://</code> URL.</li><li><code>-</code> to read a PCS or JSON sketch from <code>stdin</code>.</li></ul>
+<hr/>
+<h2 id="3-options-reference">3. Options Reference</h2>
+<div class="table-wrap"><table><thead><tr><th>Flag</th><th>Description</th></tr></thead><tbody><tr><td><code>-o, --out &lt;path&gt;</code></td><td>Write solved or converted output to <code>&lt;path&gt;</code>. Format is inferred from extension (<code>.pcad</code>, <code>.json</code>, <code>.csv</code>) unless <code>--format</code> is passed.</td></tr><tr><td><code>--format &lt;fmt&gt;</code></td><td>Output format for <code>-o</code> or <code>--stdout</code>: <code>pcad</code>, <code>json</code>, or <code>csv</code>.</td></tr><tr><td><code>--stdout</code></td><td>Write emitted <code>.pcad</code>, <code>.json</code>, or <code>.csv</code> directly to stdout (suppresses human summary).</td></tr><tr><td><code>--set &lt;name=val&gt;</code></td><td>Override a variable's value before solving. Repeatable (<code>--set span=120 --set height=70</code>).</td></tr><tr><td><code>--move &lt;pt=x,y,z&gt;</code></td><td>Override a point's seed coordinates before solving. Repeatable (<code>--move B=120,0,0</code>).</td></tr><tr><td>`--scenario &lt;id\</td><td>all&gt;`</td><td>Solve a single scenario ID or <code>all</code> (default: <code>all</code> when the sketch defines scenarios).</td></tr><tr><td><code>--primary &lt;id&gt;</code></td><td>When solving multiple scenarios, choose which scenario is applied to the top-level sketch output.</td></tr><tr><td><code>--no-adopt</code></td><td>Keep original seeds when emitting solved <code>.pcad</code> or <code>.json</code> (by default, solved values are adopted into the output).</td></tr><tr><td>`--frame &lt;auto\</td><td>none&gt;`</td><td>Override rigid-body gauge-fix frame alignment (<code>auto</code> centres and aligns unanchored clouds; <code>none</code> keeps raw solver coordinates).</td></tr><tr><td><code>--max-iterations &lt;n&gt;</code></td><td>Override the Gauss-Newton iteration limit (default: sketch setting or <code>200</code>).</td></tr><tr><td><code>--tolerance &lt;n&gt;</code></td><td>Override the Gauss-Newton convergence tolerance (default: sketch setting or <code>1e-6</code>).</td></tr><tr><td><code>--objective-scale &lt;n&gt;</code></td><td>Override the solver's weight scale for <code>-&gt; min</code> / <code>-&gt; max</code> objectives.</td></tr><tr><td><code>--no-solve</code></td><td>With <code>inspect</code>: evaluate constraints at the current seeds without running the solver.</td></tr><tr><td><code>--json</code></td><td>Emit a structured JSON report to stdout (recommended for scripts and AI agents).</td></tr><tr><td><code>--check</code>, <code>--dry-run</code></td><td>Solve and report without writing any files.</td></tr><tr><td><code>--strict</code></td><td>Exit with code <code>1</code> if <code>unmetCount &gt; 0</code> (parse errors always exit <code>1</code>).</td></tr><tr><td><code>-h, --help</code></td><td>Print CLI usage help.</td></tr></tbody></table></div>
+<hr/>
+<h2 id="4-parametric-sweeps-scenarios">4. Parametric Sweeps &amp; Scenarios</h2>
+<h3 id="4-1-sweeping-variables-from-the-command-line">4.1 Sweeping variables from the command line</h3>
+<p>Use <code>--set</code> and <code>--move</code> to evaluate design variants without editing the source <code>.pcad</code> file:</p>
+<pre><code class="language-bash">for span in 80 100 120; do
+  node .pointcad/pointcad.mjs solve truss.pcad --set beamLength=$span --strict --json
+done</code></pre>
+<h3 id="4-2-multi-scenario-sketches">4.2 Multi-scenario sketches</h3>
+<p>A single <code>.pcad</code> file can declare multiple <code>scenario</code> blocks that override fixed points, seeds, or variables while solving the same constraint graph (optionally sharing <code>shared</code> free variables across scenarios):</p>
+<pre><code class="language-pcad">space euclidean3
+units mm deg
+
+var arm = 60 shared
+
+point O at (0, 0, 0) fixed
+point P at (60, 0, 0) fixed
+point E at (30, 40, 0)
+
+distance O E = arm
+distance P E = arm
+
+scenario narrow { P at (50, 0, 0) }
+scenario wide   { P at (90, 0, 0) }</code></pre>
+<p>Solve all scenarios jointly or pick one:</p>
+<pre><code class="language-bash">node .pointcad/pointcad.mjs solve linkage.pcad --scenario all --json
+node .pointcad/pointcad.mjs solve linkage.pcad --scenario wide --format csv --stdout</code></pre>
+<hr/>
+<h2 id="5-json-output-schema">5. <code>--json</code> Output Schema</h2>
+<pre><code class="language-json">{
+  &quot;ok&quot;: true,
+  &quot;input&quot;: &quot;/abs/path/truss.pcad&quot;,
+  &quot;kind&quot;: &quot;pcad&quot;,
+  &quot;space&quot;: &quot;euclidean3&quot;,
+  &quot;units&quot;: { &quot;length&quot;: &quot;mm&quot;, &quot;angle&quot;: &quot;deg&quot; },
+  &quot;solver&quot;: &quot;gauss-newton&quot;,
+  &quot;converged&quot;: true,
+  &quot;stalled&quot;: false,
+  &quot;overConstrained&quot;: false,
+  &quot;underConstrained&quot;: false,
+  &quot;gaugeFixed&quot;: false,
+  &quot;iterations&quot;: 18,
+  &quot;residualNorm&quot;: 3.1e-9,
+  &quot;equalityNorm&quot;: 3.1e-9,
+  &quot;objective&quot;: 0,
+  &quot;unknowns&quot;: 7,
+  &quot;equations&quot;: 6,
+  &quot;rank&quot;: 6,
+  &quot;dof&quot;: { &quot;total&quot;: 1, &quot;rigid&quot;: 1, &quot;real&quot;: 0 },
+  &quot;unmetCount&quot;: 0,
+  &quot;unmet&quot;: [],
+  &quot;points&quot;: {
+    &quot;A&quot;: { &quot;id&quot;: &quot;P1&quot;, &quot;label&quot;: &quot;A&quot;, &quot;fixed&quot;: true, &quot;seed&quot;: [0, 0, 0], &quot;solved&quot;: [0, 0, 0] },
+    &quot;B&quot;: { &quot;id&quot;: &quot;P2&quot;, &quot;label&quot;: &quot;B&quot;, &quot;fixed&quot;: false, &quot;seed&quot;: [100, 0, 0], &quot;solved&quot;: [100, 0, 0] }
+  },
+  &quot;variables&quot;: {
+    &quot;beamLength&quot;: { &quot;id&quot;: &quot;V1&quot;, &quot;locked&quot;: true, &quot;shared&quot;: false, &quot;value&quot;: 120, &quot;solved&quot;: 120 },
+    &quot;theta&quot;: { &quot;id&quot;: &quot;V2&quot;, &quot;locked&quot;: false, &quot;shared&quot;: false, &quot;value&quot;: 30, &quot;solved&quot;: 36.869898 }
+  },
+  &quot;constraints&quot;: [
+    {
+      &quot;id&quot;: &quot;C1&quot;,
+      &quot;type&quot;: &quot;distance&quot;,
+      &quot;points&quot;: [&quot;A&quot;, &quot;B&quot;],
+      &quot;scenario&quot;: null,
+      &quot;implicit&quot;: false,
+      &quot;measure&quot;: 100,
+      &quot;target&quot;: 100,
+      &quot;targetKind&quot;: &quot;value&quot;,
+      &quot;residual&quot;: 0,
+      &quot;status&quot;: &quot;ok&quot;
+    }
+  ],
+  &quot;filesWritten&quot;: []
+}</code></pre>
+<h3 id="reading-the-dof-report">Reading the DOF report</h3>
+<ul><li><code>dof.total</code>: <code>unknowns - rank</code> (total remaining degrees of freedom).</li><li><code>dof.rigid</code>: rigid-body translation/rotation freedoms removed by gauge fixing (<code>frame auto</code>).</li><li><code>dof.real</code>: <code>dof.total - dof.rigid</code> — genuine under-constraint (slack) in the sketch.</li><li><code>overConstrained</code>: <code>true</code> when the solver stalled without driving equality residuals below <code>tolerance</code>.</li></ul>
+<hr/>
+<h2 id="6-euclidean-3d-sketch-primer">6. Euclidean 3D Sketch Primer</h2>
+<p>Point-CAD uses the core PCS language documented in the <a href="./pointcad-language.html">Point-CAD Language Reference</a>. In <code>space euclidean3</code> (the default space):</p>
+<ul><li><strong>Points</strong> live in ℝ³ as <code>(x, y, z)</code> tuples, with optional <code>fixed</code> / <code>free</code> and <code>label &quot;...&quot;</code>.</li><li><strong>Built-in constraints:</strong></li><li><code>distance A B = &lt;val|var&gt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>-&gt; min</code>, <code>-&gt; max</code></li><li><code>angle A B C = &lt;deg|var&gt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>-&gt; min</code>, <code>-&gt; max</code> (interior angle at middle point <code>B</code>)</li><li><strong>Macros:</strong> <code>def name(A, B, ...) { ... }</code> packages reusable constructions (midpoints, parallelograms, perpendiculars).</li><li><strong>Spaces:</strong> <code>pointcad.mjs</code> also includes the <code>oklab</code> extension, so <code>space oklab</code> sketches solve without errors; use <code>themecad.mjs</code> when you also want CSS custom properties, theme manifests, or W3C design tokens.</li></ul>
+<pre><code class="language-pcad"># roof truss, lengths in mm, angles in degrees
+space euclidean3
+units mm deg
+
+var beamLength = 120 locked
+var theta = 30                      # free: solved from geometry
+
+point A at (0, 0, 0) fixed
+point B at (100, 0, 0)
+point C at (100, 80, 0)
+point D at (0, 0, 50) label &quot;ridge&quot;
+
+distance A B = 100
+distance B C = beamLength
+distance A C -&gt; min
+distance A D -&gt; max weight 0.5
+angle A B C = 90
+angle B C D = theta weight 2 note &quot;roof pitch&quot;
+
+solver gauss-newton iterations 200 tolerance 1e-6</code></pre>
+<hr/>
+<h2 id="7-point-cad-cli-vs-themecad-cli">7. Point-CAD CLI vs. ThemeCAD CLI</h2>
+<div class="table-wrap"><table><thead><tr><th>Need</th><th>CLI</th><th>Standalone Download</th></tr></thead><tbody><tr><td>General 3D geometry / arbitrary <code>.pcad</code> or <code>.json</code> sketches, DOF analysis, CSV/JSON/PCS export, <code>--set</code>/<code>--move</code> sweeps</td><td><code>pointcad</code></td><td><code>https://pcad.cognotik.com/pointcad.mjs</code></td></tr><tr><td>Colour palettes &amp; <code>.themecad.js</code> modules, emitting CSS custom properties, <code>themes.js</code> manifests, W3C tokens, and integration guides</td><td><code>themecad</code></td><td><code>https://pcad.cognotik.com/themecad.mjs</code></td></tr></tbody></table></div>
+    </article>
+  </div>
+  <script type="module">
+    import {initThemeSwitcher} from './ui-theme-switcher.js';
+    initThemeSwitcher(document.getElementById('theme-menu'));
+  </script>
+  <script>
+    (function () {
+      var m = document.getElementById('docs-menu');
+      if (!m) return;
+      document.addEventListener('click', function (e) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && m.open) m.open = false;
+      });
+    })();
+  </script>
+</body>
+</html>

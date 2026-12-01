@@ -7,17 +7,19 @@
   <meta name="description" content="Quick start, JavaScript theme module format, Node.js CLI reference, and extensible theme manifest guide for ThemeCAD."/>
   <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
   <link rel="alternate" type="text/markdown" href="./onboarding.md"/>
+  <link rel="stylesheet" href="./ui-tokens.css"/>
+  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #0a0d14;
-      --surface: #0d1117;
-      --surface-2: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --link: #58a6ff;
-      --code-bg: #161b22;
+      --bg: var(--color-canvas);
+      --surface: var(--color-surface-1);
+      --surface-2: var(--color-surface-2);
+      --surface-3: var(--color-surface-3);
+      --border: var(--color-border);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --link: var(--color-link);
+      --code-bg: var(--color-surface-2);
     }
     * { box-sizing: border-box; }
     html, body {
@@ -45,13 +47,111 @@
       font-size: 14px;
       font-weight: 500;
     }
-    header a:first-child {
+    header a.brand {
       color: var(--text);
       font-weight: 700;
       margin-right: auto;
     }
     header a:hover, header a.active {
       color: var(--link);
+    }
+    .docs-menu {
+      position: relative;
+    }
+    .docs-menu summary {
+      list-style: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .docs-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .docs-menu summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .docs-menu summary:hover,
+    .docs-menu[open] summary {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .docs-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 210px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+    }
+    .docs-dropdown a,
+    .docs-dropdown .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font: 13px/1.4 inherit;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .docs-dropdown a:hover,
+    .docs-dropdown .theme-option:hover {
+      background: var(--surface-3);
+      color: var(--link);
+    }
+    .docs-dropdown a.active,
+    .docs-dropdown .theme-option.active {
+      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+      color: var(--link);
+      font-weight: 600;
+    }
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+      flex: none;
+    }
+    .theme-chips {
+      display: inline-flex;
+      gap: 2px;
+      flex: none;
+    }
+    .theme-chips i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+    }
+    .docs-dropdown .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
     }
     header a.raw-md {
       padding: 3px 10px;
@@ -158,17 +258,28 @@
 </head>
 <body>
   <header>
-      <a href="./index.html">Theme CAD</a>
-      <a class="active" href="./onboarding.html" aria-current="page">Onboarding</a>
-      <a href="./language.html">Language Guide</a>
+      <a class="brand" href="./index.html">Theme CAD</a>
+      <details class="docs-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+        <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>
+      <details class="docs-menu" id="docs-menu">
+        <summary>Docs: ThemeCAD Onboarding</summary>
+        <nav class="docs-dropdown" aria-label="Documentation">
+          <a class="active" href="./onboarding.html" aria-current="page">ThemeCAD Onboarding</a>
+          <a href="./language.html">ThemeCAD Language</a>
+          <a href="./pointcad-cli.html">Point-CAD CLI</a>
+          <a href="./pointcad-language.html">Point-CAD Language</a>
+        </nav>
+      </details>
       <a class="raw-md" href="./onboarding.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
   </header>
   <div class="layout">
-    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-quick-start">1. Quick Start</a></li><li><a href="#2-the-themecad-js-module-format">2. The <code>.themecad.js</code> Module Format</a></li><li><a href="#3-cli-reference">3. CLI Reference</a></li><li><a href="#4-extensible-theme-collections-via-themes-js">4. Extensible Theme Collections via <code>themes.js</code></a></li><li><a href="#5-onboarding-workflows">5. Onboarding Workflows</a></li><li><a href="#6-worked-example-site-themecad-js">6. Worked Example (<code>site.themecad.js</code>)</a></li><li><a href="#7-pre-ship-checklist">7. Pre-Ship Checklist</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-quick-start">1. Quick Start</a></li><li><a href="#2-the-themecad-js-module-format">2. The <code>.themecad.js</code> Module Format</a></li><li><a href="#3-cli-reference">3. CLI Reference</a></li><li><a href="#4-extensible-theme-collections-via-themes-js">4. Extensible Theme Collections via <code>themes.js</code></a></li><li><a href="#5-design-direction-demand-bold-colour-theory-driven-variety">5. Design Direction: Demand Bold, Colour-Theory-Driven Variety</a></li><li><a href="#6-onboarding-workflows">6. Onboarding Workflows</a></li><li><a href="#7-worked-example-site-themecad-js">7. Worked Example (<code>site.themecad.js</code>)</a></li><li><a href="#8-pre-ship-checklist">8. Pre-Ship Checklist</a></li></ul></nav>
     <article>
 <h1 id="themecad-onboarding-reference">ThemeCAD — Onboarding Reference</h1>
 <p><em>For humans and AI coding agents.</em> Everything you need to set up ThemeCAD on a new or existing website, author a JavaScript theme module (<code>.themecad.js</code>), solve it directly to production CSS and a runtime theme manifest with Node.js (zero install), and open it in the ThemeCAD web UI.</p>
-<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>Standalone Node.js CLI (Node 18+, zero deps):</strong> <code>https://pcad.cognotik.com/themecad.mjs</code></li><li><strong>Language Guide (PCS syntax &amp; constraints):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li></ul>
+<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>Standalone ThemeCAD CLI (Node 18+, zero deps):</strong> <code>https://pcad.cognotik.com/themecad.mjs</code></li><li><strong>ThemeCAD Language Guide (OKLab):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li><li><strong>Point-CAD CLI Reference:</strong> <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html">HTML</a>)</li><li><strong>Point-CAD Language Reference (core PCS):</strong> <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a href="./pointcad-language.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li></ul>
 <hr/>
 <h2 id="1-quick-start">1. Quick Start</h2>
 <h3 id="1-1-fetch-the-standalone-cli">1.1 Fetch the standalone CLI</h3>
@@ -308,13 +419,18 @@ select.addEventListener('change', () =&gt; {
 });</code></pre>
 <p>Whenever you add a new <code>theme</code> block to <code>theme.themecad.js</code> and re-run <code>solve</code>, both <code>tokens.css</code> and <code>themes.js</code> update together automatically.</p>
 <hr/>
-<h2 id="5-onboarding-workflows">5. Onboarding Workflows</h2>
-<h3 id="workflow-a-creating-a-new-theme-from-scratch">Workflow A: Creating a New Theme from Scratch</h3>
-<ol><li>Choose <strong>2–3 anchors</strong> (<code>canvas</code>, <code>brand</code>, optionally a secondary brand) and <strong>1–2 orientation points</strong> (<code>warmth</code> for surface tint, <code>readingGray</code> for text/border hue &amp; chroma).</li><li>Declare <strong>derived tokens</strong> (<code>surface1</code>, <code>surface2</code>, <code>text</code>, <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, <code>brandHover</code>, <code>success</code>, <code>warning</code>, <code>danger</code>, <code>onAccent</code>).</li><li>Express design rules as constraints (see the <a href="./language.md">Language Guide</a>): - Even lightness steps on surfaces (<code>dL</code>, <code>lock H</code>, <code>lock C</code>, <code>dC</code>) - WCAG contrast floors (<code>&gt;= 7</code> AAA body text, <code>&gt;= 4.5</code> AA text/links/muted, <code>&gt;= 3</code> borders/UI) - Hue relationships for accents &amp; status colours (<code>dH</code>, <code>lock H</code>)</li><li>Add <code>theme light { ... }</code>, <code>theme dark { ... }</code>, and any extra themes. Always seed derived tokens on the light side of a dark canvas.</li><li>Run <code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> and verify <code>unmetCount === 0</code>.</li></ol>
-<h3 id="workflow-b-migrating-an-existing-site-s-css">Workflow B: Migrating an Existing Site's CSS</h3>
-<ol><li><strong>Inventory</strong> every colour literal across the site's stylesheets (<code>color</code>, <code>background</code>, <code>border</code>, <code>outline</code>, <code>fill</code>, <code>stroke</code>, custom properties). Separate alpha (<code>rgba(0,0,0,.12)</code> -&gt; colour + alpha).</li><li><strong>Normalise to OKLCH</strong> and <strong>cluster</strong> colours within <code>ΔE_ok &lt;= 0.02</code>.</li><li><strong>Detect existing themes</strong> (<code>prefers-color-scheme</code>, <code>[data-theme=...]</code>, <code>.dark</code>). If only one scheme exists, emit it from observed values and propose a companion theme (e.g. <code>dark</code>) using anchors + orientation overrides + derived seeds.</li><li><strong>Assign roles</strong> (<code>anchor</code>, <code>orientation</code>, <code>derived</code>) and seed derived points with observed light-theme values so the solver preserves the existing design while fixing any failing contrast floors.</li><li><strong>Write <code>theme.themecad.js</code></strong>, run <code>solve --strict --json</code>, compare <code>themes.&lt;name&gt;.tokens</code> against observed colours, and rewrite stylesheets to use <code>var(--color-...)</code>. - Translucent uses: <code>color-mix(in oklab, var(--color-X) 40%, transparent)</code>. - Leave <code>currentColor</code>, <code>transparent</code>, pure shadows/scrims, and third-party widgets literal.</li></ol>
+<h2 id="5-design-direction-demand-bold-colour-theory-driven-variety">5. Design Direction: Demand Bold, Colour-Theory-Driven Variety</h2>
+<p><strong>Do not settle for timid gray-and-blue clones.</strong> The entire point of parametric colour-theory optimization in OKLab is that the solver automatically enforces WCAG AAA/AA contrast (<code>contrast &gt;= 7</code>, <code>&gt;= 4.5</code>, <code>&gt;= 3</code>) and sRGB gamut safety (<code>gamut srgb</code>) — which frees you to design <strong>bold, expressive, deeply chromatic themes</strong> that would be risky or tedious to hand-tune.</p>
+<p>When implementing themes for an application, follow these creative standards:</p>
+<ol><li><strong>Avoid the &quot;five shades of slate + blue&quot; trap.</strong> Shipping only <code>dark</code>, <code>light</code>, <code>dim</code>, and <code>midnight</code> where every canvas has <code>C &lt; 0.015</code> and every brand colour is blue/cyan wastes the solver. Include classic <code>dark</code>, <code>light</code>, and <code>highContrast</code> for utility, then push into <strong>distinct hue families, temperatures, and moods</strong> across both dark and light polarities (aim for <strong>6–12 genuinely distinct themes</strong>).</li><li><strong>Use expressive chromatic canvases (<code>C = 0.025–0.07</code>).</strong> Tinted dark and light canvases feel rich and atmospheric while staying effortless to read when <code>text</code> and <code>textMuted</code> are solved against them: - <em>Dark chromatic ideas:</em> Prussian <strong>Blueprint</strong> (<code>H ~ 250°, C ~ 0.065</code>), Botanical <strong>Forest</strong> (<code>H ~ 155°, C ~ 0.04</code>), Ultraviolet <strong>Synthwave</strong> (<code>H ~ 292°, C ~ 0.06</code>), Velvet <strong>Rosewood</strong> (<code>H ~ 348°, C ~ 0.05</code>), Twilight <strong>Solstice</strong> (<code>H ~ 312°, C ~ 0.05</code>), Retro <strong>Amber CRT</strong> (<code>H ~ 68°, C ~ 0.025</code>). - <em>Light chromatic ideas:</em> Sunbaked <strong>Terracotta</strong> (<code>H ~ 68°, C ~ 0.032</code>), Kyoto <strong>Matcha</strong> (<code>H ~ 128°, C ~ 0.028</code>), Blush <strong>Sakura</strong> (<code>H ~ 14°, C ~ 0.022</code>), Warm <strong>Paper / Ochre</strong> (<code>H ~ 85°, C ~ 0.025</code>).</li><li><strong>Express real colour-theory harmonies with <code>dH</code> constraints.</strong> Every theme should include a distinct secondary <code>accent</code> token solved by hue relationship from <code>brand</code> — complementary (<code>±180°</code>), split-complementary (<code>±145–160°</code>), or triadic (<code>±120°</code>) — rather than recycling the same hue everywhere.</li><li>**Theme <em>all</em> visual surfaces — including canvases, SVGs, diagrams, and charts.** Don't stop at headers and buttons. Wire grids, major axes, strokes, active/selected geometry, data series, badges, and status indicators to your solved tokens (<code>--color-brand</code>, <code>--color-accent</code>, <code>--color-success</code>, <code>--color-warning</code>, <code>--color-danger</code>, and <code>color-mix(in oklab, ...)</code>), so switching themes transforms the entire visual experience.</li><li><strong>Audit swatch diversity before shipping.</strong> Inspect the generated <code>swatches</code> in <code>themes.js</code>. If several themes share the same canvas hue or brand hue, differentiate them until every theme has an unmistakable identity at a glance.</li></ol>
 <hr/>
-<h2 id="6-worked-example-site-themecad-js">6. Worked Example (<code>site.themecad.js</code>)</h2>
+<h2 id="6-onboarding-workflows">6. Onboarding Workflows</h2>
+<h3 id="workflow-a-creating-a-new-theme-collection-from-scratch">Workflow A: Creating a New Theme Collection from Scratch</h3>
+<ol><li>Choose <strong>2–3 anchors</strong> (<code>canvas</code>, <code>brand</code>, optionally a secondary brand) and <strong>1–2 orientation points</strong> (<code>warmth</code> for surface tint, <code>readingGray</code> for tinted-neutral text/border hue &amp; chroma).</li><li>Declare <strong>derived tokens</strong> (<code>surface1</code>, <code>surface2</code>, <code>surface3</code>, <code>text</code>, <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, <code>onBrand</code>, <code>success</code>, <code>warning</code>, <code>danger</code>).</li><li>Express design rules as constraints (see the <a href="./language.md">Language Guide</a>): - Even lightness steps on surfaces (<code>dL</code>, <code>lock H</code>, <code>lock C</code>) - WCAG contrast floors (<code>&gt;= 7</code> AAA body text, <code>&gt;= 4.5</code> AA text/links/muted/accents/status, <code>&gt;= 3</code> borders/UI) - Hue relationships for secondary accents &amp; status colours (<code>dH</code>, <code>lock H</code>)</li><li>Author a <strong>varied, expressive set of themes</strong> (<code>dark</code>, <code>light</code>, <code>highContrast</code>, plus chromatic dark and light themes across distinct hue families — see §5). Always seed derived tokens on the light side of a dark canvas and the dark side of a light canvas, and watch for the <code>±180°</code> wrap-around when choosing <code>dH</code> seeds.</li><li>Run <code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> and verify <code>unmetCount === 0</code>.</li></ol>
+<h3 id="workflow-b-migrating-an-existing-site-s-css">Workflow B: Migrating an Existing Site's CSS</h3>
+<ol><li><strong>Inventory</strong> every colour literal across the site's stylesheets, inline styles, and SVG/canvas drawing layers (<code>color</code>, <code>background</code>, <code>border</code>, <code>outline</code>, <code>fill</code>, <code>stroke</code>, custom properties). Separate alpha (<code>rgba(0,0,0,.12)</code> -&gt; colour + alpha).</li><li><strong>Normalise to OKLCH</strong> and <strong>cluster</strong> colours within <code>ΔE_ok &lt;= 0.02</code>.</li><li><strong>Detect existing themes</strong> (<code>prefers-color-scheme</code>, <code>[data-theme=...]</code>, <code>.dark</code>). Preserve the existing scheme(s) accurately as the default, then <strong>expand the collection</strong> with bold, colour-theory-driven companion themes (see §5) using anchor/orientation/variable overrides and derived seeds.</li><li><strong>Assign roles</strong> (<code>anchor</code>, <code>orientation</code>, <code>derived</code>) and seed derived points with observed default-theme values so the solver preserves the existing design while fixing any failing contrast floors.</li><li><strong>Write <code>theme.themecad.js</code></strong>, run <code>solve --strict --json</code>, compare <code>themes.&lt;name&gt;.tokens</code> against observed colours, and rewrite stylesheets and drawing/SVG styles to use <code>var(--color-...)</code>. - Translucent uses: <code>color-mix(in oklab, var(--color-X) 40%, transparent)</code>. - Leave <code>currentColor</code>, <code>transparent</code>, pure shadows/scrims, and third-party widgets literal.</li></ol>
+<hr/>
+<h2 id="7-worked-example-site-themecad-js">7. Worked Example (<code>site.themecad.js</code>)</h2>
 <pre><code class="language-js">export default {
   project: 'Acme Docs',
 
@@ -410,9 +526,25 @@ a { color: var(--color-link); }
   },
 };</code></pre>
 <hr/>
-<h2 id="7-pre-ship-checklist">7. Pre-Ship Checklist</h2>
-<ul><li><code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> exits <code>0</code> with <code>unmetCount: 0</code>.</li><li><code>tokens.css</code> is loaded first; no stray colour literals remain outside <code>tokens.css</code> (except intentional shadows/scrims).</li><li><code>themes.js</code> is wired to the app's theme switcher so new themes added to <code>theme.themecad.js</code> appear automatically.</li><li>Dark/alternate themes have derived seeds on the correct side of <code>canvas</code>.</li><li><code>gamut srgb</code> is enabled and all anchors are in-gamut.</li></ul>
+<h2 id="8-pre-ship-checklist">8. Pre-Ship Checklist</h2>
+<ul><li><code>node .themecad/themecad.mjs solve theme.themecad.js --strict --json</code> exits <code>0</code> with <code>unmetCount: 0</code>.</li><li><code>tokens.css</code> is loaded first; no stray colour literals remain outside <code>tokens.css</code> — including SVG, canvas, chart, and diagram drawing layers (except intentional shadows/scrims).</li><li><code>themes.js</code> is wired to the app's theme switcher (displaying live swatch chips) so new themes added to <code>theme.themecad.js</code> appear automatically.</li><li>The theme collection spans <strong>genuinely varied hues, temperatures, and polarities</strong> (not repetitive gray+blue variants), with expressive chromatic canvases and colour-theory <code>dH</code> harmonies.</li><li>Dark/alternate themes have derived seeds on the correct side of <code>canvas</code>.</li><li><code>gamut srgb</code> is enabled and all anchors are in-gamut.</li></ul>
     </article>
   </div>
+  <script type="module">
+    import {initThemeSwitcher} from './ui-theme-switcher.js';
+    initThemeSwitcher(document.getElementById('theme-menu'));
+  </script>
+  <script>
+    (function () {
+      var m = document.getElementById('docs-menu');
+      if (!m) return;
+      document.addEventListener('click', function (e) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && m.open) m.open = false;
+      });
+    })();
+  </script>
 </body>
 </html>

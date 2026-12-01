@@ -4,7 +4,9 @@
 Complete specification of the Point-CAD Sketch (PCS) constraint language used inside `.themecad.js` modules (`pcad` field) and `.tcad` / `.pcad` files.
 
 - **ThemeCAD Web UI:** `https://pcad.cognotik.com/`
-- **Onboarding & CLI Reference:** `https://pcad.cognotik.com/onboarding.md` ([HTML](./onboarding.html))
+- **ThemeCAD Onboarding & CLI Reference:** `https://pcad.cognotik.com/onboarding.md` ([HTML](./onboarding.html))
+- **Point-CAD Language Reference (core PCS / 3D geometry):** `https://pcad.cognotik.com/pointcad-language.md` ([HTML](./pointcad-language.html))
+- **Point-CAD CLI Reference:** `https://pcad.cognotik.com/pointcad-cli.md` ([HTML](./pointcad-cli.html))
 - **This page (Markdown / HTML):** `https://pcad.cognotik.com/language.md` ([HTML](./language.html))
 
 ---

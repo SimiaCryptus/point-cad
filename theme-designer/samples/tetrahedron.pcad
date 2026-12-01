@@ -1,0 +1,21 @@
+# Regular Tetrahedron — true 3D shape from 6 equal edge lengths
+# Demonstrates rigid-body gauge fixing (frame auto): no points need to be fixed.
+space euclidean3
+units mm deg
+
+var edge = 100 locked
+
+point A at (0, 0, 0)
+point B at (100, 0, 0)
+point C at (50, 85, 0)
+point D at (50, 30, 80) label "apex"
+
+distance A B = edge
+distance B C = edge
+distance C A = edge
+distance A D = edge
+distance B D = edge
+distance C D = edge
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame auto
+view camera (200, 180, 160) target (0, 0, 0) up (0, 0, 1) perspective

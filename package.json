@@ -4,11 +4,13 @@
   "description": "Constraint-solved perceptual colour themes powered by Point-CAD — browser UI and Node.js CLI.",
   "type": "module",
   "bin": {
-    "themecad": "./theme-designer/cli.mjs"
+    "themecad": "./theme-designer/cli.mjs",
+    "pointcad": "./theme-designer/pointcad-cli.mjs"
   },
   "scripts": {
-    "build": "npm run build:cli && npm run build:docs",
+    "build": "npm run build:cli && npm run build:theme && npm run build:docs",
     "build:cli": "node scripts/build-cli.mjs",
+    "build:theme": "node theme-designer/themecad.mjs solve theme-designer/ui-theme.themecad.js --strict --json",
     "build:docs": "node scripts/build-docs.mjs"
   },
   "engines": {

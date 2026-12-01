@@ -1,0 +1,27 @@
+# Guyed Radio Mast — vertical tower stabilized by 3 guy wires with max-length bounds
+space euclidean3
+units mm deg
+
+var mastHeight = 150 locked
+var maxCable   = 185 locked
+var cableLen   = 170         # free: solved equal tensioned guy-wire length
+
+point Base at (0, 0, 0)          fixed label "base"
+point G1   at (90, 0, 0)         fixed label "anchor1"
+point G2   at (-45, 77.942, 0)   fixed label "anchor2"
+point G3   at (-45, -77.942, 0)  fixed label "anchor3"
+point Top  at (10, 5, 145)             label "mastTop"
+
+# Mast length and verticality (90 deg to two ground anchor directions)
+distance Base Top = mastHeight
+angle G1 Base Top = 90
+angle G2 Base Top = 90
+
+# Equal guy-wire lengths, bounded by maxCable
+distance G1 Top = cableLen
+distance G2 Top = cableLen
+distance G3 Top = cableLen
+distance G1 Top <= maxCable note "cable reel limit"
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (280, 240, 180) target (0, 0, 75) up (0, 0, 1) perspective

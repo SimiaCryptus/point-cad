@@ -4,6 +4,8 @@
     <meta charset="utf-8"/>
     <title>Point-CAD — theme designer</title>
     <meta content="width=device-width, initial-scale=1" name="viewport"/>
+    <link rel="stylesheet" href="../ui-tokens.css"/>
+    <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
     <style>
         html,
         body {
@@ -11,7 +13,8 @@
             height: 100%;
             font: 14px system-ui,
             sans-serif;
-            background: #eef0f3;
+            background: var(--color-canvas);
+            color: var(--color-text);
         }
 
         header {
@@ -20,8 +23,8 @@
             align-items: center;
             flex-wrap: wrap;
             padding: 8px 16px;
-            background: #fff;
-            border-bottom: 1px solid #d9dde3;
+            background: var(--color-surface-1);
+            border-bottom: 1px solid var(--color-border);
         }
 
         header h1 {
@@ -43,20 +46,27 @@
             Menlo,
             Consolas,
             monospace;
-            background: #1d2026;
-            color: #cfd3d9;
+            background: var(--color-surface-1);
+            color: var(--color-text-muted);
+            border-top: 1px solid var(--color-border);
             box-sizing: border-box;
         }
 
-        button {
+        button,
+        select {
             font: inherit;
             padding: 4px 10px;
+            background: var(--color-surface-2);
+            color: var(--color-text);
+            border: 1px solid var(--color-border);
+            border-radius: 4px;
+            cursor: pointer;
         }
 
         button.primary {
-            background: #2f6fed;
-            border: 1px solid #2f6fed;
-            color: #fff;
+            background: var(--color-brand);
+            border: 1px solid var(--color-brand);
+            color: var(--color-on-brand);
             border-radius: 4px;
         }
     </style>
@@ -76,6 +86,7 @@
     <button data-export="pcad">Save .pcad</button>
     <button data-export="md">Save guide (.md)</button>
     <button data-export="html">Save harness (.html)</button>
+    <select id="theme-select" aria-label="UI Theme" title="Switch UI colour theme"></select>
 </header>
 
 <!-- Swatches: the solved palette. Preview: the sample page and its HTML/CSS
@@ -118,7 +129,9 @@
 
 <script type="module">
     import {bootHarness} from '../extensions/theme/ui/harness.js';
+    import {initThemeSwitcher} from '../ui-theme-switcher.js';
 
+    initThemeSwitcher(document.getElementById('theme-select'));
     bootHarness(document.getElementById('cad'), {log: document.getElementById('log')});
 </script>
 </body>

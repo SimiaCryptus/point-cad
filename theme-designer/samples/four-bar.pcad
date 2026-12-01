@@ -1,0 +1,39 @@
+# Four-Bar Linkage (Crank-Rocker) across 3 crank positions
+# Switch scenarios in the UI or run `pointcad solve four-bar.pcad --scenario all --json`
+space euclidean3
+units mm deg
+
+var ground  = 120 locked
+var crank   = 40  locked
+var coupler = 110 locked
+var rocker  = 80  locked
+var transmission = 60     # free: solved coupler-rocker angle per scenario
+
+point O2 at (0, 0, 0)     fixed label "crankPivot"
+point O4 at (120, 0, 0)   fixed label "rockerPivot"
+point A  at (40, 0, 0)    fixed label "crankPin"
+point B  at (130, 75, 0)        label "rockerPin"
+point Z  at (0, 0, 100)   fixed label "planeNormal"
+
+# Keep linkage in the XY plane (angle with Z-axis from O2 = 90 deg)
+angle Z O2 B = 90
+
+# Link lengths
+distance O2 O4 = ground
+distance O2 A  = crank
+distance A  B  = coupler
+distance O4 B  = rocker
+angle A B O4   = transmission note "transmission angle"
+
+scenario crank0 {
+  A at (40, 0, 0)
+}
+scenario crank60 {
+  A at (20, 34.641016, 0)
+}
+scenario crank120 {
+  A at (-20, 34.641016, 0)
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (60, -200, 140) target (60, 30, 0) up (0, 0, 1) perspective
