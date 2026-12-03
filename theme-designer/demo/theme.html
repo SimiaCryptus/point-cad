@@ -1,108 +1,117 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8"/>
+  <head>
+    <meta charset="utf-8" />
     <title>Point-CAD — theme designer</title>
-    <meta content="width=device-width, initial-scale=1" name="viewport"/>
-    <link rel="stylesheet" href="../ui-tokens.css"/>
-    <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <link rel="stylesheet" href="../ui-tokens.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pcad-ui-theme');
+          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
     <style>
-        html,
-        body {
-            margin: 0;
-            height: 100%;
-            font: 14px system-ui,
-            sans-serif;
-            background: var(--color-canvas);
-            color: var(--color-text);
-        }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        font:
+          14px system-ui,
+          sans-serif;
+        background: var(--color-canvas);
+        color: var(--color-text);
+      }
 
-        header {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
-            padding: 8px 16px;
-            background: var(--color-surface-1);
-            border-bottom: 1px solid var(--color-border);
-        }
+      header {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 16px;
+        background: var(--color-surface-1);
+        border-bottom: 1px solid var(--color-border);
+      }
 
-        header h1 {
-            font-size: 16px;
-            margin: 0 auto 0 0;
-        }
+      header h1 {
+        font-size: 16px;
+        margin: 0 auto 0 0;
+      }
 
-        point-cad {
-            display: block;
-            height: calc(100vh - 54px - 60px);
-        }
+      point-cad {
+        display: block;
+        height: calc(100vh - 54px - 60px);
+      }
 
-        #log {
-            height: 60px;
-            overflow: auto;
-            margin: 0;
-            padding: 6px 16px;
-            font: 12px ui-monospace,
-            Menlo,
-            Consolas,
-            monospace;
-            background: var(--color-surface-1);
-            color: var(--color-text-muted);
-            border-top: 1px solid var(--color-border);
-            box-sizing: border-box;
-        }
+      #log {
+        height: 60px;
+        overflow: auto;
+        margin: 0;
+        padding: 6px 16px;
+        font:
+          12px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--color-surface-1);
+        color: var(--color-text-muted);
+        border-top: 1px solid var(--color-border);
+        box-sizing: border-box;
+      }
 
-        button,
-        select {
-            font: inherit;
-            padding: 4px 10px;
-            background: var(--color-surface-2);
-            color: var(--color-text);
-            border: 1px solid var(--color-border);
-            border-radius: 4px;
-            cursor: pointer;
-        }
+      button,
+      select {
+        font: inherit;
+        padding: 4px 10px;
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        border: 1px solid var(--color-border);
+        border-radius: 4px;
+        cursor: pointer;
+      }
 
-        button.primary {
-            background: var(--color-brand);
-            border: 1px solid var(--color-brand);
-            color: var(--color-on-brand);
-            border-radius: 4px;
-        }
+      button.primary {
+        background: var(--color-brand);
+        border: 1px solid var(--color-brand);
+        color: var(--color-on-brand);
+        border-radius: 4px;
+      }
     </style>
-</head>
-<body>
-<header>
-    <h1>Point-CAD — constraint-solved colour themes</h1>
-    <button
-            data-action="open"
-            title="Open a saved harness (.html), a sketch (.pcad / .json) — or drop one on the viewport"
-    >
+  </head>
+  <body>
+    <header>
+      <h1>Point-CAD — constraint-solved colour themes</h1>
+      <button
+        data-action="open"
+        title="Open a saved harness (.html), a sketch (.pcad / .json) — or drop one on the viewport"
+      >
         Open…
-    </button>
-    <button class="primary" data-action="solve">Solve themes</button>
-    <button data-export="css">Save CSS</button>
-    <button data-export="tokens">Save tokens</button>
-    <button data-export="pcad">Save .pcad</button>
-    <button data-export="md">Save guide (.md)</button>
-    <button data-export="html">Save harness (.html)</button>
-    <select id="theme-select" aria-label="UI Theme" title="Switch UI colour theme"></select>
-</header>
+      </button>
+      <button class="primary" data-action="solve">Solve themes</button>
+      <button data-export="css">Save CSS</button>
+      <button data-export="tokens">Save tokens</button>
+      <button data-export="pcad">Save .pcad</button>
+      <button data-export="md">Save guide (.md)</button>
+      <button data-export="html">Save harness (.html)</button>
+      <select id="theme-select" aria-label="UI Theme" title="Switch UI colour theme"></select>
+    </header>
 
-<!-- Swatches: the solved palette. Preview: the sample page and its HTML/CSS
+    <!-- Swatches: the solved palette. Preview: the sample page and its HTML/CSS
    templates. Handoff: emitter options, the token table, the migration-guide
    fields and the evidence (working notes). "Save guide (.md)" writes the
    integration guide for a human or an agent from those fields; "Save
    harness (.html)" writes this page with the sketch and every field embedded. -->
-<point-cad
-        id="cad"
-        open="swatches,handoff,solve"
-        panels="swatches,preview,handoff,variables,points,constraints,script,solve"
-        src="./palette.pcad"
-></point-cad>
-<pre id="log"></pre>
+    <point-cad
+      id="cad"
+      open="swatches,handoff,solve"
+      panels="swatches,preview,handoff,variables,points,constraints,script,solve"
+      src="./palette.pcad"
+    ></point-cad>
+    <pre id="log"></pre>
 
-<!-- Handoff document. This demo page carries none (its sketch comes from src=
+    <!-- Handoff document. This demo page carries none (its sketch comes from src=
    above). A harness written by demo/analyze.op.md or by "Save harness (.html)"
    carries the sketch and every field in a block like the one below; when the
    block is present it wins over src= (drop the attribute in a saved copy so it
@@ -127,12 +136,12 @@
    and CSS; fields left out fall back to the defaults. See demo/analyze.op.md
    §3 for what each field must contain. -->
 
-<script type="module">
-    import {bootHarness} from '../extensions/theme/ui/harness.js';
-    import {initThemeSwitcher} from '../ui-theme-switcher.js';
+    <script type="module">
+      import { bootHarness } from '../extensions/theme/ui/harness.js';
+      import { initThemeSwitcher } from '../ui-theme-switcher.js';
 
-    initThemeSwitcher(document.getElementById('theme-select'));
-    bootHarness(document.getElementById('cad'), {log: document.getElementById('log')});
-</script>
-</body>
+      initThemeSwitcher(document.getElementById('theme-select'));
+      bootHarness(document.getElementById('cad'), { log: document.getElementById('log') });
+    </script>
+  </body>
 </html>

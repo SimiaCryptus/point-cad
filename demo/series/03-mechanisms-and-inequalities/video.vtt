@@ -1,0 +1,26 @@
+WEBVTT
+
+1
+00:00:02.642 --> 00:00:10.722
+Point-CAD can solve one mechanism across multiple scenarios at once. Here is a Four-Bar Linkage solved at three crank angles.
+
+2
+00:00:11.331 --> 00:00:19.331
+Use the Scenario selector to step from zero degrees to sixty degrees and one hundred twenty degrees while every link length stays locked.
+
+3
+00:00:19.910 --> 00:00:26.310
+Real designs also need bounds, not just equalities. Let's switch to the Camera Tripod sample.
+
+4
+00:00:26.769 --> 00:00:35.169
+Its working height uses a first-class inequality constraint requiring at least 115 millimetres, alongside three symmetric legs.
+
+5
+00:00:35.741 --> 00:00:43.661
+The Guyed Radio Mast applies the same idea in reverse, capping its three equal guy wires with a maximum cable-length bound.
+
+6
+00:00:44.239 --> 00:00:51.999
+Multi-scenario solving and inequality bounds turn Point-CAD into a flexible sandbox for mechanisms and structures.
+

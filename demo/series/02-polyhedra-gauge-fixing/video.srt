@@ -1,0 +1,24 @@
+1
+00:00:02,634 --> 00:00:10,074
+What happens when you constrain a 3D shape without pinning any vertex to the origin? Let's load the Regular Tetrahedron.
+
+2
+00:00:10,538 --> 00:00:19,738
+Six equal-edge constraints define a tetrahedron, while rigid-body gauge fixing automatically centres it on the origin and aligns its principal axes.
+
+3
+00:00:20,344 --> 00:00:27,704
+Next, switch to the Regular Octahedron: six vertices, twelve equal edges, and a free diagonal variable.
+
+4
+00:00:28,169 --> 00:00:35,529
+Open the Variables and Points windows to see the solver discover the exact diagonal length of edge times the square root of two.
+
+5
+00:00:36,139 --> 00:00:42,939
+Orbiting around the octahedron confirms a clean, symmetric 3D polyhedron with zero remaining error.
+
+6
+00:00:43,554 --> 00:00:50,674
+Rigid-body gauge fixing keeps unanchored 3D models tidy and reports true degrees of freedom without false slack.
+

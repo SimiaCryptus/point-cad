@@ -1,6 +1,6 @@
 # Point-CAD — Language Reference (PCS)
 
-*For humans and AI coding agents.*
+_For humans and AI coding agents._
 Complete specification of the core **Point-CAD Sketch (PCS)** constraint language for 3D Euclidean geometry and general point spaces (`.pcad` files).
 
 - **Point-CAD 3D Demo:** `https://pcad.cognotik.com/demo/` ([Open](./demo/index.html))
@@ -15,7 +15,7 @@ Complete specification of the core **Point-CAD Sketch (PCS)** constraint languag
 
 Instead of computing coordinates by hand, a Point-CAD sketch declares:
 
-1. **Points** in a coordinate space (Euclidean ℝ³ by default) — either `fixed` anchors or `free` points positioned from initial *seeds*.
+1. **Points** in a coordinate space (Euclidean ℝ³ by default) — either `fixed` anchors or `free` points positioned from initial _seeds_.
 2. **Variables** — named scalar numbers that can be `locked` (fixed parameters), `free` (solved alongside points), or `shared` across multiple scenarios.
 3. **Constraints** — geometric relationships (`distance`, `angle`) paired with equality (`=`), inequality (`>=`, `<=`), or optimization (`-> min`, `-> max`) targets.
 4. **Macros** (`def`) — reusable parametric constructions with hygienic local points and variables.
@@ -65,10 +65,10 @@ space euclidean3
 units mm deg
 ```
 
-| Statement | Purpose |
-|---|---|
-| `space <id>` | Selects the active coordinate space. Defaults to `euclidean3` (ℝ³). Extensions may register additional spaces (e.g. `oklab` in ThemeCAD). |
-| `units <length> <angle>` | Declares display units for lengths and angles (default: `mm deg`). |
+| Statement                | Purpose                                                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `space <id>`             | Selects the active coordinate space. Defaults to `euclidean3` (ℝ³). Extensions may register additional spaces (e.g. `oklab` in ThemeCAD). |
+| `units <length> <angle>` | Declares display units for lengths and angles (default: `mm deg`).                                                                        |
 
 ---
 
@@ -80,12 +80,12 @@ var NAME [= EXPR] [locked | free] [shared] [id ID] [, NAME2 ...]
 
 Multiple variables may be declared in a single comma-separated `var` statement (e.g. `var h1, h2`).
 
-| Modifier | Behaviour |
-|---|---|
-| *(none)* / `free` | **Free, per scenario:** the solver may adjust this variable starting from its initial value (default `0`). |
-| `locked` | **Fixed parameter:** the solver never changes it. Can still be overridden per scenario (`var NAME = EXPR` inside `scenario`) or via CLI `--set`. |
-| `shared` | **Free, shared across scenarios:** one unknown solved jointly across every `scenario` block. |
-| `id ID` | Optional explicit stable identifier (auto-generated as `V1`, `V2`, … if omitted). |
+| Modifier          | Behaviour                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| _(none)_ / `free` | **Free, per scenario:** the solver may adjust this variable starting from its initial value (default `0`).                                       |
+| `locked`          | **Fixed parameter:** the solver never changes it. Can still be overridden per scenario (`var NAME = EXPR` inside `scenario`) or via CLI `--set`. |
+| `shared`          | **Free, shared across scenarios:** one unknown solved jointly across every `scenario` block.                                                     |
+| `id ID`           | Optional explicit stable identifier (auto-generated as `V1`, `V2`, … if omitted).                                                                |
 
 **Examples:**
 
@@ -104,12 +104,12 @@ var h1, h2                          # two free helper variables initialized to 0
 point NAME at VECTOR_EXPR [fixed | free] [label "…"] [id ID]
 ```
 
-| Modifier | Behaviour |
-|---|---|
-| `fixed` | Anchor point — coordinates are held constant during solving. |
-| `free` *(default)* | Free point — coordinates are solver unknowns initialized at `VECTOR_EXPR`. |
-| `label "…"` | Optional human-readable display label (also usable to reference the point). |
-| `id ID` | Optional explicit stable identifier (auto-generated as `P1`, `P2`, … if omitted). |
+| Modifier           | Behaviour                                                                         |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `fixed`            | Anchor point — coordinates are held constant during solving.                      |
+| `free` _(default)_ | Free point — coordinates are solver unknowns initialized at `VECTOR_EXPR`.        |
+| `label "…"`        | Optional human-readable display label (also usable to reference the point).       |
+| `id ID`            | Optional explicit stable identifier (auto-generated as `P1`, `P2`, … if omitted). |
 
 **Seeds and branches:** Nonlinear geometric constraints often have multiple valid solutions (e.g. a triangle reflected across its base). The seed vector selects which solution branch the solver converges to.
 
@@ -126,10 +126,10 @@ point D at (0, 0, 50) label "ridge"
 
 Built-in constraint kinds work in `euclidean3` and every other registered space.
 
-| Kind | Syntax | Arity | Measure |
-|---|---|---|---|
-| `distance` | `distance A B` | 2 points | Geodesic (Euclidean) distance between `A` and `B` |
-| `angle` | `angle A B C` | 3 points | Interior angle at middle point `B` between `B -> A` and `B -> C`, in `[0, 180]` degrees |
+| Kind       | Syntax         | Arity    | Measure                                                                                 |
+| ---------- | -------------- | -------- | --------------------------------------------------------------------------------------- |
+| `distance` | `distance A B` | 2 points | Geodesic (Euclidean) distance between `A` and `B`                                       |
+| `angle`    | `angle A B C`  | 3 points | Interior angle at middle point `B` between `B -> A` and `B -> C`, in `[0, 180]` degrees |
 
 ### Targets & Modifiers
 
@@ -139,20 +139,20 @@ Every constraint pairs a measure with a target and optional trailing modifiers:
 KIND P1 P2 [P3 ...] TARGET [weight N] [note "…"] [disabled | enabled] [id ID]
 ```
 
-| Target Form | Meaning | Residual |
-|---|---|---|
-| `= EXPR` or `= VAR` | **Equality:** measure must equal the number or variable | `measure - target` |
-| `>= EXPR` or `>= VAR` | **Lower bound (`atLeast`):** zero error once `measure >= target` | `max(0, target - measure)` |
-| `<= EXPR` or `<= VAR` | **Upper bound (`atMost`):** zero error once `measure <= target` | `max(0, measure - target)` |
-| `-> min` (or `-> minimize`) | **Objective:** pull measure as small as possible | soft weighted term |
-| `-> max` (or `-> maximize`) | **Objective:** pull measure as large as possible | soft weighted term |
+| Target Form                 | Meaning                                                          | Residual                   |
+| --------------------------- | ---------------------------------------------------------------- | -------------------------- |
+| `= EXPR` or `= VAR`         | **Equality:** measure must equal the number or variable          | `measure - target`         |
+| `>= EXPR` or `>= VAR`       | **Lower bound (`atLeast`):** zero error once `measure >= target` | `max(0, target - measure)` |
+| `<= EXPR` or `<= VAR`       | **Upper bound (`atMost`):** zero error once `measure <= target`  | `max(0, measure - target)` |
+| `-> min` (or `-> minimize`) | **Objective:** pull measure as small as possible                 | soft weighted term         |
+| `-> max` (or `-> maximize`) | **Objective:** pull measure as large as possible                 | soft weighted term         |
 
-| Modifier | Meaning |
-|---|---|
-| `weight N` | Multiplier on the constraint's residual (default `1`). Higher weights win in over-constrained compromises; small weights (e.g. `0.1`–`0.5`) make soft objectives gentle. |
-| `note "…"` | Optional annotation stored on the constraint. |
-| `disabled` / `enabled` | Temporarily deactivate or activate a constraint without deleting it. |
-| `id ID` | Optional explicit constraint ID (auto-generated as `C1`, `C2`, … if omitted). |
+| Modifier               | Meaning                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `weight N`             | Multiplier on the constraint's residual (default `1`). Higher weights win in over-constrained compromises; small weights (e.g. `0.1`–`0.5`) make soft objectives gentle. |
+| `note "…"`             | Optional annotation stored on the constraint.                                                                                                                            |
+| `disabled` / `enabled` | Temporarily deactivate or activate a constraint without deleting it.                                                                                                     |
+| `id ID`                | Optional explicit constraint ID (auto-generated as `C1`, `C2`, … if omitted).                                                                                            |
 
 **Examples:**
 
@@ -254,13 +254,13 @@ scenario wide   { P at (90, 0, 0) }
 solver [gauss-newton] [iterations N] [tolerance N] [objective N] [frame auto|none]
 ```
 
-| Option | Default | Meaning |
-|---|---|---|
-| `method` (or leading name) | `gauss-newton` | Damped Gauss-Newton / Levenberg-Marquardt solver. |
-| `iterations N` | `200` | Maximum solver iterations. |
-| `tolerance N` | `1e-6` | Convergence threshold on equality residual norm. |
-| `objective N` | `0.001` | Global scale factor applied to `-> min` / `-> max` objectives so they yield to hard constraints. |
-| `frame auto\|none` | `auto` | Rigid-body gauge fix: when `auto` and 0 or 1 points are fixed, centres the solved cloud and aligns it to its principal axes so rigid motions are not reported as slack DOF. Use `frame none` to keep raw solver coordinates. |
+| Option                     | Default        | Meaning                                                                                                                                                                                                                      |
+| -------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `method` (or leading name) | `gauss-newton` | Damped Gauss-Newton / Levenberg-Marquardt solver.                                                                                                                                                                            |
+| `iterations N`             | `200`          | Maximum solver iterations.                                                                                                                                                                                                   |
+| `tolerance N`              | `1e-6`         | Convergence threshold on equality residual norm.                                                                                                                                                                             |
+| `objective N`              | `0.001`        | Global scale factor applied to `-> min` / `-> max` objectives so they yield to hard constraints.                                                                                                                             |
+| `frame auto\|none`         | `auto`         | Rigid-body gauge fix: when `auto` and 0 or 1 points are fixed, centres the solved cloud and aligns it to its principal axes so rigid motions are not reported as slack DOF. Use `frame none` to keep raw solver coordinates. |
 
 ### `view`
 
@@ -283,17 +283,17 @@ view camera (300, 250, 400) target (50, 40, 20) up (0, 0, 1) perspective fov 45 
 
 These verbs can be entered in the interactive script console or included in a sketch script:
 
-| Command | Effect |
-|---|---|
-| `solve` | Run the solver on the current sketch. |
-| `solve scenarios` | Run the stacked solver across all defined scenarios. |
-| `solve scenario NAME` | Solve a single named scenario. |
-| `reset` | Discard solved positions/variables and revert to seeds. |
-| `adopt` | Copy the current solution into the base point seeds and variable values. |
-| `center` | Centre and principal-axis-align the sketch's seeds in place. |
-| `set VAR = EXPR` | Update a variable's value. |
-| `move POINT to VECTOR_EXPR` | Move a point's seed coordinates. |
-| `delete ID_OR_NAME` | Remove a point, variable, constraint, or macro call. |
+| Command                     | Effect                                                                   |
+| --------------------------- | ------------------------------------------------------------------------ |
+| `solve`                     | Run the solver on the current sketch.                                    |
+| `solve scenarios`           | Run the stacked solver across all defined scenarios.                     |
+| `solve scenario NAME`       | Solve a single named scenario.                                           |
+| `reset`                     | Discard solved positions/variables and revert to seeds.                  |
+| `adopt`                     | Copy the current solution into the base point seeds and variable values. |
+| `center`                    | Centre and principal-axis-align the sketch's seeds in place.             |
+| `set VAR = EXPR`            | Update a variable's value.                                               |
+| `move POINT to VECTOR_EXPR` | Move a point's seed coordinates.                                         |
+| `delete ID_OR_NAME`         | Remove a point, variable, constraint, or macro call.                     |
 
 ---
 

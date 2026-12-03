@@ -1,6 +1,6 @@
 # Point-CAD — CLI Reference
 
-*For humans and AI coding agents.*
+_For humans and AI coding agents._
 Everything you need to parse, validate, solve, inspect, sweep parameters on, and convert general Point-CAD constraint sketches (`.pcad`, `.json`) from Node.js — with zero installation.
 
 - **Point-CAD 3D Demo:** `https://pcad.cognotik.com/demo/` ([Open](./demo/index.html))
@@ -60,13 +60,13 @@ cat bracket.pcad | node .pointcad/pointcad.mjs solve - --json
 node pointcad.mjs <command> <input> [options]
 ```
 
-| Command | Description |
-|---|---|
-| `solve <input>` | Parse, solve, and print a summary (or `--json` / `--stdout` / `-o <path>`). Default command when omitted. |
-| `inspect <input>` | Solve and print detailed tables of variables, points, and every constraint residual without writing files. Pass `--no-solve` to evaluate at current seeds. |
-| `validate <input>` | Parse and validate syntax, references, and space/constraint compatibility without running the solver (alias: `check`). Exits `1` on errors. |
-| `convert <input> [output]` | Convert between `.pcad` (PCS), `.json` (Point-CAD JSON document), and `.csv` (point coordinates table). |
-| `init [file.pcad]` | Scaffold a starter 3D Euclidean parametric `.pcad` sketch. |
+| Command                    | Description                                                                                                                                                |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `solve <input>`            | Parse, solve, and print a summary (or `--json` / `--stdout` / `-o <path>`). Default command when omitted.                                                  |
+| `inspect <input>`          | Solve and print detailed tables of variables, points, and every constraint residual without writing files. Pass `--no-solve` to evaluate at current seeds. |
+| `validate <input>`         | Parse and validate syntax, references, and space/constraint compatibility without running the solver (alias: `check`). Exits `1` on errors.                |
+| `convert <input> [output]` | Convert between `.pcad` (PCS), `.json` (Point-CAD JSON document), and `.csv` (point coordinates table).                                                    |
+| `init [file.pcad]`         | Scaffold a starter 3D Euclidean parametric `.pcad` sketch.                                                                                                 |
 
 ### Supported Inputs
 
@@ -80,25 +80,25 @@ node pointcad.mjs <command> <input> [options]
 
 ## 3. Options Reference
 
-| Flag | Description |
-|---|---|
-| `-o, --out <path>` | Write solved or converted output to `<path>`. Format is inferred from extension (`.pcad`, `.json`, `.csv`) unless `--format` is passed. |
-| `--format <fmt>` | Output format for `-o` or `--stdout`: `pcad`, `json`, or `csv`. |
-| `--stdout` | Write emitted `.pcad`, `.json`, or `.csv` directly to stdout (suppresses human summary). |
-| `--set <name=val>` | Override a variable's value before solving. Repeatable (`--set span=120 --set height=70`). |
-| `--move <pt=x,y,z>` | Override a point's seed coordinates before solving. Repeatable (`--move B=120,0,0`). |
-| `--scenario <id\|all>` | Solve a single scenario ID or `all` (default: `all` when the sketch defines scenarios). |
-| `--primary <id>` | When solving multiple scenarios, choose which scenario is applied to the top-level sketch output. |
-| `--no-adopt` | Keep original seeds when emitting solved `.pcad` or `.json` (by default, solved values are adopted into the output). |
-| `--frame <auto\|none>` | Override rigid-body gauge-fix frame alignment (`auto` centres and aligns unanchored clouds; `none` keeps raw solver coordinates). |
-| `--max-iterations <n>` | Override the Gauss-Newton iteration limit (default: sketch setting or `200`). |
-| `--tolerance <n>` | Override the Gauss-Newton convergence tolerance (default: sketch setting or `1e-6`). |
-| `--objective-scale <n>` | Override the solver's weight scale for `-> min` / `-> max` objectives. |
-| `--no-solve` | With `inspect`: evaluate constraints at the current seeds without running the solver. |
-| `--json` | Emit a structured JSON report to stdout (recommended for scripts and AI agents). |
-| `--check`, `--dry-run` | Solve and report without writing any files. |
-| `--strict` | Exit with code `1` if `unmetCount > 0` (parse errors always exit `1`). |
-| `-h, --help` | Print CLI usage help. |
+| Flag                    | Description                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `-o, --out <path>`      | Write solved or converted output to `<path>`. Format is inferred from extension (`.pcad`, `.json`, `.csv`) unless `--format` is passed. |
+| `--format <fmt>`        | Output format for `-o` or `--stdout`: `pcad`, `json`, or `csv`.                                                                         |
+| `--stdout`              | Write emitted `.pcad`, `.json`, or `.csv` directly to stdout (suppresses human summary).                                                |
+| `--set <name=val>`      | Override a variable's value before solving. Repeatable (`--set span=120 --set height=70`).                                              |
+| `--move <pt=x,y,z>`     | Override a point's seed coordinates before solving. Repeatable (`--move B=120,0,0`).                                                    |
+| `--scenario <id\|all>`  | Solve a single scenario ID or `all` (default: `all` when the sketch defines scenarios).                                                 |
+| `--primary <id>`        | When solving multiple scenarios, choose which scenario is applied to the top-level sketch output.                                       |
+| `--no-adopt`            | Keep original seeds when emitting solved `.pcad` or `.json` (by default, solved values are adopted into the output).                    |
+| `--frame <auto\|none>`  | Override rigid-body gauge-fix frame alignment (`auto` centres and aligns unanchored clouds; `none` keeps raw solver coordinates).       |
+| `--max-iterations <n>`  | Override the Gauss-Newton iteration limit (default: sketch setting or `200`).                                                           |
+| `--tolerance <n>`       | Override the Gauss-Newton convergence tolerance (default: sketch setting or `1e-6`).                                                    |
+| `--objective-scale <n>` | Override the solver's weight scale for `-> min` / `-> max` objectives.                                                                  |
+| `--no-solve`            | With `inspect`: evaluate constraints at the current seeds without running the solver.                                                   |
+| `--json`                | Emit a structured JSON report to stdout (recommended for scripts and AI agents).                                                        |
+| `--check`, `--dry-run`  | Solve and report without writing any files.                                                                                             |
+| `--strict`              | Exit with code `1` if `unmetCount > 0` (parse errors always exit `1`).                                                                  |
+| `-h, --help`            | Print CLI usage help.                                                                                                                   |
 
 ---
 
@@ -242,7 +242,7 @@ solver gauss-newton iterations 200 tolerance 1e-6
 
 ## 7. Point-CAD CLI vs. ThemeCAD CLI
 
-| Need | CLI | Standalone Download |
-|---|---|---|
-| General 3D geometry / arbitrary `.pcad` or `.json` sketches, DOF analysis, CSV/JSON/PCS export, `--set`/`--move` sweeps | `pointcad` | `https://pcad.cognotik.com/pointcad.mjs` |
+| Need                                                                                                                                | CLI        | Standalone Download                      |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ---------- | ---------------------------------------- |
+| General 3D geometry / arbitrary `.pcad` or `.json` sketches, DOF analysis, CSV/JSON/PCS export, `--set`/`--move` sweeps             | `pointcad` | `https://pcad.cognotik.com/pointcad.mjs` |
 | Colour palettes & `.themecad.js` modules, emitting CSS custom properties, `themes.js` manifests, W3C tokens, and integration guides | `themecad` | `https://pcad.cognotik.com/themecad.mjs` |

@@ -1,6 +1,6 @@
 # ThemeCAD — Onboarding Reference
 
-*For humans and AI coding agents.*
+_For humans and AI coding agents._
 Everything you need to set up ThemeCAD on a new or existing website, author a JavaScript theme module (`.themecad.js`), solve it directly to production CSS and a runtime theme manifest with Node.js (zero install), and open it in the ThemeCAD web UI.
 
 - **ThemeCAD Web UI:** `https://pcad.cognotik.com/`
@@ -76,16 +76,16 @@ export default {
 
   // Output paths (relative to this file) and CSS emitter options
   output: {
-    css: 'tokens.css',                  // Realized CSS custom properties
-    manifest: 'themes.js',              // JS theme manifest for extensible switching
-    tokens: 'tokens.json',              // Optional: W3C Design Tokens JSON
-    guide: 'integration.md',            // Optional: markdown integration guide
-    prefix: 'color-',                   // Custom property prefix -> --color-<kebab-token>
-    format: 'oklch',                    // 'oklch' | 'oklab' | 'rgb' | 'hex'
-    scope: ':root',                     // Base CSS selector
+    css: 'tokens.css', // Realized CSS custom properties
+    manifest: 'themes.js', // JS theme manifest for extensible switching
+    tokens: 'tokens.json', // Optional: W3C Design Tokens JSON
+    guide: 'integration.md', // Optional: markdown integration guide
+    prefix: 'color-', // Custom property prefix -> --color-<kebab-token>
+    format: 'oklch', // 'oklch' | 'oklab' | 'rgb' | 'hex'
+    scope: ':root', // Base CSS selector
     switchMode: ['media', 'attribute'], // Any subset of 'media', 'attribute', 'class'
-    defaultTheme: 'light',              // Theme emitted in base scope (default: first theme)
-    fallback: false,                    // true -> prepend rgb() fallback before oklch()/oklab()
+    defaultTheme: 'light', // Theme emitted in base scope (default: first theme)
+    fallback: false, // true -> prepend rgb() fallback before oklch()/oklab()
   },
 
   // Point-CAD constraint sketch (PCS) — see the Language Guide (language.md)
@@ -120,6 +120,7 @@ gamut srgb
 ```
 
 **Notes:**
+
 - `export default () => ({ ... })` (sync or async) and named exports (`export const pcad = ...`) are also supported.
 - Token names in `pcad` are `camelCase`; emitted CSS variables are kebab-cased (`surface1` -> `--color-surface-1`, `textMuted` -> `--color-text-muted`).
 
@@ -131,37 +132,37 @@ gamut srgb
 node themecad.mjs <command> <input> [options]
 ```
 
-| Command | Description |
-|---|---|
-| `solve <input>` | Parse, solve all themes, and write CSS + JS manifest (default command). |
-| `inspect <input>` | Solve and inspect tokens & unmet constraints without writing files. |
-| `init [file.themecad.js]` | Scaffold a starter two-theme `.themecad.js` file. |
+| Command                    | Description                                                              |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `solve <input>`            | Parse, solve all themes, and write CSS + JS manifest (default command).  |
+| `inspect <input>`          | Solve and inspect tokens & unmet constraints without writing files.      |
+| `init [file.themecad.js]`  | Scaffold a starter two-theme `.themecad.js` file.                        |
 | `convert <input> [out.js]` | Convert `.pcad`, `.tcad`, or legacy `.html` harness into `.themecad.js`. |
 
 `<input>` may be a local path (`.themecad.js`, `.mjs`, `.js`, `.pcad`, `.tcad`, `.json`, `.html`) or an `http(s)://` URL.
 
 ### Options
 
-| Flag | Description |
-|---|---|
-| `-o, --out <path>` | Override CSS output path (default: `output.css` or `<stem>-tokens.css`). |
-| `--manifest [path]` | Override JS manifest output path (default: `output.manifest` or `<stem>-themes.js`). |
-| `--no-manifest` | Skip writing the JS theme manifest. |
-| `--stdout` | Print generated CSS to stdout instead of writing CSS or manifest files. |
-| `--tokens [path]` | Also write W3C Design Tokens JSON. |
-| `--guide [path]` | Also write markdown integration guide. |
-| `--all` | Write CSS, JS manifest, tokens JSON, and markdown guide. |
-| `--prefix <str>` | Override CSS custom property prefix (default: `color-`). |
-| `--format <fmt>` | Override colour format: `oklch`, `oklab`, `rgb`, or `hex`. |
-| `--scope <sel>` | Override base selector (default: `:root`). |
-| `--switch-mode <list>` | Comma-separated switching modes: `media`, `attribute`, `class`. |
-| `--default-theme <id>` | Override default theme emitted in base scope. |
-| `--fallback` | Prepend an `rgb()` fallback before `oklch()` / `oklab()`. |
-| `--max-iterations <n>` | Override Gauss-Newton iteration limit. |
-| `--tolerance <n>` | Override Gauss-Newton convergence tolerance. |
-| `--json` | Emit structured JSON report to stdout (recommended for agents). |
-| `--check`, `--dry-run` | Solve and report without writing any files. |
-| `--strict` | Exit with code `1` if `unmetCount > 0` (parse errors always exit `1`). |
+| Flag                   | Description                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `-o, --out <path>`     | Override CSS output path (default: `output.css` or `<stem>-tokens.css`).             |
+| `--manifest [path]`    | Override JS manifest output path (default: `output.manifest` or `<stem>-themes.js`). |
+| `--no-manifest`        | Skip writing the JS theme manifest.                                                  |
+| `--stdout`             | Print generated CSS to stdout instead of writing CSS or manifest files.              |
+| `--tokens [path]`      | Also write W3C Design Tokens JSON.                                                   |
+| `--guide [path]`       | Also write markdown integration guide.                                               |
+| `--all`                | Write CSS, JS manifest, tokens JSON, and markdown guide.                             |
+| `--prefix <str>`       | Override CSS custom property prefix (default: `color-`).                             |
+| `--format <fmt>`       | Override colour format: `oklch`, `oklab`, `rgb`, or `hex`.                           |
+| `--scope <sel>`        | Override base selector (default: `:root`).                                           |
+| `--switch-mode <list>` | Comma-separated switching modes: `media`, `attribute`, `class`.                      |
+| `--default-theme <id>` | Override default theme emitted in base scope.                                        |
+| `--fallback`           | Prepend an `rgb()` fallback before `oklch()` / `oklab()`.                            |
+| `--max-iterations <n>` | Override Gauss-Newton iteration limit.                                               |
+| `--tolerance <n>`      | Override Gauss-Newton convergence tolerance.                                         |
+| `--json`               | Emit structured JSON report to stdout (recommended for agents).                      |
+| `--check`, `--dry-run` | Solve and report without writing any files.                                          |
+| `--strict`             | Exit with code `1` if `unmetCount > 0` (parse errors always exit `1`).               |
 
 ### `--json` Output Schema
 
@@ -191,10 +192,7 @@ node themecad.mjs <command> <input> [options]
       }
     }
   },
-  "filesWritten": [
-    "/abs/path/tokens.css",
-    "/abs/path/themes.js"
-  ]
+  "filesWritten": ["/abs/path/tokens.css", "/abs/path/themes.js"]
 }
 ```
 
@@ -270,10 +268,10 @@ When implementing themes for an application, follow these creative standards:
 
 1. **Avoid the "five shades of slate + blue" trap.** Shipping only `dark`, `light`, `dim`, and `midnight` where every canvas has `C < 0.015` and every brand colour is blue/cyan wastes the solver. Include classic `dark`, `light`, and `highContrast` for utility, then push into **distinct hue families, temperatures, and moods** across both dark and light polarities (aim for **6–12 genuinely distinct themes**).
 2. **Use expressive chromatic canvases (`C = 0.025–0.07`).** Tinted dark and light canvases feel rich and atmospheric while staying effortless to read when `text` and `textMuted` are solved against them:
-   - *Dark chromatic ideas:* Prussian **Blueprint** (`H ~ 250°, C ~ 0.065`), Botanical **Forest** (`H ~ 155°, C ~ 0.04`), Ultraviolet **Synthwave** (`H ~ 292°, C ~ 0.06`), Velvet **Rosewood** (`H ~ 348°, C ~ 0.05`), Twilight **Solstice** (`H ~ 312°, C ~ 0.05`), Retro **Amber CRT** (`H ~ 68°, C ~ 0.025`).
-   - *Light chromatic ideas:* Sunbaked **Terracotta** (`H ~ 68°, C ~ 0.032`), Kyoto **Matcha** (`H ~ 128°, C ~ 0.028`), Blush **Sakura** (`H ~ 14°, C ~ 0.022`), Warm **Paper / Ochre** (`H ~ 85°, C ~ 0.025`).
+   - _Dark chromatic ideas:_ Prussian **Blueprint** (`H ~ 250°, C ~ 0.065`), Botanical **Forest** (`H ~ 155°, C ~ 0.04`), Ultraviolet **Synthwave** (`H ~ 292°, C ~ 0.06`), Velvet **Rosewood** (`H ~ 348°, C ~ 0.05`), Twilight **Solstice** (`H ~ 312°, C ~ 0.05`), Retro **Amber CRT** (`H ~ 68°, C ~ 0.025`).
+   - _Light chromatic ideas:_ Sunbaked **Terracotta** (`H ~ 68°, C ~ 0.032`), Kyoto **Matcha** (`H ~ 128°, C ~ 0.028`), Blush **Sakura** (`H ~ 14°, C ~ 0.022`), Warm **Paper / Ochre** (`H ~ 85°, C ~ 0.025`).
 3. **Express real colour-theory harmonies with `dH` constraints.** Every theme should include a distinct secondary `accent` token solved by hue relationship from `brand` — complementary (`±180°`), split-complementary (`±145–160°`), or triadic (`±120°`) — rather than recycling the same hue everywhere.
-4. **Theme *all* visual surfaces — including canvases, SVGs, diagrams, and charts.** Don't stop at headers and buttons. Wire grids, major axes, strokes, active/selected geometry, data series, badges, and status indicators to your solved tokens (`--color-brand`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger`, and `color-mix(in oklab, ...)`), so switching themes transforms the entire visual experience.
+4. **Theme _all_ visual surfaces — including canvases, SVGs, diagrams, and charts.** Don't stop at headers and buttons. Wire grids, major axes, strokes, active/selected geometry, data series, badges, and status indicators to your solved tokens (`--color-brand`, `--color-accent`, `--color-success`, `--color-warning`, `--color-danger`, and `color-mix(in oklab, ...)`), so switching themes transforms the entire visual experience.
 5. **Audit swatch diversity before shipping.** Inspect the generated `swatches` in `themes.js`. If several themes share the same canvas hue or brand hue, differentiate them until every theme has an unmistakable identity at a glance.
 
 ---

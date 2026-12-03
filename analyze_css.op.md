@@ -19,18 +19,19 @@ read for context (which selectors sit on which backgrounds) but are not edited.
 The exact same `theme.themecad.js` file can also be opened interactively in the ThemeCAD Web UI (`https://pcad.cognotik.com/`) either via the **Open…** button / drag-and-drop or via a URL parameter (`https://pcad.cognotik.com/?src=<url-to-theme.themecad.js>`).
 
 For the full website documentation (readable by humans and agents in Markdown or HTML), see:
+
 - **Onboarding & CLI reference:** `https://pcad.cognotik.com/onboarding.md` (`https://pcad.cognotik.com/onboarding.html`)
 - **Language guide (PCS):** `https://pcad.cognotik.com/language.md` (`https://pcad.cognotik.com/language.html`)
 
 ### Field map
 
-| module field (§3) | in the ThemeCAD UI | in the Node.js CLI / guide |
-|---|---|---|
-| `pcad` | **Script** window | Parsed & solved to CSS, JS manifest, tokens; §10 of guide |
-| `project`, `output` (`css`, `manifest`, `tokens`, `guide`, `prefix`, `format`, `scope`, `switchMode`, `defaultTheme`, `fallback`) | **Handoff › Project & emitter** | Output file paths & `emitCSS` / `emitManifestJS` options |
-| `preview.html`, `preview.css` | **Preview** window, HTML / CSS tabs | §11 of guide |
-| `doc.summary`, `doc.replacements`, `doc.plumbing`, `doc.alpha`, `doc.skip`, `doc.order`, `doc.findings` | **Handoff › Migration guide** | §1, §4 – §9 of guide |
-| `doc.inventory`, `doc.tokenMap`, `doc.relations`, `doc.expected` | **Handoff › Evidence** | Appendix A – D of guide |
+| module field (§3)                                                                                                                 | in the ThemeCAD UI                  | in the Node.js CLI / guide                                |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------------------------------------------------- |
+| `pcad`                                                                                                                            | **Script** window                   | Parsed & solved to CSS, JS manifest, tokens; §10 of guide |
+| `project`, `output` (`css`, `manifest`, `tokens`, `guide`, `prefix`, `format`, `scope`, `switchMode`, `defaultTheme`, `fallback`) | **Handoff › Project & emitter**     | Output file paths & `emitCSS` / `emitManifestJS` options  |
+| `preview.html`, `preview.css`                                                                                                     | **Preview** window, HTML / CSS tabs | §11 of guide                                              |
+| `doc.summary`, `doc.replacements`, `doc.plumbing`, `doc.alpha`, `doc.skip`, `doc.order`, `doc.findings`                           | **Handoff › Migration guide**       | §1, §4 – §9 of guide                                      |
+| `doc.inventory`, `doc.tokenMap`, `doc.relations`, `doc.expected`                                                                  | **Handoff › Evidence**              | Appendix A – D of guide                                   |
 
 This operation does **not** rewrite existing stylesheets unless requested; it produces `theme.themecad.js`, its solved `tokens.css`, and its `themes.js` manifest.
 
@@ -71,18 +72,18 @@ Merge literals whose `ΔE_ok <= 0.02`. Count occurrences per property class (tex
 
 ### 2.5 Assign roles and names
 
-| token | typical evidence | usual role |
-|---|---|---|
-| `canvas` | `background` of `html`/`body` | `anchor` |
-| `brand` | primary button background, logo colour, link hue | `anchor` |
-| `surface1..n` | container backgrounds differing from `canvas` mostly in `L` | `derived` |
-| `text` | body `color` (highest-contrast foreground) | `derived` |
-| `textMuted` | secondary `color` (`.muted`, captions, placeholders) | `derived` |
-| `border` | `border-color`, dividers, `outline-color` at rest | `derived` |
-| `link` | `a { color }` | `derived` |
-| `accent` | call-to-action / highlight not equal to `brand` | `derived` |
-| `*Hover` | `:hover` / `:active` variant | `derived` |
-| `warmth` | _not in CSS_ — hue surfaces lean toward | `orientation` |
+| token         | typical evidence                                                 | usual role    |
+| ------------- | ---------------------------------------------------------------- | ------------- |
+| `canvas`      | `background` of `html`/`body`                                    | `anchor`      |
+| `brand`       | primary button background, logo colour, link hue                 | `anchor`      |
+| `surface1..n` | container backgrounds differing from `canvas` mostly in `L`      | `derived`     |
+| `text`        | body `color` (highest-contrast foreground)                       | `derived`     |
+| `textMuted`   | secondary `color` (`.muted`, captions, placeholders)             | `derived`     |
+| `border`      | `border-color`, dividers, `outline-color` at rest                | `derived`     |
+| `link`        | `a { color }`                                                    | `derived`     |
+| `accent`      | call-to-action / highlight not equal to `brand`                  | `derived`     |
+| `*Hover`      | `:hover` / `:active` variant                                     | `derived`     |
+| `warmth`      | _not in CSS_ — hue surfaces lean toward                          | `orientation` |
 | `readingGray` | _not in CSS_ — hue and chroma shared by text, muted text, border | `orientation` |
 
 Roles: `anchor` (fixed, exported), `orientation` (fixed, not exported), `derived` (free, exported), `helper` (free, not exported). Token names are `camelCase`; the emitter kebab-cases them (`textMuted` -> `--color-text-muted`).
@@ -91,19 +92,19 @@ Roles: `anchor` (fixed, exported), `orientation` (fixed, not exported), `derived
 
 Keep each candidate rule only if it holds within tolerance in every theme found (or is an accessibility floor):
 
-| relation | tolerance | PCS |
-|---|---|---|
-| even lightness ramp | ±0.01 in `L` | `dL A B = stepL` |
-| hue family | ±5° (±10° if `C < 0.05`) | `lock H ref A B C` |
-| equal chroma | ±0.005 | `lock C ref A B` |
-| equal lightness | ±0.01 | `lock L A B` |
-| complementary / analogous accent | ±10° | `dH brand accent = 180` |
-| chroma offset | ±0.005 | `dC A B = value` |
-| near-neutral family | — | `lock C readingGray text textMuted border` |
-| text/background contrast | floor <= intent | `contrast text canvas >= 7` (or `4.5`, `3`) |
-| "as close as allowed" | — | `distance canvas text -> min weight 0.05` |
-| hover/active variant | ±0.01 | `lock H a b`, `lock C a b`, `dL a b = hoverStep` |
-| shared chroma across themes | — | `var accentC shared`, `C accent = accentC` |
+| relation                         | tolerance                | PCS                                              |
+| -------------------------------- | ------------------------ | ------------------------------------------------ |
+| even lightness ramp              | ±0.01 in `L`             | `dL A B = stepL`                                 |
+| hue family                       | ±5° (±10° if `C < 0.05`) | `lock H ref A B C`                               |
+| equal chroma                     | ±0.005                   | `lock C ref A B`                                 |
+| equal lightness                  | ±0.01                    | `lock L A B`                                     |
+| complementary / analogous accent | ±10°                     | `dH brand accent = 180`                          |
+| chroma offset                    | ±0.005                   | `dC A B = value`                                 |
+| near-neutral family              | —                        | `lock C readingGray text textMuted border`       |
+| text/background contrast         | floor <= intent          | `contrast text canvas >= 7` (or `4.5`, `3`)      |
+| "as close as allowed"            | —                        | `distance canvas text -> min weight 0.05`        |
+| hover/active variant             | ±0.01                    | `lock H a b`, `lock C a b`, `dL a b = hoverStep` |
+| shared chroma across themes      | —                        | `var accentC shared`, `C accent = accentC`       |
 
 ### 2.7 Choose variables
 
@@ -136,6 +137,7 @@ node .themecad/themecad.mjs solve theme.themecad.js --strict --json
 ```
 
 Inspect the JSON report:
+
 - Verify `ok: true` and `unmetCount: 0`.
 - Review `themes.<name>.tokens` against the observed colours.
 - Confirm `filesWritten` includes both the generated CSS file (e.g. `tokens.css`) and the generated JS theme manifest (e.g. `themes.js`).
@@ -180,11 +182,11 @@ export default {
 
   output: {
     css: 'tokens.css',
-    manifest: 'themes.js',              // JS theme manifest for extensible theme switching
-    tokens: 'tokens.json',              // optional
-    guide: 'integration.md',            // optional
+    manifest: 'themes.js', // JS theme manifest for extensible theme switching
+    tokens: 'tokens.json', // optional
+    guide: 'integration.md', // optional
     prefix: 'color-',
-    format: 'oklch',                    // 'oklch' | 'oklab' | 'rgb' | 'hex'
+    format: 'oklch', // 'oklch' | 'oklab' | 'rgb' | 'hex'
     scope: ':root',
     switchMode: ['media', 'attribute'], // 'media' | 'attribute' | 'class'
     defaultTheme: 'light',
@@ -199,17 +201,17 @@ export default {
   },
 
   doc: {
-    summary: `...`,       // files scanned, literals, clusters, themes, tokens, findings count
-    replacements: `...`,  // markdown table: literal | where | property | token | replacement
-    plumbing: `...`,      // stylesheet load order, switching mechanism, color-scheme
-    alpha: `...`,         // color-mix / relative colour rules for translucent uses
-    skip: `...`,          // currentColor, transparent, shadows, third-party widgets
-    order: `...`,         // migration order of work
-    findings: `...`,      // contrast failures, aggressive merges, proposed themes, out-of-gamut
-    inventory: `...`,     // Appendix A: clustered colour inventory
-    tokenMap: `...`,      // Appendix B: token -> property -> role -> light/dark values
-    relations: `...`,     // Appendix C: measured evidence for each rule
-    expected: `...`,      // Appendix D: expected solver output notes
+    summary: `...`, // files scanned, literals, clusters, themes, tokens, findings count
+    replacements: `...`, // markdown table: literal | where | property | token | replacement
+    plumbing: `...`, // stylesheet load order, switching mechanism, color-scheme
+    alpha: `...`, // color-mix / relative colour rules for translucent uses
+    skip: `...`, // currentColor, transparent, shadows, third-party widgets
+    order: `...`, // migration order of work
+    findings: `...`, // contrast failures, aggressive merges, proposed themes, out-of-gamut
+    inventory: `...`, // Appendix A: clustered colour inventory
+    tokenMap: `...`, // Appendix B: token -> property -> role -> light/dark values
+    relations: `...`, // Appendix C: measured evidence for each rule
+    expected: `...`, // Appendix D: expected solver output notes
   },
 };
 ```
@@ -363,7 +365,8 @@ a { color: var(--color-link, #36c); }
   },
 
   doc: {
-    summary: 'Light UI with blue brand, three nested surfaces, neutral reading text, and complementary accent; dark theme proposed.',
+    summary:
+      'Light UI with blue brand, three nested surfaces, neutral reading text, and complementary accent; dark theme proposed.',
   },
 };
 ```

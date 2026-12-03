@@ -39,9 +39,9 @@ export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
  * @returns {Array<number>} Cross product vector.
  */
 export const cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
 ];
 
 /**
@@ -58,12 +58,12 @@ export const norm = (a) => Math.sqrt(dot(a, a));
  * @returns {Array<number>} Unit vector, or [0, 0, 0] if vector has zero length.
  */
 export const normalize = (a) => {
-    const n = norm(a);
-    if (!Number.isFinite(n) || n === 0) {
-        console.warn('vec3.normalize: Vector has zero or non-finite norm, returning zero vector.', a);
-        return [0, 0, 0];
-    }
-    return scale(a, 1 / n);
+  const n = norm(a);
+  if (!Number.isFinite(n) || n === 0) {
+    console.warn('vec3.normalize: Vector has zero or non-finite norm, returning zero vector.', a);
+    return [0, 0, 0];
+  }
+  return scale(a, 1 / n);
 };
 
 /**
@@ -84,15 +84,18 @@ export const lerp = (a, b, t) => add(a, scale(sub(b, a), t));
  * @returns {Array<number>} Rotated vector.
  */
 export function rotate(v, axis, angle) {
-    const axisNorm = norm(axis);
-    if (!Number.isFinite(axisNorm) || axisNorm === 0) {
-        console.warn('vec3.rotate: Axis vector has zero or non-finite length, rotation is undefined. Returning original vector copy.', axis);
-        return [v[0], v[1], v[2]];
-    }
-    const k = scale(axis, 1 / axisNorm);
-    const c = Math.cos(angle);
-    const s = Math.sin(angle);
-    return add(add(scale(v, c), scale(cross(k, v), s)), scale(k, dot(k, v) * (1 - c)));
+  const axisNorm = norm(axis);
+  if (!Number.isFinite(axisNorm) || axisNorm === 0) {
+    console.warn(
+      'vec3.rotate: Axis vector has zero or non-finite length, rotation is undefined. Returning original vector copy.',
+      axis
+    );
+    return [v[0], v[1], v[2]];
+  }
+  const k = scale(axis, 1 / axisNorm);
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return add(add(scale(v, c), scale(cross(k, v), s)), scale(k, dot(k, v) * (1 - c)));
 }
 
 /**
@@ -104,23 +107,26 @@ export function rotate(v, axis, angle) {
  * @returns {Array<number>} Spherically interpolated vector.
  */
 export function slerp(a, b, t) {
-    const normA = norm(a);
-    const normB = norm(b);
-    if (normA === 0 || normB === 0 || !Number.isFinite(normA) || !Number.isFinite(normB)) {
-        console.warn('vec3.slerp: Cannot spherically interpolate vectors with zero or non-finite length. Falling back to lerp.', {
-            a,
-            b,
-            t
-        });
-        return lerp(a, b, t);
-    }
-    const d = Math.max(-1, Math.min(1, dot(a, b)));
-    const ang = Math.acos(d);
-    if (ang < 1e-6) return [a[0], a[1], a[2]];
-    if (Math.PI - ang < 1e-6) {
-        const helper = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-        return rotate(a, normalize(cross(a, helper)), t * ang);
-    }
-    const s = Math.sin(ang);
-    return add(scale(a, Math.sin((1 - t) * ang) / s), scale(b, Math.sin(t * ang) / s));
+  const normA = norm(a);
+  const normB = norm(b);
+  if (normA === 0 || normB === 0 || !Number.isFinite(normA) || !Number.isFinite(normB)) {
+    console.warn(
+      'vec3.slerp: Cannot spherically interpolate vectors with zero or non-finite length. Falling back to lerp.',
+      {
+        a,
+        b,
+        t,
+      }
+    );
+    return lerp(a, b, t);
+  }
+  const d = Math.max(-1, Math.min(1, dot(a, b)));
+  const ang = Math.acos(d);
+  if (ang < 1e-6) return [a[0], a[1], a[2]];
+  if (Math.PI - ang < 1e-6) {
+    const helper = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    return rotate(a, normalize(cross(a, helper)), t * ang);
+  }
+  const s = Math.sin(ang);
+  return add(scale(a, Math.sin((1 - t) * ang) / s), scale(b, Math.sin(t * ang) / s));
 }

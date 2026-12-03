@@ -1,266 +1,327 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>Point-CAD — Language Reference (PCS)</title>
-  <meta name="description" content="Complete specification of the core Point-CAD Sketch (PCS) constraint language: Euclidean 3D geometry, vector expressions, distance/angle constraints, macros, scenarios, solver, and commands."/>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
-  <link rel="alternate" type="text/markdown" href="./pointcad-language.md"/>
-  <link rel="stylesheet" href="./ui-tokens.css"/>
-  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-  <style>
-    :root {
-      --bg: var(--color-canvas);
-      --surface: var(--color-surface-1);
-      --surface-2: var(--color-surface-2);
-      --surface-3: var(--color-surface-3);
-      --border: var(--color-border);
-      --text: var(--color-text);
-      --muted: var(--color-text-muted);
-      --link: var(--color-link);
-      --code-bg: var(--color-surface-2);
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font: 15px/1.65 'Inter', system-ui, -apple-system, sans-serif;
-    }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 10px 24px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-    header a {
-      color: var(--muted);
-      text-decoration: none;
-      font-size: 14px;
-      font-weight: 500;
-    }
-    header a.brand {
-      color: var(--text);
-      font-weight: 700;
-      margin-right: auto;
-    }
-    header a:hover, header a.active {
-      color: var(--link);
-    }
-    .docs-menu {
-      position: relative;
-    }
-    .docs-menu summary {
-      list-style: none;
-      padding: 4px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      user-select: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .docs-menu summary::-webkit-details-marker {
-      display: none;
-    }
-    .docs-menu summary::after {
-      content: '▾';
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .docs-menu summary:hover,
-    .docs-menu[open] summary {
-      border-color: var(--link);
-      color: var(--link);
-    }
-    .docs-dropdown {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 210px;
-      padding: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      z-index: 100;
-    }
-    .docs-dropdown a,
-    .docs-dropdown .theme-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 6px 10px;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: var(--text);
-      font: 13px/1.4 inherit;
-      text-align: left;
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .docs-dropdown a:hover,
-    .docs-dropdown .theme-option:hover {
-      background: var(--surface-3);
-      color: var(--link);
-    }
-    .docs-dropdown a.active,
-    .docs-dropdown .theme-option.active {
-      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
-      color: var(--link);
-      font-weight: 600;
-    }
-    .theme-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
-      flex: none;
-    }
-    .theme-chips {
-      display: inline-flex;
-      gap: 2px;
-      flex: none;
-    }
-    .theme-chips i {
-      display: block;
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
-    }
-    .docs-dropdown .menu-sep {
-      height: 1px;
-      background: var(--border);
-      margin: 4px 0;
-    }
-    header a.raw-md {
-      padding: 3px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--surface-2);
-      color: var(--text);
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: 12px;
-    }
-    header a.raw-md:hover {
-      border-color: var(--link);
-      color: var(--link);
-    }
-    .layout {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 32px 24px 64px;
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      gap: 40px;
-      align-items: start;
-    }
-    @media (max-width: 860px) {
-      .layout { grid-template-columns: 1fr; gap: 24px; }
-      .toc { position: static !important; }
-    }
-    .toc {
-      position: sticky;
-      top: 64px;
-      padding: 14px 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13px;
-    }
-    .toc h2 {
-      margin: 0 0 8px;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--muted);
-    }
-    .toc ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .toc li { margin: 5px 0; }
-    .toc a { color: var(--muted); text-decoration: none; }
-    .toc a:hover { color: var(--link); }
-    article { min-width: 0; }
-    article h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.25; }
-    article h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-    article h3 { font-size: 16px; margin: 24px 0 8px; }
-    article p { margin: 0 0 14px; }
-    article a { color: var(--link); }
-    article ul, article ol { margin: 0 0 16px; padding-left: 24px; }
-    article li { margin: 5px 0; }
-    article hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
-    code {
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: 0.88em;
-      background: var(--code-bg);
-      padding: 2px 6px;
-      border-radius: 4px;
-      border: 1px solid var(--border);
-    }
-    pre {
-      margin: 0 0 18px;
-      padding: 14px 16px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow-x: auto;
-      line-height: 1.5;
-    }
-    pre code {
-      background: none;
-      border: 0;
-      padding: 0;
-      font-size: 13px;
-    }
-    .table-wrap {
-      overflow-x: auto;
-      margin: 0 0 18px;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-    th, td {
-      text-align: left;
-      padding: 8px 12px;
-      border: 1px solid var(--border);
-      vertical-align: top;
-    }
-    th {
-      background: var(--surface);
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Point-CAD — Language Reference (PCS)</title>
+    <meta
+      name="description"
+      content="Complete specification of the core Point-CAD Sketch (PCS) constraint language: Euclidean 3D geometry, vector expressions, distance/angle constraints, macros, scenarios, solver, and commands."
+    />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="text/markdown" href="./pointcad-language.md" />
+    <link rel="stylesheet" href="./ui-tokens.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pcad-ui-theme');
+          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: var(--color-canvas);
+        --surface: var(--color-surface-1);
+        --surface-2: var(--color-surface-2);
+        --surface-3: var(--color-surface-3);
+        --border: var(--color-border);
+        --text: var(--color-text);
+        --muted: var(--color-text-muted);
+        --link: var(--color-link);
+        --code-bg: var(--color-surface-2);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          15px/1.65 'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 10px 24px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+      }
+      header a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      header a.brand {
+        color: var(--text);
+        font-weight: 700;
+        margin-right: auto;
+      }
+      header a:hover,
+      header a.active {
+        color: var(--link);
+      }
+      .docs-menu {
+        position: relative;
+      }
+      .docs-menu summary {
+        list-style: none;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .docs-menu summary::-webkit-details-marker {
+        display: none;
+      }
+      .docs-menu summary::after {
+        content: '▾';
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .docs-menu summary:hover,
+      .docs-menu[open] summary {
+        border-color: var(--link);
+        color: var(--link);
+      }
+      .docs-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 210px;
+        padding: 6px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 100;
+      }
+      .docs-dropdown a,
+      .docs-dropdown .theme-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--text);
+        font: 13px/1.4 inherit;
+        text-align: left;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .docs-dropdown a:hover,
+      .docs-dropdown .theme-option:hover {
+        background: var(--surface-3);
+        color: var(--link);
+      }
+      .docs-dropdown a.active,
+      .docs-dropdown .theme-option.active {
+        background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+        color: var(--link);
+        font-weight: 600;
+      }
+      .theme-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+        flex: none;
+      }
+      .theme-chips {
+        display: inline-flex;
+        gap: 2px;
+        flex: none;
+      }
+      .theme-chips i {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+      }
+      .docs-dropdown .menu-sep {
+        height: 1px;
+        background: var(--border);
+        margin: 4px 0;
+      }
+      header a.raw-md {
+        padding: 3px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+      header a.raw-md:hover {
+        border-color: var(--link);
+        color: var(--link);
+      }
+      .layout {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 24px 64px;
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 40px;
+        align-items: start;
+      }
+      @media (max-width: 860px) {
+        .layout {
+          grid-template-columns: 1fr;
+          gap: 24px;
+        }
+        .toc {
+          position: static !important;
+        }
+      }
+      .toc {
+        position: sticky;
+        top: 64px;
+        padding: 14px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      .toc h2 {
+        margin: 0 0 8px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+      }
+      .toc ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .toc li {
+        margin: 5px 0;
+      }
+      .toc a {
+        color: var(--muted);
+        text-decoration: none;
+      }
+      .toc a:hover {
+        color: var(--link);
+      }
+      article {
+        min-width: 0;
+      }
+      article h1 {
+        font-size: 28px;
+        margin: 0 0 12px;
+        line-height: 1.25;
+      }
+      article h2 {
+        font-size: 21px;
+        margin: 36px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      article h3 {
+        font-size: 16px;
+        margin: 24px 0 8px;
+      }
+      article p {
+        margin: 0 0 14px;
+      }
+      article a {
+        color: var(--link);
+      }
+      article ul,
+      article ol {
+        margin: 0 0 16px;
+        padding-left: 24px;
+      }
+      article li {
+        margin: 5px 0;
+      }
+      article hr {
+        border: 0;
+        border-top: 1px solid var(--border);
+        margin: 28px 0;
+      }
+      code {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.88em;
+        background: var(--code-bg);
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+      }
+      pre {
+        margin: 0 0 18px;
+        padding: 14px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        overflow-x: auto;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        border: 0;
+        padding: 0;
+        font-size: 13px;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        margin: 0 0 18px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        background: var(--surface);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
       <a class="brand" href="./index.html">Theme CAD</a>
       <details class="docs-menu" id="theme-menu">
-        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+        <summary title="Switch UI colour theme (powered by ThemeCAD)">
+          <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
+        </summary>
         <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
       </details>
       <details class="docs-menu" id="docs-menu">
@@ -269,90 +330,461 @@
           <a href="./onboarding.html">ThemeCAD Onboarding</a>
           <a href="./language.html">ThemeCAD Language</a>
           <a href="./pointcad-cli.html">Point-CAD CLI</a>
-          <a class="active" href="./pointcad-language.html" aria-current="page">Point-CAD Language</a>
+          <a class="active" href="./pointcad-language.html" aria-current="page"
+            >Point-CAD Language</a
+          >
         </nav>
       </details>
-      <a class="raw-md" href="./pointcad-language.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
-  </header>
-  <div class="layout">
-    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-mental-model">1. Mental Model</a></li><li><a href="#2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</a></li><li><a href="#3-space-units">3. Space &amp; Units</a></li><li><a href="#4-variables">4. Variables</a></li><li><a href="#5-points">5. Points</a></li><li><a href="#6-built-in-constraints">6. Built-in Constraints</a></li><li><a href="#7-macros-def">7. Macros (<code>def</code>)</a></li><li><a href="#8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</a></li><li><a href="#9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</a></li><li><a href="#10-console-interactive-commands">10. Console &amp; Interactive Commands</a></li><li><a href="#11-complete-example">11. Complete Example</a></li></ul></nav>
-    <article>
-<h1 id="point-cad-language-reference-pcs">Point-CAD — Language Reference (PCS)</h1>
-<p><em>For humans and AI coding agents.</em> Complete specification of the core <strong>Point-CAD Sketch (PCS)</strong> constraint language for 3D Euclidean geometry and general point spaces (<code>.pcad</code> files).</p>
-<ul><li><strong>Point-CAD 3D Demo:</strong> <code>https://pcad.cognotik.com/demo/</code> (<a href="./demo/index.html">Open</a>)</li><li><strong>Point-CAD CLI Reference:</strong> <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html">HTML</a>)</li><li><strong>ThemeCAD Language Guide (OKLab colour extension):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li><li><strong>ThemeCAD Onboarding:</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a href="./pointcad-language.html">HTML</a>)</li></ul>
-<hr/>
-<h2 id="1-mental-model">1. Mental Model</h2>
-<p>Instead of computing coordinates by hand, a Point-CAD sketch declares:</p>
-<ol><li><strong>Points</strong> in a coordinate space (Euclidean ℝ³ by default) — either <code>fixed</code> anchors or <code>free</code> points positioned from initial <em>seeds</em>.</li><li><strong>Variables</strong> — named scalar numbers that can be <code>locked</code> (fixed parameters), <code>free</code> (solved alongside points), or <code>shared</code> across multiple scenarios.</li><li><strong>Constraints</strong> — geometric relationships (<code>distance</code>, <code>angle</code>) paired with equality (<code>=</code>), inequality (<code>&gt;=</code>, <code>&lt;=</code>), or optimization (<code>-&gt; min</code>, <code>-&gt; max</code>) targets.</li><li><strong>Macros</strong> (<code>def</code>) — reusable parametric constructions with hygienic local points and variables.</li><li><strong>Scenarios</strong> (<code>scenario</code>) — named input overrides solved jointly over one shared constraint graph.</li></ol>
-<p>A damped Gauss-Newton / Levenberg-Marquardt solver adjusts every free point and free variable simultaneously to minimize the weighted least-squares residual.</p>
-<hr/>
-<h2 id="2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</h2>
-<ul><li><strong>Line-oriented:</strong> statements are separated by newlines. Blank lines are ignored.</li><li><strong>Comments:</strong> <code># ...</code> to end of line.</li><li><strong>Identifiers:</strong> <code>[A-Za-z_][A-Za-z0-9_]*</code>. Avoid reserved keywords (<code>space</code>, <code>units</code>, <code>var</code>, <code>point</code>, <code>def</code>, <code>scenario</code>, <code>solver</code>, <code>view</code>, <code>solve</code>, <code>reset</code>, <code>adopt</code>, <code>center</code>, <code>delete</code>, <code>set</code>, <code>move</code>, <code>at</code>, <code>fixed</code>, <code>free</code>, <code>locked</code>, <code>shared</code>, <code>label</code>, <code>id</code>, <code>weight</code>, <code>note</code>, <code>disabled</code>, <code>enabled</code>, <code>min</code>, <code>max</code>, <code>minimize</code>, <code>maximize</code>, <code>to</code>, <code>scenarios</code>, <code>camera</code>, <code>target</code>, <code>up</code>, <code>perspective</code>, <code>orthographic</code>, <code>fov</code>, <code>grid</code>, <code>show</code>, <code>hide</code>, <code>iterations</code>, <code>tolerance</code>, <code>objective</code>, <code>method</code>, <code>frame</code>, plus active constraint kinds like <code>distance</code> and <code>angle</code>).</li><li><strong>Strings:</strong> double-quoted <code>&quot;...&quot;</code> (supports <code>\&quot;</code>, <code>\\</code>, <code>\n</code>).</li><li><strong>Numbers:</strong> signed decimals or scientific notation (<code>-12.5</code>, <code>100</code>, <code>1e-6</code>).</li></ul>
-<h3 id="scalar-vector-expressions">Scalar &amp; Vector Expressions</h3>
-<p>Anywhere a number or point position is expected (variable values, point seeds, constraint literal targets, <code>view</code> vectors, <code>set</code> / <code>move</code> commands), PCS evaluates arithmetic expressions at parse time:</p>
-<ul><li><strong>Scalar arithmetic:</strong> <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, unary <code>-</code> / <code>+</code>, parentheses, and references to previously declared variables.</li><li><strong>Vector tuples:</strong> <code>(x, y, z)</code> in <code>euclidean3</code> (number of components must match the active space's dimension).</li><li><strong>Vector arithmetic:</strong></li><li><code>vec + vec</code>, <code>vec - vec</code>, <code>-vec</code></li><li><code>vec * scalar</code>, <code>scalar * vec</code>, <code>vec / scalar</code></li><li>Point names evaluate to their seed vector, making relative seed placement concise:</li></ul>
-<pre><code class="language-pcad">point A at (0, 0, 0) fixed
+      <a
+        class="raw-md"
+        href="./pointcad-language.md"
+        title="Raw Markdown source (ideal for AI agents)"
+        >Raw .md</a
+      >
+    </header>
+    <div class="layout">
+      <nav class="toc" aria-label="On this page">
+        <h2>Contents</h2>
+        <ul>
+          <li><a href="#1-mental-model">1. Mental Model</a></li>
+          <li><a href="#2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</a></li>
+          <li><a href="#3-space-units">3. Space &amp; Units</a></li>
+          <li><a href="#4-variables">4. Variables</a></li>
+          <li><a href="#5-points">5. Points</a></li>
+          <li><a href="#6-built-in-constraints">6. Built-in Constraints</a></li>
+          <li><a href="#7-macros-def">7. Macros (<code>def</code>)</a></li>
+          <li><a href="#8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</a></li>
+          <li>
+            <a href="#9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</a>
+          </li>
+          <li>
+            <a href="#10-console-interactive-commands">10. Console &amp; Interactive Commands</a>
+          </li>
+          <li><a href="#11-complete-example">11. Complete Example</a></li>
+        </ul>
+      </nav>
+      <article>
+        <h1 id="point-cad-language-reference-pcs">Point-CAD — Language Reference (PCS)</h1>
+        <p>
+          <em>For humans and AI coding agents.</em> Complete specification of the core
+          <strong>Point-CAD Sketch (PCS)</strong> constraint language for 3D Euclidean geometry and
+          general point spaces (<code>.pcad</code> files).
+        </p>
+        <ul>
+          <li>
+            <strong>Point-CAD 3D Demo:</strong> <code>https://pcad.cognotik.com/demo/</code> (<a
+              href="./demo/index.html"
+              >Open</a
+            >)
+          </li>
+          <li>
+            <strong>Point-CAD CLI Reference:</strong>
+            <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html"
+              >HTML</a
+            >)
+          </li>
+          <li>
+            <strong>ThemeCAD Language Guide (OKLab colour extension):</strong>
+            <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)
+          </li>
+          <li>
+            <strong>ThemeCAD Onboarding:</strong>
+            <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html"
+              >HTML</a
+            >)
+          </li>
+          <li>
+            <strong>This page (Markdown / HTML):</strong>
+            <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a
+              href="./pointcad-language.html"
+              >HTML</a
+            >)
+          </li>
+        </ul>
+        <hr />
+        <h2 id="1-mental-model">1. Mental Model</h2>
+        <p>Instead of computing coordinates by hand, a Point-CAD sketch declares:</p>
+        <ol>
+          <li>
+            <strong>Points</strong> in a coordinate space (Euclidean ℝ³ by default) — either
+            <code>fixed</code> anchors or <code>free</code> points positioned from initial
+            <em>seeds</em>.
+          </li>
+          <li>
+            <strong>Variables</strong> — named scalar numbers that can be <code>locked</code> (fixed
+            parameters), <code>free</code> (solved alongside points), or <code>shared</code> across
+            multiple scenarios.
+          </li>
+          <li>
+            <strong>Constraints</strong> — geometric relationships (<code>distance</code>,
+            <code>angle</code>) paired with equality (<code>=</code>), inequality
+            (<code>&gt;=</code>, <code>&lt;=</code>), or optimization (<code>-&gt; min</code>,
+            <code>-&gt; max</code>) targets.
+          </li>
+          <li>
+            <strong>Macros</strong> (<code>def</code>) — reusable parametric constructions with
+            hygienic local points and variables.
+          </li>
+          <li>
+            <strong>Scenarios</strong> (<code>scenario</code>) — named input overrides solved
+            jointly over one shared constraint graph.
+          </li>
+        </ol>
+        <p>
+          A damped Gauss-Newton / Levenberg-Marquardt solver adjusts every free point and free
+          variable simultaneously to minimize the weighted least-squares residual.
+        </p>
+        <hr />
+        <h2 id="2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</h2>
+        <ul>
+          <li>
+            <strong>Line-oriented:</strong> statements are separated by newlines. Blank lines are
+            ignored.
+          </li>
+          <li><strong>Comments:</strong> <code># ...</code> to end of line.</li>
+          <li>
+            <strong>Identifiers:</strong> <code>[A-Za-z_][A-Za-z0-9_]*</code>. Avoid reserved
+            keywords (<code>space</code>, <code>units</code>, <code>var</code>, <code>point</code>,
+            <code>def</code>, <code>scenario</code>, <code>solver</code>, <code>view</code>,
+            <code>solve</code>, <code>reset</code>, <code>adopt</code>, <code>center</code>,
+            <code>delete</code>, <code>set</code>, <code>move</code>, <code>at</code>,
+            <code>fixed</code>, <code>free</code>, <code>locked</code>, <code>shared</code>,
+            <code>label</code>, <code>id</code>, <code>weight</code>, <code>note</code>,
+            <code>disabled</code>, <code>enabled</code>, <code>min</code>, <code>max</code>,
+            <code>minimize</code>, <code>maximize</code>, <code>to</code>, <code>scenarios</code>,
+            <code>camera</code>, <code>target</code>, <code>up</code>, <code>perspective</code>,
+            <code>orthographic</code>, <code>fov</code>, <code>grid</code>, <code>show</code>,
+            <code>hide</code>, <code>iterations</code>, <code>tolerance</code>,
+            <code>objective</code>, <code>method</code>, <code>frame</code>, plus active constraint
+            kinds like <code>distance</code> and <code>angle</code>).
+          </li>
+          <li>
+            <strong>Strings:</strong> double-quoted <code>&quot;...&quot;</code> (supports
+            <code>\&quot;</code>, <code>\\</code>, <code>\n</code>).
+          </li>
+          <li>
+            <strong>Numbers:</strong> signed decimals or scientific notation (<code>-12.5</code>,
+            <code>100</code>, <code>1e-6</code>).
+          </li>
+        </ul>
+        <h3 id="scalar-vector-expressions">Scalar &amp; Vector Expressions</h3>
+        <p>
+          Anywhere a number or point position is expected (variable values, point seeds, constraint
+          literal targets, <code>view</code> vectors, <code>set</code> /
+          <code>move</code> commands), PCS evaluates arithmetic expressions at parse time:
+        </p>
+        <ul>
+          <li>
+            <strong>Scalar arithmetic:</strong> <code>+</code>, <code>-</code>, <code>*</code>,
+            <code>/</code>, unary <code>-</code> / <code>+</code>, parentheses, and references to
+            previously declared variables.
+          </li>
+          <li>
+            <strong>Vector tuples:</strong> <code>(x, y, z)</code> in
+            <code>euclidean3</code> (number of components must match the active space's dimension).
+          </li>
+          <li><strong>Vector arithmetic:</strong></li>
+          <li><code>vec + vec</code>, <code>vec - vec</code>, <code>-vec</code></li>
+          <li><code>vec * scalar</code>, <code>scalar * vec</code>, <code>vec / scalar</code></li>
+          <li>
+            Point names evaluate to their seed vector, making relative seed placement concise:
+          </li>
+        </ul>
+        <pre><code class="language-pcad">point A at (0, 0, 0) fixed
 point B at (100, 0, 0)
 point C at (100, 80, 0)
 point M at (A + B) / 2          # midpoint seed
 point E at C + (B - A)          # parallelogram fourth corner seed</code></pre>
-<p><strong>Note:</strong> Expressions are evaluated once at parse time to compute initial seeds or literal targets; to make a relationship stay true during solving, express it as a constraint.</p>
-<hr/>
-<h2 id="3-space-units">3. Space &amp; Units</h2>
-<p>Place these at the top of the sketch:</p>
-<pre><code class="language-pcad">space euclidean3
+        <p>
+          <strong>Note:</strong> Expressions are evaluated once at parse time to compute initial
+          seeds or literal targets; to make a relationship stay true during solving, express it as a
+          constraint.
+        </p>
+        <hr />
+        <h2 id="3-space-units">3. Space &amp; Units</h2>
+        <p>Place these at the top of the sketch:</p>
+        <pre><code class="language-pcad">space euclidean3
 units mm deg</code></pre>
-<div class="table-wrap"><table><thead><tr><th>Statement</th><th>Purpose</th></tr></thead><tbody><tr><td><code>space &lt;id&gt;</code></td><td>Selects the active coordinate space. Defaults to <code>euclidean3</code> (ℝ³). Extensions may register additional spaces (e.g. <code>oklab</code> in ThemeCAD).</td></tr><tr><td><code>units &lt;length&gt; &lt;angle&gt;</code></td><td>Declares display units for lengths and angles (default: <code>mm deg</code>).</td></tr></tbody></table></div>
-<hr/>
-<h2 id="4-variables">4. Variables</h2>
-<pre><code class="language-pcad">var NAME [= EXPR] [locked | free] [shared] [id ID] [, NAME2 ...]</code></pre>
-<p>Multiple variables may be declared in a single comma-separated <code>var</code> statement (e.g. <code>var h1, h2</code>).</p>
-<div class="table-wrap"><table><thead><tr><th>Modifier</th><th>Behaviour</th></tr></thead><tbody><tr><td><em>(none)</em> / <code>free</code></td><td><strong>Free, per scenario:</strong> the solver may adjust this variable starting from its initial value (default <code>0</code>).</td></tr><tr><td><code>locked</code></td><td><strong>Fixed parameter:</strong> the solver never changes it. Can still be overridden per scenario (<code>var NAME = EXPR</code> inside <code>scenario</code>) or via CLI <code>--set</code>.</td></tr><tr><td><code>shared</code></td><td><strong>Free, shared across scenarios:</strong> one unknown solved jointly across every <code>scenario</code> block.</td></tr><tr><td><code>id ID</code></td><td>Optional explicit stable identifier (auto-generated as <code>V1</code>, <code>V2</code>, … if omitted).</td></tr></tbody></table></div>
-<p><strong>Examples:</strong></p>
-<pre><code class="language-pcad">var beamLength = 120 locked
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Statement</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>space &lt;id&gt;</code></td>
+                <td>
+                  Selects the active coordinate space. Defaults to <code>euclidean3</code> (ℝ³).
+                  Extensions may register additional spaces (e.g. <code>oklab</code> in ThemeCAD).
+                </td>
+              </tr>
+              <tr>
+                <td><code>units &lt;length&gt; &lt;angle&gt;</code></td>
+                <td>
+                  Declares display units for lengths and angles (default: <code>mm deg</code>).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <hr />
+        <h2 id="4-variables">4. Variables</h2>
+        <pre><code class="language-pcad">var NAME [= EXPR] [locked | free] [shared] [id ID] [, NAME2 ...]</code></pre>
+        <p>
+          Multiple variables may be declared in a single comma-separated <code>var</code> statement
+          (e.g. <code>var h1, h2</code>).
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Modifier</th>
+                <th>Behaviour</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><em>(none)</em> / <code>free</code></td>
+                <td>
+                  <strong>Free, per scenario:</strong> the solver may adjust this variable starting
+                  from its initial value (default <code>0</code>).
+                </td>
+              </tr>
+              <tr>
+                <td><code>locked</code></td>
+                <td>
+                  <strong>Fixed parameter:</strong> the solver never changes it. Can still be
+                  overridden per scenario (<code>var NAME = EXPR</code> inside
+                  <code>scenario</code>) or via CLI <code>--set</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>shared</code></td>
+                <td>
+                  <strong>Free, shared across scenarios:</strong> one unknown solved jointly across
+                  every <code>scenario</code> block.
+                </td>
+              </tr>
+              <tr>
+                <td><code>id ID</code></td>
+                <td>
+                  Optional explicit stable identifier (auto-generated as <code>V1</code>,
+                  <code>V2</code>, … if omitted).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Examples:</strong></p>
+        <pre><code class="language-pcad">var beamLength = 120 locked
 var theta = 30                      # free: solver adjusts it
 var arm = 60 shared                 # free and coupled across all scenarios
 var h1, h2                          # two free helper variables initialized to 0</code></pre>
-<hr/>
-<h2 id="5-points">5. Points</h2>
-<pre><code class="language-pcad">point NAME at VECTOR_EXPR [fixed | free] [label &quot;…&quot;] [id ID]</code></pre>
-<div class="table-wrap"><table><thead><tr><th>Modifier</th><th>Behaviour</th></tr></thead><tbody><tr><td><code>fixed</code></td><td>Anchor point — coordinates are held constant during solving.</td></tr><tr><td><code>free</code> <em>(default)</em></td><td>Free point — coordinates are solver unknowns initialized at <code>VECTOR_EXPR</code>.</td></tr><tr><td><code>label &quot;…&quot;</code></td><td>Optional human-readable display label (also usable to reference the point).</td></tr><tr><td><code>id ID</code></td><td>Optional explicit stable identifier (auto-generated as <code>P1</code>, <code>P2</code>, … if omitted).</td></tr></tbody></table></div>
-<p><strong>Seeds and branches:</strong> Nonlinear geometric constraints often have multiple valid solutions (e.g. a triangle reflected across its base). The seed vector selects which solution branch the solver converges to.</p>
-<pre><code class="language-pcad">point A at (0, 0, 0) fixed
+        <hr />
+        <h2 id="5-points">5. Points</h2>
+        <pre><code class="language-pcad">point NAME at VECTOR_EXPR [fixed | free] [label &quot;…&quot;] [id ID]</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Modifier</th>
+                <th>Behaviour</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>fixed</code></td>
+                <td>Anchor point — coordinates are held constant during solving.</td>
+              </tr>
+              <tr>
+                <td><code>free</code> <em>(default)</em></td>
+                <td>
+                  Free point — coordinates are solver unknowns initialized at
+                  <code>VECTOR_EXPR</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>label &quot;…&quot;</code></td>
+                <td>Optional human-readable display label (also usable to reference the point).</td>
+              </tr>
+              <tr>
+                <td><code>id ID</code></td>
+                <td>
+                  Optional explicit stable identifier (auto-generated as <code>P1</code>,
+                  <code>P2</code>, … if omitted).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          <strong>Seeds and branches:</strong> Nonlinear geometric constraints often have multiple
+          valid solutions (e.g. a triangle reflected across its base). The seed vector selects which
+          solution branch the solver converges to.
+        </p>
+        <pre><code class="language-pcad">point A at (0, 0, 0) fixed
 point B at (100, 0, 0)
 point C at (100, 80, 0)
 point D at (0, 0, 50) label &quot;ridge&quot;</code></pre>
-<hr/>
-<h2 id="6-built-in-constraints">6. Built-in Constraints</h2>
-<p>Built-in constraint kinds work in <code>euclidean3</code> and every other registered space.</p>
-<div class="table-wrap"><table><thead><tr><th>Kind</th><th>Syntax</th><th>Arity</th><th>Measure</th></tr></thead><tbody><tr><td><code>distance</code></td><td><code>distance A B</code></td><td>2 points</td><td>Geodesic (Euclidean) distance between <code>A</code> and <code>B</code></td></tr><tr><td><code>angle</code></td><td><code>angle A B C</code></td><td>3 points</td><td>Interior angle at middle point <code>B</code> between <code>B -&gt; A</code> and <code>B -&gt; C</code>, in <code>[0, 180]</code> degrees</td></tr></tbody></table></div>
-<h3 id="targets-modifiers">Targets &amp; Modifiers</h3>
-<p>Every constraint pairs a measure with a target and optional trailing modifiers:</p>
-<pre><code class="language-pcad">KIND P1 P2 [P3 ...] TARGET [weight N] [note &quot;…&quot;] [disabled | enabled] [id ID]</code></pre>
-<div class="table-wrap"><table><thead><tr><th>Target Form</th><th>Meaning</th><th>Residual</th></tr></thead><tbody><tr><td><code>= EXPR</code> or <code>= VAR</code></td><td><strong>Equality:</strong> measure must equal the number or variable</td><td><code>measure - target</code></td></tr><tr><td><code>&gt;= EXPR</code> or <code>&gt;= VAR</code></td><td><strong>Lower bound (<code>atLeast</code>):</strong> zero error once <code>measure &gt;= target</code></td><td><code>max(0, target - measure)</code></td></tr><tr><td><code>&lt;= EXPR</code> or <code>&lt;= VAR</code></td><td><strong>Upper bound (<code>atMost</code>):</strong> zero error once <code>measure &lt;= target</code></td><td><code>max(0, measure - target)</code></td></tr><tr><td><code>-&gt; min</code> (or <code>-&gt; minimize</code>)</td><td><strong>Objective:</strong> pull measure as small as possible</td><td>soft weighted term</td></tr><tr><td><code>-&gt; max</code> (or <code>-&gt; maximize</code>)</td><td><strong>Objective:</strong> pull measure as large as possible</td><td>soft weighted term</td></tr></tbody></table></div>
-<div class="table-wrap"><table><thead><tr><th>Modifier</th><th>Meaning</th></tr></thead><tbody><tr><td><code>weight N</code></td><td>Multiplier on the constraint's residual (default <code>1</code>). Higher weights win in over-constrained compromises; small weights (e.g. <code>0.1</code>–<code>0.5</code>) make soft objectives gentle.</td></tr><tr><td><code>note &quot;…&quot;</code></td><td>Optional annotation stored on the constraint.</td></tr><tr><td><code>disabled</code> / <code>enabled</code></td><td>Temporarily deactivate or activate a constraint without deleting it.</td></tr><tr><td><code>id ID</code></td><td>Optional explicit constraint ID (auto-generated as <code>C1</code>, <code>C2</code>, … if omitted).</td></tr></tbody></table></div>
-<p><strong>Examples:</strong></p>
-<pre><code class="language-pcad">distance A B = 100
+        <hr />
+        <h2 id="6-built-in-constraints">6. Built-in Constraints</h2>
+        <p>
+          Built-in constraint kinds work in <code>euclidean3</code> and every other registered
+          space.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Kind</th>
+                <th>Syntax</th>
+                <th>Arity</th>
+                <th>Measure</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>distance</code></td>
+                <td><code>distance A B</code></td>
+                <td>2 points</td>
+                <td>Geodesic (Euclidean) distance between <code>A</code> and <code>B</code></td>
+              </tr>
+              <tr>
+                <td><code>angle</code></td>
+                <td><code>angle A B C</code></td>
+                <td>3 points</td>
+                <td>
+                  Interior angle at middle point <code>B</code> between <code>B -&gt; A</code> and
+                  <code>B -&gt; C</code>, in <code>[0, 180]</code> degrees
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 id="targets-modifiers">Targets &amp; Modifiers</h3>
+        <p>Every constraint pairs a measure with a target and optional trailing modifiers:</p>
+        <pre><code class="language-pcad">KIND P1 P2 [P3 ...] TARGET [weight N] [note &quot;…&quot;] [disabled | enabled] [id ID]</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Target Form</th>
+                <th>Meaning</th>
+                <th>Residual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>= EXPR</code> or <code>= VAR</code></td>
+                <td><strong>Equality:</strong> measure must equal the number or variable</td>
+                <td><code>measure - target</code></td>
+              </tr>
+              <tr>
+                <td><code>&gt;= EXPR</code> or <code>&gt;= VAR</code></td>
+                <td>
+                  <strong>Lower bound (<code>atLeast</code>):</strong> zero error once
+                  <code>measure &gt;= target</code>
+                </td>
+                <td><code>max(0, target - measure)</code></td>
+              </tr>
+              <tr>
+                <td><code>&lt;= EXPR</code> or <code>&lt;= VAR</code></td>
+                <td>
+                  <strong>Upper bound (<code>atMost</code>):</strong> zero error once
+                  <code>measure &lt;= target</code>
+                </td>
+                <td><code>max(0, measure - target)</code></td>
+              </tr>
+              <tr>
+                <td><code>-&gt; min</code> (or <code>-&gt; minimize</code>)</td>
+                <td><strong>Objective:</strong> pull measure as small as possible</td>
+                <td>soft weighted term</td>
+              </tr>
+              <tr>
+                <td><code>-&gt; max</code> (or <code>-&gt; maximize</code>)</td>
+                <td><strong>Objective:</strong> pull measure as large as possible</td>
+                <td>soft weighted term</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Modifier</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>weight N</code></td>
+                <td>
+                  Multiplier on the constraint's residual (default <code>1</code>). Higher weights
+                  win in over-constrained compromises; small weights (e.g.
+                  <code>0.1</code>–<code>0.5</code>) make soft objectives gentle.
+                </td>
+              </tr>
+              <tr>
+                <td><code>note &quot;…&quot;</code></td>
+                <td>Optional annotation stored on the constraint.</td>
+              </tr>
+              <tr>
+                <td><code>disabled</code> / <code>enabled</code></td>
+                <td>Temporarily deactivate or activate a constraint without deleting it.</td>
+              </tr>
+              <tr>
+                <td><code>id ID</code></td>
+                <td>
+                  Optional explicit constraint ID (auto-generated as <code>C1</code>,
+                  <code>C2</code>, … if omitted).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>Examples:</strong></p>
+        <pre><code class="language-pcad">distance A B = 100
 distance B C = beamLength
 distance A C &gt;= 120
 distance A C -&gt; min
 distance A D -&gt; max weight 0.5
 angle A B C = 90
 angle B C D = theta weight 2 note &quot;roof pitch&quot;</code></pre>
-<hr/>
-<h2 id="7-macros-def">7. Macros (<code>def</code>)</h2>
-<p>Macros package reusable geometric constructions (midpoints, parallel lines, symmetric reflections, trusses).</p>
-<h3 id="definition">Definition</h3>
-<pre><code class="language-pcad">def NAME(param1, param2, ...) {
+        <hr />
+        <h2 id="7-macros-def">7. Macros (<code>def</code>)</h2>
+        <p>
+          Macros package reusable geometric constructions (midpoints, parallel lines, symmetric
+          reflections, trusses).
+        </p>
+        <h3 id="definition">Definition</h3>
+        <pre><code class="language-pcad">def NAME(param1, param2, ...) {
   # any valid PCS statements (points, vars, constraints, other macro calls)
 }</code></pre>
-<h3 id="invocation">Invocation</h3>
-<p>Call a macro by name followed by space-separated arguments (identifiers or numbers):</p>
-<pre><code class="language-pcad">NAME arg1 arg2 ...</code></pre>
-<h3 id="hygiene-rules">Hygiene &amp; Rules</h3>
-<ul><li>Any <code>point</code> or <code>var</code> declared inside a macro body is automatically scoped to that specific macro call instance (e.g. <code>parallel#1.E</code>, <code>parallel#1.h1</code>), so calling the same macro multiple times never causes name collisions.</li><li>Parameters are substituted with the caller's argument tokens.</li><li>Nested <code>def</code> declarations inside a macro body are not allowed; macro call nesting is capped at depth 16.</li></ul>
-<h3 id="example-parallel-segments-via-parallelogram">Example: Parallel Segments via Parallelogram</h3>
-<pre><code class="language-pcad">def parallel(A, B, C, D) {
+        <h3 id="invocation">Invocation</h3>
+        <p>Call a macro by name followed by space-separated arguments (identifiers or numbers):</p>
+        <pre><code class="language-pcad">NAME arg1 arg2 ...</code></pre>
+        <h3 id="hygiene-rules">Hygiene &amp; Rules</h3>
+        <ul>
+          <li>
+            Any <code>point</code> or <code>var</code> declared inside a macro body is automatically
+            scoped to that specific macro call instance (e.g. <code>parallel#1.E</code>,
+            <code>parallel#1.h1</code>), so calling the same macro multiple times never causes name
+            collisions.
+          </li>
+          <li>Parameters are substituted with the caller's argument tokens.</li>
+          <li>
+            Nested <code>def</code> declarations inside a macro body are not allowed; macro call
+            nesting is capped at depth 16.
+          </li>
+        </ul>
+        <h3 id="example-parallel-segments-via-parallelogram">
+          Example: Parallel Segments via Parallelogram
+        </h3>
+        <pre><code class="language-pcad">def parallel(A, B, C, D) {
   point E at C + (B - A)
   point M at (A + E) / 2
   var h1, h2
@@ -366,15 +798,26 @@ angle B C D = theta weight 2 note &quot;roof pitch&quot;</code></pre>
 }
 
 parallel A B C D</code></pre>
-<hr/>
-<h2 id="8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</h2>
-<p>A <code>scenario</code> defines a named set of overrides on point positions and variable values. Solving over scenarios builds a single stacked problem so multiple configurations of the same mechanism or structure are solved together.</p>
-<pre><code class="language-pcad">scenario NAME {
+        <hr />
+        <h2 id="8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</h2>
+        <p>
+          A <code>scenario</code> defines a named set of overrides on point positions and variable
+          values. Solving over scenarios builds a single stacked problem so multiple configurations
+          of the same mechanism or structure are solved together.
+        </p>
+        <pre><code class="language-pcad">scenario NAME {
   [point] P at VECTOR_EXPR
   var V = EXPR
 }</code></pre>
-<ul><li>Points not mentioned in a scenario keep their model seed.</li><li>Free points solve independently per scenario.</li><li>Free variables solve independently per scenario unless declared <code>shared</code>, in which case a single unknown serves all scenarios.</li></ul>
-<pre><code class="language-pcad">var arm = 60 shared
+        <ul>
+          <li>Points not mentioned in a scenario keep their model seed.</li>
+          <li>Free points solve independently per scenario.</li>
+          <li>
+            Free variables solve independently per scenario unless declared <code>shared</code>, in
+            which case a single unknown serves all scenarios.
+          </li>
+        </ul>
+        <pre><code class="language-pcad">var arm = 60 shared
 
 point O at (0, 0, 0) fixed
 point P at (60, 0, 0) fixed
@@ -385,25 +828,123 @@ distance P E = arm
 
 scenario narrow { P at (50, 0, 0) }
 scenario wide   { P at (90, 0, 0) }</code></pre>
-<hr/>
-<h2 id="9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</h2>
-<h3 id="solver"><code>solver</code></h3>
-<pre><code class="language-pcad">solver [gauss-newton] [iterations N] [tolerance N] [objective N] [frame auto|none]</code></pre>
-<div class="table-wrap"><table><thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead><tbody><tr><td><code>method</code> (or leading name)</td><td><code>gauss-newton</code></td><td>Damped Gauss-Newton / Levenberg-Marquardt solver.</td></tr><tr><td><code>iterations N</code></td><td><code>200</code></td><td>Maximum solver iterations.</td></tr><tr><td><code>tolerance N</code></td><td><code>1e-6</code></td><td>Convergence threshold on equality residual norm.</td></tr><tr><td><code>objective N</code></td><td><code>0.001</code></td><td>Global scale factor applied to <code>-&gt; min</code> / <code>-&gt; max</code> objectives so they yield to hard constraints.</td></tr><tr><td>`frame auto\</td><td>none`</td><td><code>auto</code></td><td>Rigid-body gauge fix: when <code>auto</code> and 0 or 1 points are fixed, centres the solved cloud and aligns it to its principal axes so rigid motions are not reported as slack DOF. Use <code>frame none</code> to keep raw solver coordinates.</td></tr></tbody></table></div>
-<h3 id="view"><code>view</code></h3>
-<p>Configures the 3D viewport camera and display overlays (used by the web UI, ignored by headless CLI solving):</p>
-<pre><code class="language-pcad">view [camera (x, y, z)] [target (x, y, z)] [up (x, y, z)]
+        <hr />
+        <h2 id="9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</h2>
+        <h3 id="solver"><code>solver</code></h3>
+        <pre><code class="language-pcad">solver [gauss-newton] [iterations N] [tolerance N] [objective N] [frame auto|none]</code></pre>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Option</th>
+                <th>Default</th>
+                <th>Meaning</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>method</code> (or leading name)</td>
+                <td><code>gauss-newton</code></td>
+                <td>Damped Gauss-Newton / Levenberg-Marquardt solver.</td>
+              </tr>
+              <tr>
+                <td><code>iterations N</code></td>
+                <td><code>200</code></td>
+                <td>Maximum solver iterations.</td>
+              </tr>
+              <tr>
+                <td><code>tolerance N</code></td>
+                <td><code>1e-6</code></td>
+                <td>Convergence threshold on equality residual norm.</td>
+              </tr>
+              <tr>
+                <td><code>objective N</code></td>
+                <td><code>0.001</code></td>
+                <td>
+                  Global scale factor applied to <code>-&gt; min</code> /
+                  <code>-&gt; max</code> objectives so they yield to hard constraints.
+                </td>
+              </tr>
+              <tr>
+                <td>`frame auto\</td>
+                <td>none`</td>
+                <td><code>auto</code></td>
+                <td>
+                  Rigid-body gauge fix: when <code>auto</code> and 0 or 1 points are fixed, centres
+                  the solved cloud and aligns it to its principal axes so rigid motions are not
+                  reported as slack DOF. Use <code>frame none</code> to keep raw solver coordinates.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 id="view"><code>view</code></h3>
+        <p>
+          Configures the 3D viewport camera and display overlays (used by the web UI, ignored by
+          headless CLI solving):
+        </p>
+        <pre><code class="language-pcad">view [camera (x, y, z)] [target (x, y, z)] [up (x, y, z)]
      [perspective | orthographic] [fov N]
      [grid xy|xz|yz|none]
      [show seeds|labels|axes ...] [hide seeds|labels|axes ...]</code></pre>
-<pre><code class="language-pcad">view camera (300, 250, 400) target (50, 40, 20) up (0, 0, 1) perspective fov 45 grid xy show labels axes</code></pre>
-<hr/>
-<h2 id="10-console-interactive-commands">10. Console &amp; Interactive Commands</h2>
-<p>These verbs can be entered in the interactive script console or included in a sketch script:</p>
-<div class="table-wrap"><table><thead><tr><th>Command</th><th>Effect</th></tr></thead><tbody><tr><td><code>solve</code></td><td>Run the solver on the current sketch.</td></tr><tr><td><code>solve scenarios</code></td><td>Run the stacked solver across all defined scenarios.</td></tr><tr><td><code>solve scenario NAME</code></td><td>Solve a single named scenario.</td></tr><tr><td><code>reset</code></td><td>Discard solved positions/variables and revert to seeds.</td></tr><tr><td><code>adopt</code></td><td>Copy the current solution into the base point seeds and variable values.</td></tr><tr><td><code>center</code></td><td>Centre and principal-axis-align the sketch's seeds in place.</td></tr><tr><td><code>set VAR = EXPR</code></td><td>Update a variable's value.</td></tr><tr><td><code>move POINT to VECTOR_EXPR</code></td><td>Move a point's seed coordinates.</td></tr><tr><td><code>delete ID_OR_NAME</code></td><td>Remove a point, variable, constraint, or macro call.</td></tr></tbody></table></div>
-<hr/>
-<h2 id="11-complete-example">11. Complete Example</h2>
-<pre><code class="language-pcad"># Roof truss in Euclidean R^3 (mm, degrees)
+        <pre><code class="language-pcad">view camera (300, 250, 400) target (50, 40, 20) up (0, 0, 1) perspective fov 45 grid xy show labels axes</code></pre>
+        <hr />
+        <h2 id="10-console-interactive-commands">10. Console &amp; Interactive Commands</h2>
+        <p>
+          These verbs can be entered in the interactive script console or included in a sketch
+          script:
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Command</th>
+                <th>Effect</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>solve</code></td>
+                <td>Run the solver on the current sketch.</td>
+              </tr>
+              <tr>
+                <td><code>solve scenarios</code></td>
+                <td>Run the stacked solver across all defined scenarios.</td>
+              </tr>
+              <tr>
+                <td><code>solve scenario NAME</code></td>
+                <td>Solve a single named scenario.</td>
+              </tr>
+              <tr>
+                <td><code>reset</code></td>
+                <td>Discard solved positions/variables and revert to seeds.</td>
+              </tr>
+              <tr>
+                <td><code>adopt</code></td>
+                <td>Copy the current solution into the base point seeds and variable values.</td>
+              </tr>
+              <tr>
+                <td><code>center</code></td>
+                <td>Centre and principal-axis-align the sketch's seeds in place.</td>
+              </tr>
+              <tr>
+                <td><code>set VAR = EXPR</code></td>
+                <td>Update a variable's value.</td>
+              </tr>
+              <tr>
+                <td><code>move POINT to VECTOR_EXPR</code></td>
+                <td>Move a point's seed coordinates.</td>
+              </tr>
+              <tr>
+                <td><code>delete ID_OR_NAME</code></td>
+                <td>Remove a point, variable, constraint, or macro call.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <hr />
+        <h2 id="11-complete-example">11. Complete Example</h2>
+        <pre><code class="language-pcad"># Roof truss in Euclidean R^3 (mm, degrees)
 space euclidean3
 units mm deg
 
@@ -424,25 +965,27 @@ angle B C D = theta weight 2 note &quot;roof pitch&quot;
 
 solver gauss-newton iterations 200 tolerance 1e-6 frame auto
 view camera (300, 250, 400) target (50, 40, 20) up (0, 0, 1) perspective</code></pre>
-<p>Run it from the command line with the <a href="./pointcad-cli.html">Point-CAD CLI</a>:</p>
-<pre><code class="language-bash">node pointcad.mjs solve truss.pcad --strict --json</code></pre>
-    </article>
-  </div>
-  <script type="module">
-    import {initThemeSwitcher} from './ui-theme-switcher.js';
-    initThemeSwitcher(document.getElementById('theme-menu'));
-  </script>
-  <script>
-    (function () {
-      var m = document.getElementById('docs-menu');
-      if (!m) return;
-      document.addEventListener('click', function (e) {
-        if (m.open && !m.contains(e.target)) m.open = false;
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && m.open) m.open = false;
-      });
-    })();
-  </script>
-</body>
+        <p>
+          Run it from the command line with the <a href="./pointcad-cli.html">Point-CAD CLI</a>:
+        </p>
+        <pre><code class="language-bash">node pointcad.mjs solve truss.pcad --strict --json</code></pre>
+      </article>
+    </div>
+    <script type="module">
+      import { initThemeSwitcher } from './ui-theme-switcher.js';
+      initThemeSwitcher(document.getElementById('theme-menu'));
+    </script>
+    <script>
+      (function () {
+        var m = document.getElementById('docs-menu');
+        if (!m) return;
+        document.addEventListener('click', function (e) {
+          if (m.open && !m.contains(e.target)) m.open = false;
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && m.open) m.open = false;
+        });
+      })();
+    </script>
+  </body>
 </html>

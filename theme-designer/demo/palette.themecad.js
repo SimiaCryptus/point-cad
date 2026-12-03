@@ -112,6 +112,7 @@ a { color: var(--color-link, #36c); }
   },
 
   doc: {
-    summary: 'Reference two-theme (light / dark) constraint-solved palette in the ThemeCAD JavaScript module format.',
+    summary:
+      'Reference two-theme (light / dark) constraint-solved palette in the ThemeCAD JavaScript module format.',
   },
 };

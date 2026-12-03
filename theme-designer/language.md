@@ -1,6 +1,6 @@
 # ThemeCAD — Language Guide (PCS)
 
-*For humans and AI coding agents.*
+_For humans and AI coding agents._
 Complete specification of the Point-CAD Sketch (PCS) constraint language used inside `.themecad.js` modules (`pcad` field) and `.tcad` / `.pcad` files.
 
 - **ThemeCAD Web UI:** `https://pcad.cognotik.com/`
@@ -15,7 +15,7 @@ Complete specification of the Point-CAD Sketch (PCS) constraint language used in
 
 Instead of picking every hex colour by hand, a ThemeCAD sketch declares:
 
-1. **Points** in perceptual **OKLab / OKLCH** colour space — a few fixed *anchors* (`canvas`, `brand`) and *orientation points* (`warmth`, `readingGray`), plus free *derived* tokens (`surface1`, `text`, `textMuted`, `border`, `link`, `accent`, …).
+1. **Points** in perceptual **OKLab / OKLCH** colour space — a few fixed _anchors_ (`canvas`, `brand`) and _orientation points_ (`warmth`, `readingGray`), plus free _derived_ tokens (`surface1`, `text`, `textMuted`, `border`, `link`, `accent`, …).
 2. **Variables** — named numbers that can be fixed (`locked`), free per theme, or free and `shared` across all themes.
 3. **Constraints** — relationships between points (lightness steps, shared hue/chroma families, WCAG/APCA contrast floors, sRGB gamut bounds, soft proximity objectives).
 4. **Themes** (`theme NAME { ... }`) — scenarios that override anchors, orientation points, variables, and seeds while sharing the same structural rules.
@@ -43,13 +43,13 @@ A Gauss-Newton least-squares solver adjusts every free point and free variable s
 
 Anywhere a point position is expected (`point NAME at LITERAL` or inside `theme NAME { NAME at LITERAL }`), PCS accepts:
 
-| Format | Example | Notes |
-|---|---|---|
-| OKLCH | `oklch(98% 0.005 90)` | `L` in `%` (or `0..1`), `C >= 0`, `H` in degrees |
-| Hex | `#3b5bdb` or `#36c` | 6-digit or 3-digit sRGB hex |
-| RGB | `rgb(59 91 219)` or `rgb(59, 91, 219)` | Channels `0..255` |
-| HSL | `hsl(228 69% 55%)` | Hue in degrees, `s%`, `l%` |
-| Cartesian OKLab | `(0.525, -0.02, -0.19)` | Raw `(L, a, b)` tuple |
+| Format          | Example                                | Notes                                            |
+| --------------- | -------------------------------------- | ------------------------------------------------ |
+| OKLCH           | `oklch(98% 0.005 90)`                  | `L` in `%` (or `0..1`), `C >= 0`, `H` in degrees |
+| Hex             | `#3b5bdb` or `#36c`                    | 6-digit or 3-digit sRGB hex                      |
+| RGB             | `rgb(59 91 219)` or `rgb(59, 91, 219)` | Channels `0..255`                                |
+| HSL             | `hsl(228 69% 55%)`                     | Hue in degrees, `s%`, `l%`                       |
+| Cartesian OKLab | `(0.525, -0.02, -0.19)`                | Raw `(L, a, b)` tuple                            |
 
 ---
 
@@ -63,18 +63,18 @@ units none deg
 gamut srgb
 ```
 
-| Statement | Purpose |
-|---|---|
-| `space oklab` | Selects perceptual OKLab space (enables all colour literals and colour constraints). |
-| `units none deg` | Declares distance unit (`none`) and angle unit (`deg`). |
-| `gamut srgb \| off` | When `srgb`, automatically adds `gamut P <= 0` for every exported point (`anchor` and `derived`) so emitted colours never clip sRGB. |
-| `project "Name"` | Sets project title metadata (overridden by `project` in `.themecad.js`). |
-| `template html "preview.html"` | External preview HTML path (for standalone `.tcad` / `.pcad` files). |
-| `template css "preview.css"` | External preview CSS path (for standalone `.tcad` / `.pcad` files). |
-| `output css "tokens.css" [prefix "color-"] [format oklch\|oklab\|rgb\|hex] [scope ":root"] [switching "media,attribute"] [default <theme>] [fallback]` | Declares CSS output path and emitter options (overridden by `output` in `.themecad.js`). |
-| `output manifest "themes.js"` | Declares JS theme manifest output path. |
-| `output tokens "tokens.json"` | Declares W3C Design Tokens JSON output path. |
-| `output guide "integration.md"` | Declares markdown integration guide output path. |
+| Statement                                                                                                                                              | Purpose                                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `space oklab`                                                                                                                                          | Selects perceptual OKLab space (enables all colour literals and colour constraints).                                                 |
+| `units none deg`                                                                                                                                       | Declares distance unit (`none`) and angle unit (`deg`).                                                                              |
+| `gamut srgb \| off`                                                                                                                                    | When `srgb`, automatically adds `gamut P <= 0` for every exported point (`anchor` and `derived`) so emitted colours never clip sRGB. |
+| `project "Name"`                                                                                                                                       | Sets project title metadata (overridden by `project` in `.themecad.js`).                                                             |
+| `template html "preview.html"`                                                                                                                         | External preview HTML path (for standalone `.tcad` / `.pcad` files).                                                                 |
+| `template css "preview.css"`                                                                                                                           | External preview CSS path (for standalone `.tcad` / `.pcad` files).                                                                  |
+| `output css "tokens.css" [prefix "color-"] [format oklch\|oklab\|rgb\|hex] [scope ":root"] [switching "media,attribute"] [default <theme>] [fallback]` | Declares CSS output path and emitter options (overridden by `output` in `.themecad.js`).                                             |
+| `output manifest "themes.js"`                                                                                                                          | Declares JS theme manifest output path.                                                                                              |
+| `output tokens "tokens.json"`                                                                                                                          | Declares W3C Design Tokens JSON output path.                                                                                         |
+| `output guide "integration.md"`                                                                                                                        | Declares markdown integration guide output path.                                                                                     |
 
 ---
 
@@ -84,10 +84,10 @@ gamut srgb
 var NAME [= NUMBER] [locked] [shared]
 ```
 
-| Modifier | Behaviour |
-|---|---|
-| *(none)* | **Free, per theme:** the solver may adjust this variable independently in each theme, starting from its initial value. |
-| `locked` | **Fixed constant:** the solver never changes it. Can still be overridden per theme with `var NAME = NUMBER` inside a `theme` block. |
+| Modifier | Behaviour                                                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| _(none)_ | **Free, per theme:** the solver may adjust this variable independently in each theme, starting from its initial value.                   |
+| `locked` | **Fixed constant:** the solver never changes it. Can still be overridden per theme with `var NAME = NUMBER` inside a `theme` block.      |
 | `shared` | **Free, shared across all themes:** one unknown solved jointly across every theme (e.g. consistent accent chroma across light and dark). |
 
 **Examples:**
@@ -106,12 +106,12 @@ var accentC = 0.12  shared   # solved once for all themes
 point NAME at LITERAL [anchor | orientation | derived | helper] [label "…"]
 ```
 
-| Role | Solver | Exported to CSS / Manifest | Typical Use |
-|---|---|---|---|
-| `anchor` | **Fixed** | **Yes** | Designer-chosen inputs: `canvas`, `brand` |
-| `orientation` | **Fixed** | **No** | Reference hue/chroma points: `warmth`, `readingGray` |
-| `derived` | **Free** | **Yes** | Solved tokens: `surface1..n`, `text`, `textMuted`, `border`, `link`, `accent`, `*Hover` |
-| `helper` | **Free** | **No** | Intermediate solver scaffolding (rare) |
+| Role          | Solver    | Exported to CSS / Manifest | Typical Use                                                                             |
+| ------------- | --------- | -------------------------- | --------------------------------------------------------------------------------------- |
+| `anchor`      | **Fixed** | **Yes**                    | Designer-chosen inputs: `canvas`, `brand`                                               |
+| `orientation` | **Fixed** | **No**                     | Reference hue/chroma points: `warmth`, `readingGray`                                    |
+| `derived`     | **Free**  | **Yes**                    | Solved tokens: `surface1..n`, `text`, `textMuted`, `border`, `link`, `accent`, `*Hover` |
+| `helper`      | **Free**  | **No**                     | Intermediate solver scaffolding (rare)                                                  |
 
 - If omitted, the default role is `derived` (free, exported).
 - The `LITERAL` on a `derived` point is its **seed** (starting guess for the solver). Good seeds guide the solver to the intended branch (e.g. light text on dark canvas).
@@ -123,21 +123,21 @@ point NAME at LITERAL [anchor | orientation | derived | helper] [label "…"]
 
 All colour constraints require `space oklab`.
 
-| Kind | Syntax | Arity | Unit | Definition |
-|---|---|---|---|---|
-| `dL` | `dL A B` | 2 | `0..1` | Signed lightness difference `L(B) - L(A)` |
-| `dC` | `dC A B` | 2 | chroma | Signed chroma difference `C(B) - C(A)` |
-| `dH` | `dH A B` | 2 | degrees | Shortest signed hue arc `A -> B` in `(-180, 180]` |
-| `L` | `L A` | 1 | `0..1` | Absolute OKLab lightness of `A` |
-| `C` | `C A` | 1 | chroma | Absolute OKLCH chroma of `A` |
-| `H` | `H A` | 1 | degrees | Absolute OKLCH hue of `A` in `[0, 360)` |
-| `lock L` | `lock L A B [C ...]` | 2+ | `0..1` | Locks `L(B) = L(A)`, `L(C) = L(A)`, … |
-| `lock C` | `lock C A B [C ...]` | 2+ | chroma | Locks `C(B) = C(A)`, `C(C) = C(A)`, … |
-| `lock H` | `lock H A B [C ...]` | 2+ | degrees | Locks `H(B) = H(A)`, `H(C) = H(A)`, … |
-| `contrast` | `contrast A B` | 2 | ratio | WCAG 2.x contrast ratio (`1..21`), symmetric |
-| `apca` | `apca TEXT BG` | 2 | Lc | APCA lightness contrast (text first; negative for light-on-dark) |
-| `gamut` | `gamut A <= 0` | 1 | linear | `0` inside sRGB gamut, positive outside |
-| `distance` | `distance A B` | 2 | ΔE_ok | Euclidean distance in OKLab between `A` and `B` |
+| Kind       | Syntax               | Arity | Unit    | Definition                                                       |
+| ---------- | -------------------- | ----- | ------- | ---------------------------------------------------------------- |
+| `dL`       | `dL A B`             | 2     | `0..1`  | Signed lightness difference `L(B) - L(A)`                        |
+| `dC`       | `dC A B`             | 2     | chroma  | Signed chroma difference `C(B) - C(A)`                           |
+| `dH`       | `dH A B`             | 2     | degrees | Shortest signed hue arc `A -> B` in `(-180, 180]`                |
+| `L`        | `L A`                | 1     | `0..1`  | Absolute OKLab lightness of `A`                                  |
+| `C`        | `C A`                | 1     | chroma  | Absolute OKLCH chroma of `A`                                     |
+| `H`        | `H A`                | 1     | degrees | Absolute OKLCH hue of `A` in `[0, 360)`                          |
+| `lock L`   | `lock L A B [C ...]` | 2+    | `0..1`  | Locks `L(B) = L(A)`, `L(C) = L(A)`, …                            |
+| `lock C`   | `lock C A B [C ...]` | 2+    | chroma  | Locks `C(B) = C(A)`, `C(C) = C(A)`, …                            |
+| `lock H`   | `lock H A B [C ...]` | 2+    | degrees | Locks `H(B) = H(A)`, `H(C) = H(A)`, …                            |
+| `contrast` | `contrast A B`       | 2     | ratio   | WCAG 2.x contrast ratio (`1..21`), symmetric                     |
+| `apca`     | `apca TEXT BG`       | 2     | Lc      | APCA lightness contrast (text first; negative for light-on-dark) |
+| `gamut`    | `gamut A <= 0`       | 1     | linear  | `0` inside sRGB gamut, positive outside                          |
+| `distance` | `distance A B`       | 2     | ΔE_ok   | Euclidean distance in OKLab between `A` and `B`                  |
 
 ---
 
@@ -151,14 +151,14 @@ KIND pts… TARGET [weight N] [note "…"] [disabled] [id NAME]
 
 ### Target Forms
 
-| Target | Syntax | Meaning |
-|---|---|---|
-| Equality (number) | `= 0.04` | Exact value (`measure - target = 0`) |
-| Equality (variable) | `= stepL` | Matches named `var` |
-| Lower bound | `>= 4.5` or `>= mutedC` | Hinge inequality: residual is `0` whenever `measure >= target` |
-| Upper bound | `<= 0` or `<= maxL` | Hinge inequality: residual is `0` whenever `measure <= target` |
-| Minimize | `-> min` | Soft objective pulling measure toward `0` |
-| Maximize | `-> max` | Soft objective pushing measure higher |
+| Target              | Syntax                  | Meaning                                                        |
+| ------------------- | ----------------------- | -------------------------------------------------------------- |
+| Equality (number)   | `= 0.04`                | Exact value (`measure - target = 0`)                           |
+| Equality (variable) | `= stepL`               | Matches named `var`                                            |
+| Lower bound         | `>= 4.5` or `>= mutedC` | Hinge inequality: residual is `0` whenever `measure >= target` |
+| Upper bound         | `<= 0` or `<= maxL`     | Hinge inequality: residual is `0` whenever `measure <= target` |
+| Minimize            | `-> min`                | Soft objective pulling measure toward `0`                      |
+| Maximize            | `-> max`                | Soft objective pushing measure higher                          |
 
 ### Modifiers
 
@@ -284,7 +284,7 @@ contrast brandHover canvas >= 4.5
 
 - **Near-neutral hue (`C < 0.02`):** Hue is numerically unstable near the neutral axis. Always lock gray hues to an `orientation` point (`readingGray`), never to another near-neutral point.
 - **Dark-theme contrast solving on the wrong side:** If `text` solves to black on a dark canvas, add a light seed (`text at oklch(92% 0.01 260)`) inside `theme dark { ... }`.
-- **Unwanted lightness drift from `-> min`:** `distance canvas text -> min` finds the *lightest* colour that still passes contrast. If you want deeper/crisper text, omit `-> min` or pin `L text = 0.25`.
+- **Unwanted lightness drift from `-> min`:** `distance canvas text -> min` finds the _lightest_ colour that still passes contrast. If you want deeper/crisper text, omit `-> min` or pin `L text = 0.25`.
 - **Surfaces turning overly saturated:** `lock H` alone leaves chroma unconstrained. Pair `lock H` with `lock C` and either `dC canvas surfaceN = ...` or `lock C canvas surface1 ...`.
 - **Out-of-gamut anchors:** With `gamut srgb`, `anchor` points are fixed and cannot move inside gamut. Replace out-of-gamut anchor literals with their in-gamut equivalents.
 - **Unmet constraints in CLI:** Run `themecad.mjs inspect theme.themecad.js --json` to see each unmet constraint's `type`, `points`, `measure`, `target`, and `residual`.

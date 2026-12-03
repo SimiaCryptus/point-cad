@@ -1,404 +1,427 @@
 <!doctype html>
 <html lang="en">
-<head>
-    <meta charset="utf-8"/>
+  <head>
+    <meta charset="utf-8" />
     <title>Point-CAD — Parametric 3D Point Sketcher</title>
-    <meta content="width=device-width, initial-scale=1" name="viewport"/>
-    <link rel="icon" href="../icon.svg" type="image/svg+xml"/>
-    <link rel="stylesheet" href="../ui-tokens.css"/>
-    <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <link rel="icon" href="../icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../ui-tokens.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pcad-ui-theme');
+          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
     <style>
-        html,
-        body {
-            height: 100%;
-            margin: 0;
-            background: var(--color-canvas);
-            color: var(--color-text);
-            font: 14px/1.5 'Inter', system-ui, -apple-system, sans-serif;
-            display: flex;
-            flex-direction: column;
-        }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--color-canvas);
+        color: var(--color-text);
+        font:
+          14px/1.5 'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
 
-        header {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
-            padding: 8px 16px;
-            background: var(--color-surface-1);
-            border-bottom: 1px solid var(--color-border);
-        }
+      header {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 16px;
+        background: var(--color-surface-1);
+        border-bottom: 1px solid var(--color-border);
+      }
 
-        header h1 {
-            font-size: 15px;
-            font-weight: 600;
-            margin: 0 8px 0 0;
-            color: var(--color-text);
-            white-space: nowrap;
-        }
+      header h1 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0 8px 0 0;
+        color: var(--color-text);
+        white-space: nowrap;
+      }
 
-        .sample-nav {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            margin-right: auto;
-        }
+      .sample-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: auto;
+      }
 
-        header select,
-        header button {
-            font: 13px/1.4 inherit;
-            padding: 4px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--color-border);
-            background: var(--color-surface-2);
-            color: var(--color-text);
-            cursor: pointer;
-        }
+      header select,
+      header button {
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        cursor: pointer;
+      }
 
-        header select {
-            padding-right: 24px;
-        }
+      header select {
+        padding-right: 24px;
+      }
 
-        header select:hover,
-        header button:hover {
-            border-color: var(--color-link);
-        }
+      header select:hover,
+      header button:hover {
+        border-color: var(--color-link);
+      }
 
-        header button.icon-btn {
-            padding: 4px 8px;
-            font-weight: 600;
-        }
+      header button.icon-btn {
+        padding: 4px 8px;
+        font-weight: 600;
+      }
 
-        header button.primary {
-            background: var(--color-brand);
-            border-color: var(--color-brand);
-            color: var(--color-on-brand);
-            font-weight: 600;
-        }
+      header button.primary {
+        background: var(--color-brand);
+        border-color: var(--color-brand);
+        color: var(--color-on-brand);
+        font-weight: 600;
+      }
 
-        .header-menu {
-            position: relative;
-        }
+      .header-menu {
+        position: relative;
+      }
 
-        .header-menu summary {
-            list-style: none;
-            font: 13px/1.4 inherit;
-            padding: 4px 10px;
-            border-radius: 6px;
-            border: 1px solid var(--color-border);
-            background: var(--color-surface-2);
-            color: var(--color-link);
-            cursor: pointer;
-            user-select: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
+      .header-menu summary {
+        list-style: none;
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-link);
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
 
-        .header-menu summary::-webkit-details-marker {
-            display: none;
-        }
+      .header-menu summary::-webkit-details-marker {
+        display: none;
+      }
 
-        .header-menu summary::after {
-            content: '▾';
-            font-size: 11px;
-            opacity: 0.8;
-        }
+      .header-menu summary::after {
+        content: '▾';
+        font-size: 11px;
+        opacity: 0.8;
+      }
 
-        .header-menu summary:hover,
-        .header-menu[open] summary {
-            border-color: var(--color-link);
-        }
+      .header-menu summary:hover,
+      .header-menu[open] summary {
+        border-color: var(--color-link);
+      }
 
-        .theme-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
-            flex: none;
-        }
+      .theme-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
+        flex: none;
+      }
 
-        .header-dropdown {
-            position: absolute;
-            right: 0;
-            top: calc(100% + 6px);
-            min-width: 210px;
-            padding: 6px;
-            background: var(--color-surface-2);
-            border: 1px solid var(--color-border);
-            border-radius: 8px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-            z-index: 100;
-        }
+      .header-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 210px;
+        padding: 6px;
+        background: var(--color-surface-2);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 100;
+      }
 
-        .header-dropdown a,
-        .header-dropdown .theme-option {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            width: 100%;
-            box-sizing: border-box;
-            padding: 6px 10px;
-            border: 0;
-            border-radius: 5px;
-            background: transparent;
-            color: var(--color-text);
-            font: 13px/1.4 inherit;
-            text-align: left;
-            text-decoration: none;
-            white-space: nowrap;
-            cursor: pointer;
-        }
+      .header-dropdown a,
+      .header-dropdown .theme-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--color-text);
+        font: 13px/1.4 inherit;
+        text-align: left;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
 
-        .header-dropdown a:hover,
-        .header-dropdown .theme-option:hover {
-            background: var(--color-surface-3);
-            color: var(--color-link);
-        }
+      .header-dropdown a:hover,
+      .header-dropdown .theme-option:hover {
+        background: var(--color-surface-3);
+        color: var(--color-link);
+      }
 
-        .header-dropdown .theme-option.active {
-            background: color-mix(in oklab, var(--color-brand) 18%, transparent);
-            color: var(--color-link);
-            font-weight: 600;
-        }
+      .header-dropdown .theme-option.active {
+        background: color-mix(in oklab, var(--color-brand) 18%, transparent);
+        color: var(--color-link);
+        font-weight: 600;
+      }
 
-        .theme-chips {
-            display: inline-flex;
-            gap: 2px;
-            flex: none;
-        }
+      .theme-chips {
+        display: inline-flex;
+        gap: 2px;
+        flex: none;
+      }
 
-        .theme-chips i {
-            display: block;
-            width: 10px;
-            height: 10px;
-            border-radius: 3px;
-            border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
-        }
+      .theme-chips i {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
+      }
 
-        .header-dropdown .menu-sep {
-            height: 1px;
-            background: var(--color-border);
-            margin: 4px 0;
-        }
+      .header-dropdown .menu-sep {
+        height: 1px;
+        background: var(--color-border);
+        margin: 4px 0;
+      }
 
-        #sample-bar {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            padding: 6px 16px;
-            background: var(--color-surface-1);
-            border-bottom: 1px solid var(--color-border);
-            font-size: 12.5px;
-            color: var(--color-text-muted);
-        }
+      #sample-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 6px 16px;
+        background: var(--color-surface-1);
+        border-bottom: 1px solid var(--color-border);
+        font-size: 12.5px;
+        color: var(--color-text-muted);
+      }
 
-        #sample-bar .badge {
-            padding: 1px 8px;
-            border-radius: 999px;
-            background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface-2));
-            border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
-            color: var(--color-accent);
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
+      #sample-bar .badge {
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface-2));
+        border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+        color: var(--color-accent);
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
 
-        #sample-bar strong {
-            color: var(--color-text);
-        }
+      #sample-bar strong {
+        color: var(--color-text);
+      }
 
-        #scenario-wrap {
-            display: none;
-            align-items: center;
-            gap: 6px;
-            margin-left: auto;
-        }
+      #scenario-wrap {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
 
-        #scenario-wrap.visible {
-            display: inline-flex;
-        }
+      #scenario-wrap.visible {
+        display: inline-flex;
+      }
 
-        #scenario-select {
-            font: 12px/1.3 inherit;
-            padding: 2px 8px;
-            border-radius: 5px;
-            border: 1px solid var(--color-border);
-            background: var(--color-surface-2);
-            color: var(--color-text);
-        }
+      #scenario-select {
+        font: 12px/1.3 inherit;
+        padding: 2px 8px;
+        border-radius: 5px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+      }
 
-        point-cad {
-            flex: 1;
-            min-height: 0;
-            display: block;
-        }
+      point-cad {
+        flex: 1;
+        min-height: 0;
+        display: block;
+      }
 
-        #log {
-            height: 76px;
-            overflow: auto;
-            margin: 0;
-            padding: 6px 16px;
-            font: 12px ui-monospace, Menlo, Consolas, monospace;
-            background: var(--color-surface-1);
-            color: var(--color-text-muted);
-            border-top: 1px solid var(--color-border);
-            box-sizing: border-box;
-        }
+      #log {
+        height: 76px;
+        overflow: auto;
+        margin: 0;
+        padding: 6px 16px;
+        font:
+          12px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--color-surface-1);
+        color: var(--color-text-muted);
+        border-top: 1px solid var(--color-border);
+        box-sizing: border-box;
+      }
     </style>
     <script src="../index.js" type="module"></script>
     <!-- manifest:seo:start (generated by scripts/apply-seo.ts — do not edit) -->
-    <link href="https://pcad.cognotik.com/demo/index.html" rel="canonical"/>
-    <meta content="A point-based CAD system for designing complex geometries." name="description"/>
-    <meta content="website" property="og:type"/>
-    <meta content="Mathematical Explorations" property="og:site_name"/>
-    <meta content="Point CAD" property="og:title"/>
-    <meta content="A point-based CAD system for designing complex geometries." property="og:description"/>
-    <meta content="https://pcad.cognotik.com/demo/index.html" property="og:url"/>
-    <meta content="https://math.cognotik.com/assets/og-image.png" property="og:image"/>
-    <meta content="summary_large_image" name="twitter:card"/>
-    <meta content="Point CAD" name="twitter:title"/>
-    <meta content="A point-based CAD system for designing complex geometries." property="twitter:description"/>
-    <meta content="https://math.cognotik.com/assets/og-image.png" property="twitter:image"/>
+    <link href="https://pcad.cognotik.com/demo/index.html" rel="canonical" />
+    <meta content="A point-based CAD system for designing complex geometries." name="description" />
+    <meta content="website" property="og:type" />
+    <meta content="Mathematical Explorations" property="og:site_name" />
+    <meta content="Point CAD" property="og:title" />
+    <meta
+      content="A point-based CAD system for designing complex geometries."
+      property="og:description"
+    />
+    <meta content="https://pcad.cognotik.com/demo/index.html" property="og:url" />
+    <meta content="https://math.cognotik.com/assets/og-image.png" property="og:image" />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="Point CAD" name="twitter:title" />
+    <meta
+      content="A point-based CAD system for designing complex geometries."
+      property="twitter:description"
+    />
+    <meta content="https://math.cognotik.com/assets/og-image.png" property="twitter:image" />
     <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@type": "WebApplication",
-            "name": "Point CAD",
-            "description": "A point-based CAD system for designing complex geometries.",
-            "url": "https://pcad.cognotik.com/demo/index.html",
-            "image": "https://math.cognotik.com/assets/og-image.png",
-            "isPartOf": {
-                "@type": "WebSite",
-                "name": "Mathematical Explorations",
-                "url": "https://math.cognotik.com"
-            }
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Point CAD",
+        "description": "A point-based CAD system for designing complex geometries.",
+        "url": "https://pcad.cognotik.com/demo/index.html",
+        "image": "https://math.cognotik.com/assets/og-image.png",
+        "isPartOf": {
+          "@type": "WebSite",
+          "name": "Mathematical Explorations",
+          "url": "https://math.cognotik.com"
         }
+      }
     </script>
     <!-- manifest:seo:end -->
-</head>
-<body>
-<header>
-    <h1>Point-CAD</h1>
-    <div class="sample-nav">
+  </head>
+  <body>
+    <header>
+      <h1>Point-CAD</h1>
+      <div class="sample-nav">
         <button class="icon-btn" id="prev-sample" title="Previous sample">‹</button>
         <select id="sample-select" aria-label="Choose a Point-CAD sample"></select>
         <button class="icon-btn" id="next-sample" title="Next sample">›</button>
-    </div>
-    <button class="primary" id="solve">Solve</button>
-    <button id="load" title="Reload current sample from source">Reload</button>
-    <button id="export-json">Export JSON</button>
-    <button id="export-pcad">Export .pcad</button>
-    <details class="header-menu" id="theme-menu">
-        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
+      </div>
+      <button class="primary" id="solve">Solve</button>
+      <button id="load" title="Reload current sample from source">Reload</button>
+      <button id="export-json">Export JSON</button>
+      <button id="export-pcad">Export .pcad</button>
+      <details class="header-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)">
+          <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
+        </summary>
         <div class="header-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
-    </details>
-    <details class="header-menu" id="docs-menu">
+      </details>
+      <details class="header-menu" id="docs-menu">
         <summary>Docs</summary>
         <nav class="header-dropdown" aria-label="Documentation">
-            <a href="../pointcad-cli.html">Point-CAD CLI</a>
-            <a href="../pointcad-language.html">Point-CAD Language</a>
-            <a href="../onboarding.html">ThemeCAD Onboarding</a>
-            <a href="../language.html">ThemeCAD Language</a>
-            <div class="menu-sep"></div>
-            <a href="../index.html">Open ThemeCAD UI →</a>
+          <a href="../pointcad-cli.html">Point-CAD CLI</a>
+          <a href="../pointcad-language.html">Point-CAD Language</a>
+          <a href="../onboarding.html">ThemeCAD Onboarding</a>
+          <a href="../language.html">ThemeCAD Language</a>
+          <div class="menu-sep"></div>
+          <a href="../index.html">Open ThemeCAD UI →</a>
         </nav>
-    </details>
-</header>
+      </details>
+    </header>
 
-<div id="sample-bar">
-    <span class="badge" id="sample-category">Structures</span>
-    <strong id="sample-title">Roof Truss</strong>
-    <span id="sample-desc"></span>
-    <div id="scenario-wrap">
+    <div id="sample-bar">
+      <span class="badge" id="sample-category">Structures</span>
+      <strong id="sample-title">Roof Truss</strong>
+      <span id="sample-desc"></span>
+      <div id="scenario-wrap">
         <label for="scenario-select">Scenario:</label>
         <select id="scenario-select"></select>
+      </div>
     </div>
-</div>
 
-<point-cad
-        id="cad"
-        theme="dark"
-        panels="variables,points,constraints,script,solve"
-        open="constraints,script"
-></point-cad>
-<pre id="log"></pre>
+    <point-cad
+      id="cad"
+      theme="dark"
+      panels="variables,points,constraints,script,solve"
+      open="constraints,script"
+    ></point-cad>
+    <pre id="log"></pre>
 
-<script type="module">
-    import {PCAD_SAMPLES} from '../samples/manifest.js';
-    import {initThemeSwitcher} from '../ui-theme-switcher.js';
+    <script type="module">
+      import { PCAD_SAMPLES } from '../samples/manifest.js';
+      import { initThemeSwitcher } from '../ui-theme-switcher.js';
 
-    initThemeSwitcher(document.getElementById('theme-menu'));
+      initThemeSwitcher(document.getElementById('theme-menu'));
 
-    const el = document.getElementById('cad');
-    const log = document.getElementById('log');
-    const sampleSelect = document.getElementById('sample-select');
-    const sampleCategory = document.getElementById('sample-category');
-    const sampleTitle = document.getElementById('sample-title');
-    const sampleDesc = document.getElementById('sample-desc');
-    const scenarioWrap = document.getElementById('scenario-wrap');
-    const scenarioSelect = document.getElementById('scenario-select');
+      const el = document.getElementById('cad');
+      const log = document.getElementById('log');
+      const sampleSelect = document.getElementById('sample-select');
+      const sampleCategory = document.getElementById('sample-category');
+      const sampleTitle = document.getElementById('sample-title');
+      const sampleDesc = document.getElementById('sample-desc');
+      const scenarioWrap = document.getElementById('scenario-wrap');
+      const scenarioSelect = document.getElementById('scenario-select');
 
-    const docsMenu = document.getElementById('docs-menu');
-    if (docsMenu) {
+      const docsMenu = document.getElementById('docs-menu');
+      if (docsMenu) {
         document.addEventListener('click', (e) => {
-            if (docsMenu.open && !docsMenu.contains(e.target)) docsMenu.open = false;
+          if (docsMenu.open && !docsMenu.contains(e.target)) docsMenu.open = false;
         });
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && docsMenu.open) docsMenu.open = false;
+          if (e.key === 'Escape' && docsMenu.open) docsMenu.open = false;
         });
-    }
+      }
 
-    const say = (s) => {
+      const say = (s) => {
         log.textContent += s + '\n';
         log.scrollTop = log.scrollHeight;
-    };
+      };
 
-    // Populate grouped sample selector
-    const byCategory = new Map();
-    for (const s of PCAD_SAMPLES) {
+      // Populate grouped sample selector
+      const byCategory = new Map();
+      for (const s of PCAD_SAMPLES) {
         if (!byCategory.has(s.category)) byCategory.set(s.category, []);
         byCategory.get(s.category).push(s);
-    }
-    for (const [cat, items] of byCategory.entries()) {
+      }
+      for (const [cat, items] of byCategory.entries()) {
         const group = document.createElement('optgroup');
         group.label = cat;
         for (const s of items) {
-            const opt = document.createElement('option');
-            opt.value = s.id;
-            opt.textContent = s.name;
-            group.append(opt);
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.name;
+          group.append(opt);
         }
         sampleSelect.append(group);
-    }
+      }
 
-    let currentIndex = 0;
+      let currentIndex = 0;
 
-    function syncScenarioUI() {
+      function syncScenarioUI() {
         const scenarios = el.sketch?.scenarios ?? [];
         scenarioSelect.innerHTML = '';
         if (scenarios.length > 0) {
-            for (const sc of scenarios) {
-                const opt = document.createElement('option');
-                opt.value = sc.id;
-                opt.textContent = sc.id;
-                scenarioSelect.append(opt);
-            }
-            if (el.activeScenario && scenarios.some((s) => s.id === el.activeScenario)) {
-                scenarioSelect.value = el.activeScenario;
-            }
-            scenarioWrap.classList.add('visible');
+          for (const sc of scenarios) {
+            const opt = document.createElement('option');
+            opt.value = sc.id;
+            opt.textContent = sc.id;
+            scenarioSelect.append(opt);
+          }
+          if (el.activeScenario && scenarios.some((s) => s.id === el.activeScenario)) {
+            scenarioSelect.value = el.activeScenario;
+          }
+          scenarioWrap.classList.add('visible');
         } else {
-            scenarioWrap.classList.remove('visible');
+          scenarioWrap.classList.remove('visible');
         }
-    }
+      }
 
-    async function loadSample(id, {updateUrl = true} = {}) {
+      async function loadSample(id, { updateUrl = true } = {}) {
         const idx = PCAD_SAMPLES.findIndex((s) => s.id === id);
         currentIndex = idx >= 0 ? idx : 0;
         const sample = PCAD_SAMPLES[currentIndex];
@@ -408,85 +431,89 @@
         sampleDesc.textContent = sample.description;
 
         if (updateUrl && typeof history !== 'undefined') {
-            const u = new URL(location.href);
-            u.searchParams.set('sample', sample.id);
-            history.replaceState(null, '', u);
+          const u = new URL(location.href);
+          u.searchParams.set('sample', sample.id);
+          history.replaceState(null, '', u);
         }
 
         try {
-            const resp = await fetch(sample.path);
-            if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${sample.path}`);
-            const text = await resp.text();
-            el.fromScript(text);
-            syncScenarioUI();
-            const scenarios = el.sketch?.scenarios ?? [];
-            if (scenarios.length > 0) {
-                el.solve({scenarios: 'all'});
-                el.activeScenario = scenarios[0].id;
-                scenarioSelect.value = scenarios[0].id;
-            } else {
-                el.solve();
-            }
-            say(`loaded sample "${sample.name}" (${sample.path})`);
+          const resp = await fetch(sample.path);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${sample.path}`);
+          const text = await resp.text();
+          el.fromScript(text);
+          syncScenarioUI();
+          const scenarios = el.sketch?.scenarios ?? [];
+          if (scenarios.length > 0) {
+            el.solve({ scenarios: 'all' });
+            el.activeScenario = scenarios[0].id;
+            scenarioSelect.value = scenarios[0].id;
+          } else {
+            el.solve();
+          }
+          say(`loaded sample "${sample.name}" (${sample.path})`);
         } catch (err) {
-            say(`error loading "${sample.name}": ${err.message}`);
+          say(`error loading "${sample.name}": ${err.message}`);
         }
-    }
+      }
 
-    el.addEventListener('pointcad:solve', (e) => {
+      el.addEventListener('pointcad:solve', (e) => {
         const r = e.detail.result;
         say(
-            `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} dof=${JSON.stringify(r.dof)}`
+          `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} dof=${JSON.stringify(r.dof)}`
         );
-    });
-    el.addEventListener('pointcad:error', (e) =>
+      });
+      el.addEventListener('pointcad:error', (e) =>
         say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`)
-    );
-    el.addEventListener('pointcad:change', (e) => {
+      );
+      el.addEventListener('pointcad:change', (e) => {
         if (['set', 'script'].includes(e.detail.reason)) syncScenarioUI();
-    });
+      });
 
-    sampleSelect.onchange = () => loadSample(sampleSelect.value);
-    document.getElementById('prev-sample').onclick = () => {
+      sampleSelect.onchange = () => loadSample(sampleSelect.value);
+      document.getElementById('prev-sample').onclick = () => {
         const prev = (currentIndex - 1 + PCAD_SAMPLES.length) % PCAD_SAMPLES.length;
         loadSample(PCAD_SAMPLES[prev].id);
-    };
-    document.getElementById('next-sample').onclick = () => {
+      };
+      document.getElementById('next-sample').onclick = () => {
         const next = (currentIndex + 1) % PCAD_SAMPLES.length;
         loadSample(PCAD_SAMPLES[next].id);
-    };
-    scenarioSelect.onchange = () => {
+      };
+      scenarioSelect.onchange = () => {
         el.activeScenario = scenarioSelect.value;
         say(`scenario: ${scenarioSelect.value}`);
-    };
+      };
 
-    document.getElementById('solve').onclick = () => {
+      document.getElementById('solve').onclick = () => {
         const scenarios = el.sketch?.scenarios ?? [];
         if (scenarios.length > 0) {
-            const cur = scenarioSelect.value || scenarios[0].id;
-            el.solve({scenarios: 'all'});
-            el.activeScenario = cur;
+          const cur = scenarioSelect.value || scenarios[0].id;
+          el.solve({ scenarios: 'all' });
+          el.activeScenario = cur;
         } else {
-            el.solve();
+          el.solve();
         }
-    };
-    document.getElementById('load').onclick = () => loadSample(PCAD_SAMPLES[currentIndex].id, {updateUrl: false});
-    document.getElementById('export-json').onclick = () =>
+      };
+      document.getElementById('load').onclick = () =>
+        loadSample(PCAD_SAMPLES[currentIndex].id, { updateUrl: false });
+      document.getElementById('export-json').onclick = () =>
         download(`${PCAD_SAMPLES[currentIndex].id}.json`, JSON.stringify(el.toJSON(), null, 2));
-    document.getElementById('export-pcad').onclick = () =>
+      document.getElementById('export-pcad').onclick = () =>
         download(`${PCAD_SAMPLES[currentIndex].id}.pcad`, el.toScript());
 
-    function download(name, text) {
+      function download(name, text) {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
         a.download = name;
         a.click();
         URL.revokeObjectURL(a.href);
-    }
+      }
 
-    const initialSample = new URLSearchParams(location.search).get('sample') || PCAD_SAMPLES[0].id;
-    loadSample(initialSample, {updateUrl: false});
-    say('ready — orbit: drag · pan: right/shift-drag · zoom: wheel · dbl-click: focus/fit · use ‹ › or dropdown to browse samples');
-</script>
-</body>
+      const initialSample =
+        new URLSearchParams(location.search).get('sample') || PCAD_SAMPLES[0].id;
+      loadSample(initialSample, { updateUrl: false });
+      say(
+        'ready — orbit: drag · pan: right/shift-drag · zoom: wheel · dbl-click: focus/fit · use ‹ › or dropdown to browse samples'
+      );
+    </script>
+  </body>
 </html>

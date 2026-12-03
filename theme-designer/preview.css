@@ -1,7 +1,10 @@
 body {
   margin: 0;
   padding: 24px;
-  font: 14px/1.6 'Inter', system-ui, sans-serif;
+  font:
+    14px/1.6 'Inter',
+    system-ui,
+    sans-serif;
   background: var(--color-canvas, #0a0d14);
   color: var(--color-text, #e6edf3);
 }
@@ -51,7 +54,11 @@ mark {
   border-radius: 8px;
   font-weight: 600;
   color: var(--color-on-accent, #0a0d14);
-  background: linear-gradient(135deg, var(--color-brand, #58a6ff), var(--color-brand-hover, #79b8ff));
+  background: linear-gradient(
+    135deg,
+    var(--color-brand, #58a6ff),
+    var(--color-brand-hover, #79b8ff)
+  );
 }
 .btn:hover {
   background: var(--color-brand-hover, #79b8ff);

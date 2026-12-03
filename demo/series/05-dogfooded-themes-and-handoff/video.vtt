@@ -1,0 +1,22 @@
+WEBVTT
+
+1
+00:00:02.797 --> 00:00:11.517
+ThemeCAD dogfoods its own engine. Point-CAD's entire twelve-theme user interface is solved from a single ThemeCAD JavaScript module.
+
+2
+00:00:12.119 --> 00:00:19.399
+Open the Theme menu in the header to switch the live application across Blueprint, Synthwave, Forest, and Terracotta.
+
+3
+00:00:23.529 --> 00:00:31.609
+Open the Handoff panel to inspect the generated CSS custom properties, token table, and integration guide ready for your own app.
+
+4
+00:00:32.216 --> 00:00:39.176
+Switch to the Constraints panel to see the exact contrast ratios and lightness steps keeping every single theme legible.
+
+5
+00:00:39.826 --> 00:00:47.506
+From 3D mechanical sketches to twelve-theme design systems, Point-CAD solves them all with one small constraint engine.
+

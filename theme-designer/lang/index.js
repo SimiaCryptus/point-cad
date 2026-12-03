@@ -1,8 +1,14 @@
-import {PcsError, tokenize} from './lexer.js';
-import {parse, Parser, RESERVED, STATEMENT_WORDS} from './parser.js';
-import {emit, emitWithMap, fmtNum} from './emitter.js';
-import {collectLocals, defineMacro, expandMacroTokens, findMacro, nextMacroInstance,} from './macros.js';
-import {applyCommand, COMMANDS} from './commands.js';
+import { PcsError, tokenize } from './lexer.js';
+import { parse, Parser, RESERVED, STATEMENT_WORDS } from './parser.js';
+import { emit, emitWithMap, fmtNum } from './emitter.js';
+import {
+  collectLocals,
+  defineMacro,
+  expandMacroTokens,
+  findMacro,
+  nextMacroInstance,
+} from './macros.js';
+import { applyCommand, COMMANDS } from './commands.js';
 
 /**
  * Compiles PCS source code into target output.
@@ -25,86 +31,88 @@ import {applyCommand, COMMANDS} from './commands.js';
  * @throws {Error} If an unexpected error occurs during compilation.
  */
 export function compile(source, options = {}) {
-    const isVerbose = Boolean(options && (options.verbose || options.debug));
+  const isVerbose = Boolean(options && (options.verbose || options.debug));
 
-    if (source === undefined || source === null) {
-        const msg = 'Source code must be provided (received null or undefined).';
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
+  if (source === undefined || source === null) {
+    const msg = 'Source code must be provided (received null or undefined).';
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (typeof source !== 'string') {
+    const msg = `Source code must be a string, received ${typeof source}.`;
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (options !== null && typeof options !== 'object') {
+    const msg = `Options must be an object, received ${typeof options}.`;
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (source.trim().length === 0) {
+    console.warn('[compile] Warning: Source code is empty.');
+  }
+
+  if (isVerbose) {
+    console.log(`[compile] Starting compilation (${source.length} characters)...`);
+  }
+
+  // 1. Parse (tokenizing and macro expansion happen inside the parser)
+  let ast;
+  try {
+    if (isVerbose) console.log('[compile] Phase 1: Parsing source...');
+    const res = parse(source, options);
+    if (!res.ok) {
+      const first = res.errors[0] ?? { message: 'Unknown parse error', line: 1, col: 1 };
+      console.error(`[compile] Parser reported ${res.errors.length} error(s):`, res.errors);
+      throw new PcsError(first.message, first.line, first.col);
     }
-
-    if (typeof source !== 'string') {
-        const msg = `Source code must be a string, received ${typeof source}.`;
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
+    ast = res.sketch;
+    if (isVerbose) console.log('[compile] Phase 1 complete.');
+  } catch (parseErr) {
+    if (parseErr instanceof PcsError || (parseErr && 'line' in parseErr)) {
+      console.error(
+        `[compile] Parser error at line ${parseErr.line}, col ${parseErr.col}: ${parseErr.message}`
+      );
+    } else {
+      console.error(`[compile] Unexpected error during parsing: ${parseErr.message}`);
     }
+    throw parseErr;
+  }
 
-    if (options !== null && typeof options !== 'object') {
-        const msg = `Options must be an object, received ${typeof options}.`;
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
-    }
-
-    if (source.trim().length === 0) {
-        console.warn('[compile] Warning: Source code is empty.');
+  // 4. Code Generation / Emitting
+  try {
+    if (options.sourceMap) {
+      if (isVerbose) {
+        console.log('[compile] Phase 3: Emitting target code with source map...');
+      }
+      const result = emitWithMap(ast, options);
+      if (isVerbose) {
+        console.log('[compile] Phase 3 complete: Code and source map generated.');
+      }
+      return result;
     }
 
     if (isVerbose) {
-        console.log(`[compile] Starting compilation (${source.length} characters)...`);
+      console.log('[compile] Phase 3: Emitting target code...');
     }
-
-
-
-    // 1. Parse (tokenizing and macro expansion happen inside the parser)
-    let ast;
-    try {
-        if (isVerbose) console.log('[compile] Phase 1: Parsing source...');
-        const res = parse(source, options);
-        if (!res.ok) {
-            const first = res.errors[0] ?? {message: 'Unknown parse error', line: 1, col: 1};
-            console.error(`[compile] Parser reported ${res.errors.length} error(s):`, res.errors);
-            throw new PcsError(first.message, first.line, first.col);
-        }
-        ast = res.sketch;
-        if (isVerbose) console.log('[compile] Phase 1 complete.');
-    } catch (parseErr) {
-        if (parseErr instanceof PcsError || (parseErr && 'line' in parseErr)) {
-            console.error(`[compile] Parser error at line ${parseErr.line}, col ${parseErr.col}: ${parseErr.message}`);
-        } else {
-            console.error(`[compile] Unexpected error during parsing: ${parseErr.message}`);
-        }
-        throw parseErr;
+    const output = emit(ast, options);
+    if (isVerbose) {
+      console.log('[compile] Phase 3 complete: Compilation finished successfully.');
     }
-
-    // 4. Code Generation / Emitting
-    try {
-        if (options.sourceMap) {
-            if (isVerbose) {
-                console.log('[compile] Phase 3: Emitting target code with source map...');
-            }
-            const result = emitWithMap(ast, options);
-            if (isVerbose) {
-                console.log('[compile] Phase 3 complete: Code and source map generated.');
-            }
-            return result;
-        }
-
-        if (isVerbose) {
-            console.log('[compile] Phase 3: Emitting target code...');
-        }
-        const output = emit(ast, options);
-        if (isVerbose) {
-            console.log('[compile] Phase 3 complete: Compilation finished successfully.');
-        }
-        return output;
-    } catch (emitErr) {
-        if (emitErr instanceof PcsError || (emitErr && 'line' in emitErr)) {
-            console.error(`[compile] Emitter error at line ${emitErr.line}, col ${emitErr.col}: ${emitErr.message}`);
-        } else {
-            console.error(`[compile] Unexpected error during code emission: ${emitErr.message}`);
-        }
-        throw emitErr;
+    return output;
+  } catch (emitErr) {
+    if (emitErr instanceof PcsError || (emitErr && 'line' in emitErr)) {
+      console.error(
+        `[compile] Emitter error at line ${emitErr.line}, col ${emitErr.col}: ${emitErr.message}`
+      );
+    } else {
+      console.error(`[compile] Unexpected error during code emission: ${emitErr.message}`);
     }
+    throw emitErr;
+  }
 }
 
 /**
@@ -117,45 +125,45 @@ export function compile(source, options = {}) {
  * @throws {PcsError|Error} If compilation fails during lexing, parsing, or emitting.
  */
 export function compileWithMap(source, options = {}) {
-    return compile(source, {...options, sourceMap: true});
+  return compile(source, { ...options, sourceMap: true });
 }
 
 export {
-    tokenize,
-    PcsError,
-    parse,
-    Parser,
-    RESERVED,
-    STATEMENT_WORDS,
-    emit,
-    emitWithMap,
-    fmtNum,
-    findMacro,
-    defineMacro,
-    expandMacroTokens,
-    collectLocals,
-    nextMacroInstance,
-    COMMANDS,
-    applyCommand,
+  tokenize,
+  PcsError,
+  parse,
+  Parser,
+  RESERVED,
+  STATEMENT_WORDS,
+  emit,
+  emitWithMap,
+  fmtNum,
+  findMacro,
+  defineMacro,
+  expandMacroTokens,
+  collectLocals,
+  nextMacroInstance,
+  COMMANDS,
+  applyCommand,
 };
 
 export default {
-    compile,
-    compileWithMap,
-    tokenize,
-    PcsError,
-    parse,
-    Parser,
-    RESERVED,
-    STATEMENT_WORDS,
-    emit,
-    emitWithMap,
-    fmtNum,
-    findMacro,
-    defineMacro,
-    expandMacroTokens,
-    collectLocals,
-    nextMacroInstance,
-    COMMANDS,
-    applyCommand,
+  compile,
+  compileWithMap,
+  tokenize,
+  PcsError,
+  parse,
+  Parser,
+  RESERVED,
+  STATEMENT_WORDS,
+  emit,
+  emitWithMap,
+  fmtNum,
+  findMacro,
+  defineMacro,
+  expandMacroTokens,
+  collectLocals,
+  nextMacroInstance,
+  COMMANDS,
+  applyCommand,
 };

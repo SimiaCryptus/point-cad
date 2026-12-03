@@ -1,6 +1,6 @@
 # Point CAD
 
-*Describe a shape by its relationships. Let the computer find the coordinates.*
+_Describe a shape by its relationships. Let the computer find the coordinates._
 
 Point CAD is a small, browser-based design tool. You do not draw a shape directly. You
 describe it: these two points are 5 units apart, this angle is a right angle, this point
@@ -51,12 +51,12 @@ rigid arrangement.
 
 A **constraint** pairs a measure with a target:
 
-- *equal to*: "the distance from A to B is 10"
-- *at least*: "the gap between these two must be ≥ 2"
-- *at most*: "this angle must be ≤ 90°"
+- _equal to_: "the distance from A to B is 10"
+- _at least_: "the gap between these two must be ≥ 2"
+- _at most_: "this angle must be ≤ 90°"
 
 For each constraint, Point CAD calculates how far the current design is from the target. This
-error is called the *residual*. An equality constraint is unhappy whenever its measure is off
+error is called the _residual_. An equality constraint is unhappy whenever its measure is off
 in either direction. An inequality constraint is completely happy anywhere on the allowed side
 and only complains when you cross the line. This makes it easy to express design limits
 ("no smaller than…") alongside exact requirements.
@@ -64,7 +64,7 @@ and only complains when you cross the line. This makes it easy to express design
 ### Solving is careful compromise
 
 The solver adjusts all the free points and variables together to make the total error as
-small as possible. This approach is called *least squares*. When your description is
+small as possible. This approach is called _least squares_. When your description is
 consistent, the error falls to zero and every constraint is met exactly. When it is not, for
 example if you ask for a triangle with sides 1, 1 and 10, you still get the closest possible
 design, and Point CAD shows you which constraints are pulling against each other.
@@ -76,7 +76,7 @@ a natural way to choose between those answers.
 
 ### Degrees of freedom: what's still loose?
 
-Every free coordinate is a *degree of freedom*. Every constraint uses up some of them. After a
+Every free coordinate is a _degree of freedom_. Every constraint uses up some of them. After a
 solve, Point CAD reports what remains:
 
 - **Fully constrained**: the description pins the shape down completely.
@@ -129,12 +129,12 @@ Each part of the workflow has its own window. A button on the toolbar shows or h
 window. You can drag and resize the windows anywhere over the viewport, so you can keep open
 only what you need.
 
-| Window          | What it's for |
-|-----------------|---------------|
-| **Variables**   | Named numbers. Fix them, or leave them free for the solver to choose. |
-| **Points**      | Every point, its seed position, and whether it is fixed or free. |
-| **Constraints** | The rules: each measure, its target, and how well it is met right now. |
-| **Script**      | The whole design as short, readable text. Edit it directly if you prefer typing. |
+| Window          | What it's for                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| **Variables**   | Named numbers. Fix them, or leave them free for the solver to choose.                      |
+| **Points**      | Every point, its seed position, and whether it is fixed or free.                           |
+| **Constraints** | The rules: each measure, its target, and how well it is met right now.                     |
+| **Script**      | The whole design as short, readable text. Edit it directly if you prefer typing.           |
 | **Solve**       | Run the solver. See the remaining error, the degrees-of-freedom report, and any conflicts. |
 
 The Script window and the other windows show the same design in two forms. Some people like to
@@ -172,7 +172,7 @@ different from each other.
 
 ## Why it's interesting
 
-- **Intent, not coordinates.** You record *why* a design looks the way it does. Edit one
+- **Intent, not coordinates.** You record _why_ a design looks the way it does. Edit one
   dimension and the rest of the design adjusts to match, instead of breaking.
 - **Honest feedback.** The tool does not just fail silently. It tells you what is still loose,
   what is fixed by convention, and which of your rules disagree.
