@@ -1,0 +1,62 @@
+# 3-DOF Delta Pick-and-Place Robot — parallel inverse kinematics
+# Given an end-effector target position across 4 pick-and-place waypoints,
+# Point-CAD solves the 3 free shoulder servo angles (theta1, theta2, theta3).
+space euclidean3
+units mm deg
+
+var frameR   = 70  locked    # upper frame shoulder radius
+var upperArm = 80  locked    # driven bicep link length
+var forearm  = 175 locked    # passive forearm link length
+
+# Free shoulder servo angles (deg from inward radial hub; 180 = horizontal outward)
+var theta1 = 150
+var theta2 = 150
+var theta3 = 150
+
+# Fixed upper base frame at z = 180 mm
+point Hub at (0, 0, 180)                    fixed label "hub"
+point S1  at (70, 0, 180)                   fixed label "shoulder1"
+point S2  at (-35, 60.621778, 180)          fixed label "shoulder2"
+point S3  at (-35, -60.621778, 180)         fixed label "shoulder3"
+
+# Plane-normal references keeping each upper arm in its radial vertical plane
+point N1  at (70, 100, 180)                 fixed label "norm1"
+point N2  at (-121.60254, 10.621778, 180)   fixed label "norm2"
+point N3  at (51.60254, -110.621778, 180)   fixed label "norm3"
+
+# End-effector target position (overridden per pick-and-place waypoint)
+point EE  at (0, 0, 35)                     fixed label "effector"
+
+# Free elbow joints (seeded outward from shoulders)
+point E1  at (140, 0, 140)                  label "elbow1"
+point E2  at (-70, 121, 140)                label "elbow2"
+point E3  at (-70, -121, 140)               label "elbow3"
+
+# Reusable Delta arm macro
+def deltaArm(Center, Shoulder, PlaneRef, Elbow, Effector, servoAngle) {
+  distance Center Shoulder = frameR
+  distance Shoulder Elbow  = upperArm
+  distance Elbow Effector  = forearm
+  angle PlaneRef Shoulder Elbow = 90
+  angle Center Shoulder Elbow   = servoAngle note "servo angle"
+}
+
+deltaArm Hub S1 N1 E1 EE theta1
+deltaArm Hub S2 N2 E2 EE theta2
+deltaArm Hub S3 N3 E3 EE theta3
+
+scenario home {
+  EE at (0, 0, 35)
+}
+scenario pickLeft {
+  EE at (-55, 25, 10)
+}
+scenario placeRight {
+  EE at (60, -20, 15)
+}
+scenario highClear {
+  EE at (10, 45, 70)
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (290, 260, 210) target (0, 0, 100) up (0, 0, 1) perspective

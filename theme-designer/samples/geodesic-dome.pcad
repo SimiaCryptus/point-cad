@@ -1,0 +1,53 @@
+# 2V Geodesic Dome Cap — 16-vertex, 35-strut triangulated spherical shell
+# Uses a reusable `domeBay` macro and two golden-ratio strut lengths (A and B)
+# anchored at 5 ground piers to solve the full 3D geodesic curvature.
+space euclidean3
+units mm deg
+
+var strutA = 65.583966939 locked   # 5-way vertex strut (0.54653 * R, R = 120)
+var strutB = 74.16407865  locked   # 6-way vertex strut (R / phi, R = 120)
+
+# 5 fixed ground piers (radius = 107.331 mm, z = 0)
+point B1 at (107.33126292, 0, 0)               fixed label "pier1"
+point B3 at (33.16718427, 102.0780970022, 0)   fixed label "pier2"
+point B5 at (-86.83281573, 63.0877334543, 0)   fixed label "pier3"
+point B7 at (-86.83281573, -63.0877334543, 0)  fixed label "pier4"
+point B9 at (33.16718427, -102.0780970022, 0)  fixed label "pier5"
+
+# 5 free mid-rim joints (between piers, slightly raised on the 2V dome rim)
+point B2  at (80, 58, 12)       label "rim1"
+point B4  at (-30, 94, 12)      label "rim2"
+point B6  at (-98, 0, 12)       label "rim3"
+point B8  at (-30, -94, 12)     label "rim4"
+point B10 at (80, -58, 12)      label "rim5"
+
+# 5 free upper-ring hubs
+point R1 at (62, 0, 50)         label "hub1"
+point R2 at (19, 59, 50)        label "hub2"
+point R3 at (-50, 36, 50)       label "hub3"
+point R4 at (-50, -36, 50)      label "hub4"
+point R5 at (19, -59, 50)       label "hub5"
+
+# Free dome apex
+point Apex at (0, 0, 68)        label "apex"
+
+# Reusable macro for one 7-strut geodesic sector
+def domeBay(Top, HubA, HubB, PierA, Rim, PierB) {
+  distance Top  HubA  = strutA
+  distance HubA HubB  = strutB
+  distance HubA PierA = strutA
+  distance HubA Rim   = strutB
+  distance HubB Rim   = strutB
+  distance PierA Rim  = strutA
+  distance Rim  PierB = strutA
+}
+
+# Assemble all 5 rotational sectors (35 struts total)
+domeBay Apex R1 R2 B1 B2 B3
+domeBay Apex R2 R3 B3 B4 B5
+domeBay Apex R3 R4 B5 B6 B7
+domeBay Apex R4 R5 B7 B8 B9
+domeBay Apex R5 R1 B9 B10 B1
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (250, 220, 180) target (0, 0, 30) up (0, 0, 1) perspective

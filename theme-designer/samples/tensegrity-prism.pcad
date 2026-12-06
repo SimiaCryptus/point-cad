@@ -1,0 +1,55 @@
+# 3-Strut Tensegrity Prism — floating top triangle suspended by cables and diagonal struts
+# As the compression struts lengthen toward the Snelson equilibrium limit, the
+# suspended top triangle twists nearly 30 degrees under tension.
+space euclidean3
+units mm deg
+
+var ringCable = 100 locked       # top and bottom equilateral cable rings
+var sideCable = 110 locked       # vertical/slanted tension cables
+var strut     = 153.77 locked    # diagonal compression struts (equilibrium limit ~153.78 mm)
+
+# Fixed equilateral base triangle on z = 0 (side = 100 mm)
+point B1 at (57.735026919, 0, 0)       fixed label "base1"
+point B2 at (-28.867513459, 50, 0)     fixed label "base2"
+point B3 at (-28.867513459, -50, 0)    fixed label "base3"
+
+# Free suspended top triangle (seeded slightly twisted toward the +30 deg branch)
+point T1 at (52, 22, 108)              label "top1"
+point T2 at (-45, 34, 108)             label "top2"
+point T3 at (-7, -56, 108)             label "top3"
+
+# Base triangle cables
+distance B1 B2 = ringCable
+distance B2 B3 = ringCable
+distance B3 B1 = ringCable
+
+# Suspended top triangle cables
+distance T1 T2 = ringCable
+distance T2 T3 = ringCable
+distance T3 T1 = ringCable
+
+# Side tension cables
+distance B1 T1 = sideCable
+distance B2 T2 = sideCable
+distance B3 T3 = sideCable
+
+# Three equal-length diagonal compression struts (no two struts touch)
+distance B1 T2 = strut
+distance B2 T3 = strut
+distance B3 T1 = strut
+
+scenario prestressed {
+  var sideCable = 110
+  var strut = 153.77
+}
+scenario relaxed {
+  var sideCable = 110
+  var strut = 149
+}
+scenario tallTower {
+  var sideCable = 140
+  var strut = 176.48
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (240, 210, 175) target (0, 0, 58) up (0, 0, 1) perspective

@@ -1,0 +1,67 @@
+# Regular Icosahedron — 12 unanchored vertices, 30 equal edges, 0 fixed points
+# Demonstrates Cauchy rigidity (real DOF = 0) and rigid-body gauge fixing (frame auto).
+space euclidean3
+units mm deg
+
+var edge = 80 locked
+
+# Approximate seeds (perturbed from exact golden-ratio coordinates)
+point N  at (2, -3, 80)        label "north"
+point S  at (-2, 2, -80)       label "south"
+
+# Upper pentagonal ring
+point U1 at (70, 0, 35)        label "u1"
+point U2 at (22, 66, 36)       label "u2"
+point U3 at (-56, 42, 34)      label "u3"
+point U4 at (-58, -40, 35)     label "u4"
+point U5 at (20, -68, 34)      label "u5"
+
+# Lower pentagonal ring (rotated 36 deg)
+point L1 at (56, 40, -35)      label "l1"
+point L2 at (-22, 66, -34)     label "l2"
+point L3 at (-70, 0, -36)      label "l3"
+point L4 at (-20, -68, -35)    label "l4"
+point L5 at (58, -42, -34)     label "l5"
+
+# North cap (5 edges)
+distance N U1 = edge
+distance N U2 = edge
+distance N U3 = edge
+distance N U4 = edge
+distance N U5 = edge
+
+# Upper pentagon (5 edges)
+distance U1 U2 = edge
+distance U2 U3 = edge
+distance U3 U4 = edge
+distance U4 U5 = edge
+distance U5 U1 = edge
+
+# Equatorial band (10 edges)
+distance U1 L1 = edge
+distance L1 U2 = edge
+distance U2 L2 = edge
+distance L2 U3 = edge
+distance U3 L3 = edge
+distance L3 U4 = edge
+distance U4 L4 = edge
+distance L4 U5 = edge
+distance U5 L5 = edge
+distance L5 U1 = edge
+
+# Lower pentagon (5 edges)
+distance L1 L2 = edge
+distance L2 L3 = edge
+distance L3 L4 = edge
+distance L4 L5 = edge
+distance L5 L1 = edge
+
+# South cap (5 edges)
+distance S L1 = edge
+distance S L2 = edge
+distance S L3 = edge
+distance S L4 = edge
+distance S L5 = edge
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame auto
+view camera (210, 190, 140) target (0, 0, 0) up (0, 0, 1) perspective

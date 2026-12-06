@@ -1,4 +1,4 @@
-const CACHE_NAME = 'themecad-pwa-v9';
+const CACHE_NAME = 'themecad-pwa-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -25,11 +25,17 @@ const ASSETS = [
   './samples/manifest.js',
   './samples/tetrahedron.pcad',
   './samples/octahedron.pcad',
+  './samples/icosahedron.pcad',
   './samples/four-bar.pcad',
   './samples/tripod.pcad',
   './samples/cantilever.pcad',
   './samples/parallelogram-lift.pcad',
   './samples/guyed-mast.pcad',
+  './samples/tensegrity-prism.pcad',
+  './samples/geodesic-dome.pcad',
+  './samples/strandbeest-leg.pcad',
+  './samples/stewart-platform.pcad',
+  './samples/delta-robot.pcad',
   './manifest.webmanifest',
   './icon.svg',
 ];

@@ -1,0 +1,77 @@
+# Theo Jansen's Strandbeest Walking Leg — 11-bar "holy numbers" kinetic linkage
+# Solved across 4 crank phases (0, 90, 180, 270 deg) showing the flat-bottom
+# stance stride and lifted swing return.
+space euclidean3
+units mm deg
+
+# Theo Jansen's exact "holy numbers" (mm)
+var a = 38.0 locked     # frame horizontal offset (O -> P)
+var l = 7.8  locked     # frame vertical offset (O above P)
+var m = 15.0 locked     # crank radius
+var b = 41.5 locked     # P -> U
+var j = 50.0 locked     # Crank -> U
+var d = 40.1 locked     # P -> Hip
+var e = 55.8 locked     # U -> Hip
+var c = 39.3 locked     # P -> L
+var k = 61.9 locked     # Crank -> L
+var f = 39.4 locked     # Hip -> Knee
+var g = 36.7 locked     # L -> Knee
+var i = 49.0 locked     # L -> Foot
+var h = 65.7 locked     # Knee -> Foot
+
+# Fixed chassis pivots and plane normal (linkage moves in the XZ plane)
+point O     at (0, 0, 92)       fixed label "crankAxis"
+point P     at (-38, 0, 84.2)   fixed label "framePivot"
+point Crank at (15, 0, 92)      fixed label "crankPin"
+point N     at (0, 100, 92)     fixed label "planeNormal"
+
+# Free mechanism joints (seeded on the walking-gait assembly branch)
+point U     at (-24, 0, 123)    label "upperJoint"
+point Hip   at (-75, 0, 100)    label "hip"
+point L     at (-27, 0, 46)     label "lowerRocker"
+point Knee  at (-60, 0, 64)     label "knee"
+point Foot  at (-43, 0, 0)      label "foot"
+
+# Keep all free joints strictly in the XZ plane
+angle N O U    = 90
+angle N O Hip  = 90
+angle N O L    = 90
+angle N O Knee = 90
+angle N O Foot = 90
+
+# Chassis crank bar (visual reference)
+distance O Crank = m
+
+# Upper 4-bar + rigid triangle (P - U - Hip)
+distance P U     = b
+distance Crank U = j
+distance P Hip   = d
+distance U Hip   = e
+
+# Lower 4-bar (P - L - Crank)
+distance P L     = c
+distance Crank L = k
+
+# Knee 4-bar (Hip - Knee - L)
+distance Hip Knee = f
+distance L   Knee = g
+
+# Lower leg triangle (L - Knee - Foot)
+distance L    Foot = i
+distance Knee Foot = h
+
+scenario stride0 {
+  Crank at (15, 0, 92)
+}
+scenario stride90 {
+  Crank at (0, 0, 107)
+}
+scenario stride180 {
+  Crank at (-15, 0, 92)
+}
+scenario stride270 {
+  Crank at (0, 0, 77)
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (-40, -240, 85) target (-40, 0, 62) up (0, 0, 1) perspective

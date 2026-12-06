@@ -1,0 +1,111 @@
+# 6-DOF Stewart-Gough Hexapod Platform — parallel robot forward kinematics
+# Forward kinematics of a 6-actuator hexapod is famously hard analytically,
+# yet solves directly from 6 actuator lengths across heave, pitch, and twist scenarios.
+space euclidean3
+units mm deg
+
+# Rigid platform geometry (radius 70 mm, payload mount 25 mm above platform)
+var pShort = 36.23466631 locked
+var pLong  = 98.99494937 locked
+var pTri   = 121.24355653 locked
+var pApex  = 74.33034374 locked
+
+# Base ring geometry (visual frame on z = 0, radius 100 mm)
+var bShort = 51.76380902 locked
+var bLong  = 141.42135624 locked
+
+# 6 linear actuator lengths (overridden per scenario)
+var L1 = 122 locked
+var L2 = 122 locked
+var L3 = 122 locked
+var L4 = 122 locked
+var L5 = 122 locked
+var L6 = 122 locked
+
+# Fixed base ball-joints (3 pairs spaced 120 deg apart on z = 0)
+point B1 at (96.5925826289, 25.8819045103, 0)    fixed label "base1"
+point B2 at (-25.8819045103, 96.5925826289, 0)   fixed label "base2"
+point B3 at (-70.7106781187, 70.7106781187, 0)   fixed label "base3"
+point B4 at (-70.7106781187, -70.7106781187, 0)  fixed label "base4"
+point B5 at (-25.8819045103, -96.5925826289, 0)  fixed label "base5"
+point B6 at (96.5925826289, -25.8819045103, 0)   fixed label "base6"
+
+# Free moving platform joints + central payload turret
+point P1      at (49.5, 49.5, 110)       label "plat1"
+point P2      at (18.1, 67.6, 110)       label "plat2"
+point P3      at (-67.6, 18.1, 110)      label "plat3"
+point P4      at (-67.6, -18.1, 110)     label "plat4"
+point P5      at (18.1, -67.6, 110)      label "plat5"
+point P6      at (49.5, -49.5, 110)      label "plat6"
+point Payload at (0, 0, 135)             label "payload"
+
+# Base ring frame
+distance B6 B1 = bShort
+distance B1 B2 = bLong
+distance B2 B3 = bShort
+distance B3 B4 = bLong
+distance B4 B5 = bShort
+distance B5 B6 = bLong
+
+# Moving platform perimeter + inscribed rigid triangle
+distance P1 P2 = pShort
+distance P2 P3 = pLong
+distance P3 P4 = pShort
+distance P4 P5 = pLong
+distance P5 P6 = pShort
+distance P6 P1 = pLong
+distance P1 P3 = pTri
+distance P3 P5 = pTri
+distance P5 P1 = pTri
+
+# Payload turret rigidifies the 6-vertex platform in 3D
+distance Payload P1 = pApex
+distance Payload P2 = pApex
+distance Payload P3 = pApex
+distance Payload P4 = pApex
+distance Payload P5 = pApex
+distance Payload P6 = pApex
+
+# 6 linear actuators (base -> moving platform)
+distance B1 P1 = L1
+distance B2 P2 = L2
+distance B3 P3 = L3
+distance B4 P4 = L4
+distance B5 P5 = L5
+distance B6 P6 = L6
+
+scenario neutral {
+  var L1 = 122
+  var L2 = 122
+  var L3 = 122
+  var L4 = 122
+  var L5 = 122
+  var L6 = 122
+}
+scenario heave {
+  var L1 = 148
+  var L2 = 148
+  var L3 = 148
+  var L4 = 148
+  var L5 = 148
+  var L6 = 148
+}
+scenario pitch {
+  var L1 = 104
+  var L2 = 124
+  var L3 = 142
+  var L4 = 142
+  var L5 = 124
+  var L6 = 104
+}
+scenario twist {
+  var L1 = 110
+  var L2 = 136
+  var L3 = 110
+  var L4 = 136
+  var L5 = 110
+  var L6 = 136
+}
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (280, 240, 210) target (0, 0, 68) up (0, 0, 1) perspective

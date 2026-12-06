@@ -26,6 +26,14 @@ export const PCAD_SAMPLES = [
       'Six vertices with 12 equal edges and a free shared diagonal variable solved to edge × √2.',
   },
   {
+    id: 'icosahedron',
+    name: 'Regular Icosahedron',
+    path: '../samples/icosahedron.pcad',
+    category: 'Polyhedra',
+    description:
+      'Twelve unanchored vertices and 30 equal edges — showcases Cauchy rigidity (0 internal DOF) with rigid-body gauge fixing.',
+  },
+  {
     id: 'four-bar',
     name: 'Four-Bar Linkage',
     path: '../samples/four-bar.pcad',
@@ -40,6 +48,30 @@ export const PCAD_SAMPLES = [
     category: 'Mechanisms',
     description:
       'Level-platform lift using a hygienic midpoint() macro across low (30°) and high (70°) elevation scenarios.',
+  },
+  {
+    id: 'strandbeest-leg',
+    name: 'Strandbeest Walking Leg',
+    path: '../samples/strandbeest-leg.pcad',
+    category: 'Mechanisms',
+    description:
+      'Theo Jansen’s 11-bar "holy numbers" kinetic linkage solved across 4 crank phases showing the flat-bottom walking stride.',
+  },
+  {
+    id: 'stewart-platform',
+    name: 'Stewart Hexapod Platform',
+    path: '../samples/stewart-platform.pcad',
+    category: 'Robotics',
+    description:
+      '6-DOF parallel hexapod forward kinematics solved from 6 linear actuator lengths across neutral, heave, pitch, and twist poses.',
+  },
+  {
+    id: 'delta-robot',
+    name: 'Delta Pick-and-Place Robot',
+    path: '../samples/delta-robot.pcad',
+    category: 'Robotics',
+    description:
+      '3-DOF parallel Delta robot inverse kinematics using a reusable deltaArm() macro to solve shoulder servo angles across 4 waypoints.',
   },
   {
     id: 'cantilever',
@@ -64,6 +96,22 @@ export const PCAD_SAMPLES = [
     category: 'Structures',
     description:
       'Vertical mast stabilized by 3 equal-length guy wires with a maximum cable-length inequality bound.',
+  },
+  {
+    id: 'tensegrity-prism',
+    name: '3-Strut Tensegrity Prism',
+    path: '../samples/tensegrity-prism.pcad',
+    category: 'Structures',
+    description:
+      'Floating top triangle suspended by cables and non-touching diagonal struts across relaxed, prestressed (~30° twist), and tall-tower scenarios.',
+  },
+  {
+    id: 'geodesic-dome',
+    name: '2V Geodesic Dome Cap',
+    path: '../samples/geodesic-dome.pcad',
+    category: 'Structures',
+    description:
+      '16-vertex, 35-strut spherical geodesic shell assembled with a 5-fold domeBay() macro and golden-ratio strut lengths.',
   },
 ];
 
