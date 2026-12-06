@@ -952,3 +952,134 @@
 .pc-doc-tokens tr:hover td {
   background: color-mix(in srgb, var(--pc-accent) 8%, transparent);
 }
+
+/* ---- Path interpolation panel & viewport trajectories ---- */
+.pc-path-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pc-path-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.pc-path-grid > label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--pc-muted);
+}
+
+.pc-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pc-path-scrubber {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid var(--pc-border);
+  border-radius: 6px;
+  background: var(--pc-bg);
+}
+
+.pc-path-density {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--pc-border) 50%, transparent);
+  overflow: hidden;
+}
+
+.pc-path-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  opacity: 0.45;
+}
+
+.pc-seg-ok {
+  background: var(--pc-ok);
+}
+
+.pc-seg-warn {
+  background: var(--pc-warn);
+}
+
+.pc-seg-bad {
+  background: var(--pc-bad);
+}
+
+.pc-path-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: var(--pc-fg);
+  opacity: 0.65;
+  transform: translateX(-0.75px);
+}
+
+.pc-path-tick-ep {
+  width: 2.5px;
+  background: var(--pc-accent);
+  opacity: 1;
+}
+
+.pc-path-slider {
+  width: 100%;
+  margin: 0;
+}
+
+.pc-path-readout {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
+.pc-path-stats {
+  font-size: 11px;
+}
+
+.pc-path-warnings {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  color: var(--pc-warn);
+}
+
+.pc-path-line {
+  stroke: var(--pc-accent);
+  stroke-width: 1.6;
+  stroke-opacity: 0.7;
+  fill: none;
+}
+
+.pc-path-line.pc-path-warn {
+  stroke: var(--pc-warn);
+  stroke-dasharray: 4 3;
+}
+
+.pc-path-line.pc-path-bad {
+  stroke: var(--pc-bad);
+  stroke-dasharray: 3 3;
+}
+
+.pc-path-knot {
+  fill: var(--pc-accent);
+  fill-opacity: 0.65;
+  pointer-events: none;
+}
+
+.pc-path-knot-ep {
+  fill: var(--pc-fg);
+  fill-opacity: 0.9;
+}

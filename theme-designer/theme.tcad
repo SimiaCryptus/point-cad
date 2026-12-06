@@ -320,6 +320,8 @@ theme paper {
   onAccent     at oklch(96% 0.022 85)
 }
 
+path dayNight dark -> light tolerance 0.05 max-depth 3
+
 solver gauss-newton iterations 500 tolerance 1e-6
 view camera (300, 250, 400) target (0, 0, 200) up (0, 0, 1) perspective
 view grid none show labels axes hide seeds

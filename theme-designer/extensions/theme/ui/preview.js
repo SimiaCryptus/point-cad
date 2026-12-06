@@ -4,6 +4,7 @@
 // the shared handoff document so exports ship them too.
 import { h, panelShell } from '../../../ui/dom.js';
 import { emitCSS } from '../emit-css.js';
+import { exportedPoints, kebab } from '../themes.js';
 import { DEFAULT_PREVIEW_CSS, DEFAULT_PREVIEW_HTML, themeDoc } from './doc-store.js';
 import { cssOptions, saveArtifact } from './handoff.js';
 
@@ -207,13 +208,27 @@ export function createPreviewPanel(ctx, overrides = {}) {
     let vars = '';
     try {
       const opt = cssOptions(themeDoc.get(), ctx.sketch);
-      vars = emitCSS(ctx.sketch, ctx.result, {
-        ...opt,
-        switchMode: ['attribute'],
-        scope: ':root',
-        header: false,
-        registry: ctx.registry,
-      });
+      if (ctx.pathSample) {
+        const sp = ctx.getSpace();
+        const pts = exportedPoints(ctx.sketch);
+        const decls = pts
+          .map((p) => {
+            const c = ctx.pathSample.points?.[p.id];
+            if (!c) return null;
+            const name = `--${opt.prefix ?? 'color-'}${kebab(p.label || String(p.id))}`;
+            return `  ${name}: ${sp.formatLiteral(c, opt.format ?? 'oklch')};`;
+          })
+          .filter(Boolean);
+        vars = `:root {\n${decls.join('\n')}\n}\n`;
+      } else {
+        vars = emitCSS(ctx.sketch, ctx.result, {
+          ...opt,
+          switchMode: ['attribute'],
+          scope: ':root',
+          header: false,
+          registry: ctx.registry,
+        });
+      }
       status.textContent = '';
     } catch (e) {
       console.error('Failed to emit CSS for preview:', e);
@@ -230,7 +245,7 @@ export function createPreviewPanel(ctx, overrides = {}) {
         doc.body.innerHTML = tmpl().html;
         state.lastHtml = tmpl().html;
       }
-      const active = ctx.activeScenario;
+      const active = ctx.pathSample ? null : ctx.activeScenario;
       if (active) doc.documentElement.setAttribute('data-theme', active);
       else doc.documentElement.removeAttribute('data-theme');
     } catch (err) {

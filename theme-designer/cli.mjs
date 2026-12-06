@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-import {registry, fromJSON} from './core/index.js';
+import {registry, fromJSON, findPath, refinePath} from './core/index.js';
 import {parse, emit as emitPcad} from './lang/index.js';
 import {
     solveThemes,
     emitCSS,
+    emitPathKeyframesCSS,
     emitManifestJS,
     emitTokensString,
     emitGuide,
@@ -31,8 +32,9 @@ const DOC_BLOCK_RE = /<script[^>]*\bid=["']theme-doc["'][^>]*>([\s\S]*?)<\/scrip
 const HELP = `ThemeCAD CLI — constraint-solved colour themes from JavaScript modules or PCS sketches
 
 Usage:
-  themecad solve <input> [options]     Solve themes and write CSS + JS manifest (default command)
-  themecad inspect <input> [options]   Solve and inspect tokens/constraints without writing files
+  themecad solve <input> [options]        Solve themes and write CSS + JS manifest (default command)
+  themecad interpolate <input> [options]  Adaptively interpolate between themes and emit CSS @keyframes
+  themecad inspect <input> [options]      Solve and inspect tokens/constraints without writing files
   themecad init [file.themecad.js]     Scaffold a starter .themecad.js theme module
   themecad convert <input> [out.js]    Convert .pcad, .tcad, or legacy .html harness to .themecad.js
 
@@ -106,6 +108,20 @@ function parseArgs(argv) {
             flags.maxIterations = Number(argv[++i]);
         } else if (a === '--tolerance') {
             flags.tolerance = Number(argv[++i]);
+        } else if (a === '--path') {
+            flags.path = argv[++i];
+        } else if (a === '--themes' || a === '--scenarios') {
+            flags.scenarios = argv[++i];
+        } else if (a === '--closed') {
+            flags.closed = true;
+        } else if (a === '--residual-tolerance') {
+            flags.residualTolerance = Number(argv[++i]);
+        } else if (a === '--max-depth') {
+            flags.maxDepth = Number(argv[++i]);
+        } else if (a === '--max-keyframes') {
+            flags.maxKeyframes = Number(argv[++i]);
+        } else if (a === '--keyframe-name') {
+            flags.keyframeName = argv[++i];
         } else if (a.startsWith('--')) {
             const eq = a.indexOf('=');
             if (eq !== -1) {
@@ -592,6 +608,79 @@ async function runConvert(inputSpec, outArg, flags) {
     }
 }
 
+async function runInterpolate(inputSpec, flags) {
+    const loaded = await loadInput(inputSpec);
+    let sketch = loaded.sketch;
+    if (!sketch) {
+        const parsed = parse(loaded.pcad || '', {registry});
+        if (!parsed.ok) {
+            throw new Error(`Parse failed: ${parsed.errors.map((e) => e.message).join('; ')}`);
+        }
+        sketch = parsed.sketch;
+    }
+
+    let pathSpec;
+    if (flags.path) {
+        const declared = findPath(sketch, flags.path);
+        if (!declared) throw new Error(`Unknown path '${flags.path}'`);
+        pathSpec = {...declared};
+        if (flags.closed) pathSpec.closed = true;
+    } else if (flags.scenarios && flags.scenarios !== 'all') {
+        pathSpec = {
+            scenarios: String(flags.scenarios).split(',').map((s) => s.trim()).filter(Boolean),
+            closed: Boolean(flags.closed),
+        };
+    } else if (sketch.paths?.length === 1) {
+        pathSpec = {...sketch.paths[0]};
+        if (flags.closed) pathSpec.closed = true;
+    } else {
+        const ids = (sketch.scenarios ?? []).map((s) => s.id);
+        if (ids.length < 2) throw new Error('interpolate requires at least 2 themes/scenarios');
+        pathSpec = {scenarios: ids, closed: Boolean(flags.closed)};
+    }
+
+    const opts = {};
+    if (Number.isFinite(flags.tolerance)) opts.tolerance = flags.tolerance;
+    if (Number.isFinite(flags.residualTolerance)) opts.residualTolerance = flags.residualTolerance;
+    if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
+    if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
+
+    const pathResult = refinePath(sketch, pathSpec, registry, opts);
+    const cssOpts = resolveCssOptions(sketch, loaded.doc ?? {}, flags);
+    const css = emitPathKeyframesCSS(sketch, pathResult, {
+        name: flags.keyframeName || (pathResult.id ? `theme-${kebab(pathResult.id)}` : 'theme-transition'),
+        prefix: cssOpts.prefix,
+        format: cssOpts.format,
+        registry,
+    });
+
+    const filesWritten = [];
+    if (flags.out && !flags.check) {
+        const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+        const content = path.extname(outPath).toLowerCase() === '.json'
+            ? JSON.stringify(pathResult, null, 2) + '\n'
+            : css;
+        writeFileEnsuringDir(outPath, content);
+        filesWritten.push(outPath);
+    }
+
+    if (flags.stdout) {
+        process.stdout.write(css);
+    } else if (flags.json) {
+        console.log(JSON.stringify({ok: pathResult.stats.allWithinTolerance, filesWritten, ...pathResult}, null, 2));
+    } else {
+        const st = pathResult.stats;
+        console.log(
+            `Interpolated theme path (${pathResult.scenarios.join(' -> ')}): ${st.keyframeCount} keyframes, ${st.solveCount} solves, max ΔE=${st.maxPointError.toExponential(3)}`
+        );
+        if (filesWritten.length) console.log(`  Wrote: ${filesWritten.join(', ')}`);
+        else console.log('\n' + css);
+    }
+    if (flags.strict && !pathResult.stats.allWithinTolerance) {
+        process.exitCode = 1;
+    }
+}
+
 async function main() {
     const {args, flags} = parseArgs(process.argv.slice(2));
     if (flags.help || args.length === 0) {
@@ -603,6 +692,9 @@ async function main() {
     if (cmd === 'solve') {
         if (!args[1]) throw new Error('Usage: themecad solve <input> [options]');
         await runSolve(args[1], flags);
+    } else if (cmd === 'interpolate' || cmd === 'path') {
+        if (!args[1]) throw new Error('Usage: themecad interpolate <input> [options]');
+        await runInterpolate(args[1], flags);
     } else if (cmd === 'inspect') {
         if (!args[1]) throw new Error('Usage: themecad inspect <input> [options]');
         await runSolve(args[1], flags, {inspectOnly: true});

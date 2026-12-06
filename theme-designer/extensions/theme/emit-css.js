@@ -134,3 +134,62 @@ export function emitCSS(sketch, result = null, options = {}) {
   }
   return out.join('\n') + '\n';
 }
+
+/**
+ * Emit CSS `@keyframes` from a refined `PathResult`, placing percentage stops
+ * at every adaptive keyframe `u * 100%` so browser linear interpolation between
+ * adjacent stops remains within the solver's tolerance.
+ */
+export function emitPathKeyframesCSS(sketch, pathResult, options = {}) {
+  if (!sketch || typeof sketch !== 'object') {
+    throw new TypeError('emitPathKeyframesCSS: sketch must be an object');
+  }
+  if (!pathResult || !Array.isArray(pathResult.keyframes) || pathResult.keyframes.length === 0) {
+    throw new TypeError('emitPathKeyframesCSS: pathResult must contain keyframes');
+  }
+  const {
+    name = pathResult.id || 'theme-transition',
+    prefix = 'color-',
+    format = 'oklch',
+    header = true,
+    registerProperties = true,
+    space = null,
+    registry = defaultRegistry,
+  } = options;
+  const sp = space ?? registry?.getSpace?.(sketch.space);
+  if (!sp || typeof sp.formatLiteral !== 'function') {
+    throw new Error(`Space '${sketch.space}' cannot format colours`);
+  }
+
+  const points = exportedPoints(sketch);
+  const out = [];
+  if (header) {
+    const seq = (pathResult.scenarios ?? []).join(' -> ');
+    out.push(
+      `/* Point-CAD adaptive theme path '${name}' (${seq}) — ${pathResult.keyframes.length} keyframes, maxErr=${(pathResult.stats?.maxPointError ?? 0).toExponential(2)} */`
+    );
+  }
+  if (registerProperties) {
+    for (const p of points) {
+      const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
+      const initCoord = pathResult.keyframes[0].points?.[p.id];
+      const initVal = initCoord ? sp.formatLiteral(initCoord, format) : 'transparent';
+      out.push(
+        `@property ${prop} {\n  syntax: "<color>";\n  inherits: true;\n  initial-value: ${initVal};\n}`
+      );
+    }
+  }
+
+  const stops = pathResult.keyframes.map((kf) => {
+    const pct = `${Number((kf.u * 100).toFixed(4))}%`;
+    const decls = points.map((p) => {
+      const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
+      const c = kf.points?.[p.id];
+      return c ? `    ${prop}: ${sp.formatLiteral(c, format)};` : `    ${prop}: initial;`;
+    });
+    return `  ${pct} {\n${decls.join('\n')}\n  }`;
+  });
+
+  out.push(`@keyframes ${kebab(name)} {\n${stops.join('\n')}\n}`);
+  return out.join('\n\n') + '\n';
+}

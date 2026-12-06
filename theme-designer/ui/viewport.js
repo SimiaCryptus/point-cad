@@ -356,10 +356,13 @@ export class Viewport {
     this._extent = extent;
 
     const gGrid = svgEl('g', { class: 'pc-layer-grid' });
+    const gPath = svgEl('g', { class: 'pc-layer-path' });
     const gGlyph = svgEl('g', { class: 'pc-layer-glyphs' });
     const gPts = svgEl('g', { class: 'pc-layer-points' });
     const gUi = svgEl('g', { class: 'pc-gizmo' });
-    svg.append(gGrid, gGlyph, gPts, gUi);
+    svg.append(gGrid, gPath, gGlyph, gPts, gUi);
+
+    if (this.ctx.pathResult) this.drawPathTrajectories(gPath, fr, space, this.ctx.pathResult);
 
     if (sk.view.grid && sk.view.grid !== 'none') this.drawGrid(gGrid, fr, sk.view.grid, extent);
     if (sk.view.showAxes) this.drawAxes(gGrid, fr, extent);
@@ -454,6 +457,55 @@ export class Viewport {
       : '';
     this.hud.classList.toggle('pc-hud-active', !!pick);
     this.svg.classList.toggle('pc-picking', !!pick);
+  }
+
+  drawPathTrajectories(g, fr, space, pathResult) {
+    const kfs = pathResult?.keyframes ?? [];
+    const segs = pathResult?.segments ?? [];
+    if (kfs.length < 2) return;
+    const sk = this.ctx.sketch;
+    for (const p of sk.points) {
+      if (p.fixed) continue;
+      for (let i = 0; i < kfs.length - 1; i++) {
+        const c0 = kfs[i].points?.[p.id];
+        const c1 = kfs[i + 1].points?.[p.id];
+        if (!c0 || !c1) continue;
+        const d0 = space.toDisplay(c0);
+        const d1 = space.toDisplay(c1);
+        const seg = this.segment(d0, d1, fr);
+        if (!seg) continue;
+        const status = segs[i]?.status ?? 'ok';
+        const statusCls =
+          status === 'ok'
+            ? ''
+            : status === 'infeasible' || status === 'discontinuity'
+              ? ' pc-path-bad'
+              : ' pc-path-warn';
+        g.append(
+          svgEl('line', {
+            x1: seg[0].x,
+            y1: seg[0].y,
+            x2: seg[1].x,
+            y2: seg[1].y,
+            class: `pc-path-line${statusCls}`,
+          })
+        );
+      }
+      for (const kf of kfs) {
+        const c = kf.points?.[p.id];
+        if (!c) continue;
+        const pt = this.project(space.toDisplay(c), fr);
+        if (!pt) continue;
+        g.append(
+          svgEl('circle', {
+            cx: pt.x,
+            cy: pt.y,
+            r: kf.scenario ? 3 : 2,
+            class: `pc-path-knot${kf.scenario ? ' pc-path-knot-ep' : ''}`,
+          })
+        );
+      }
+    }
   }
 
   drawGrid(g, fr, plane, extent) {

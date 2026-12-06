@@ -22,17 +22,18 @@ const __MODULES = {
 const fs = __node("node:fs").default;
 const path = __node("node:path").default;
 const {pathToFileURL} = __node("node:url");
-const {registry, fromJSON} = __req("core/index.js");
+const {registry, fromJSON, findPath, refinePath} = __req("core/index.js");
 const {parse, emit: emitPcad} = __req("lang/index.js");
-const {solveThemes, emitCSS, emitManifestJS, emitTokensString, emitGuide, resolveCssOptions, exportedPoints, kebab, themeList, themeMetadata, isThemeModuleSource, normalizeThemeModule, formatThemeModule} = __req("extensions/theme/index.js");
+const {solveThemes, emitCSS, emitPathKeyframesCSS, emitManifestJS, emitTokensString, emitGuide, resolveCssOptions, exportedPoints, kebab, themeList, themeMetadata, isThemeModuleSource, normalizeThemeModule, formatThemeModule} = __req("extensions/theme/index.js");
 
 const DOC_BLOCK_RE = /<script[^>]*\bid=["']theme-doc["'][^>]*>([\s\S]*?)<\/script>/i;
 
 const HELP = `ThemeCAD CLI — constraint-solved colour themes from JavaScript modules or PCS sketches
 
 Usage:
-  themecad solve <input> [options]     Solve themes and write CSS + JS manifest (default command)
-  themecad inspect <input> [options]   Solve and inspect tokens/constraints without writing files
+  themecad solve <input> [options]        Solve themes and write CSS + JS manifest (default command)
+  themecad interpolate <input> [options]  Adaptively interpolate between themes and emit CSS @keyframes
+  themecad inspect <input> [options]      Solve and inspect tokens/constraints without writing files
   themecad init [file.themecad.js]     Scaffold a starter .themecad.js theme module
   themecad convert <input> [out.js]    Convert .pcad, .tcad, or legacy .html harness to .themecad.js
 
@@ -106,6 +107,20 @@ function parseArgs(argv) {
             flags.maxIterations = Number(argv[++i]);
         } else if (a === '--tolerance') {
             flags.tolerance = Number(argv[++i]);
+        } else if (a === '--path') {
+            flags.path = argv[++i];
+        } else if (a === '--themes' || a === '--scenarios') {
+            flags.scenarios = argv[++i];
+        } else if (a === '--closed') {
+            flags.closed = true;
+        } else if (a === '--residual-tolerance') {
+            flags.residualTolerance = Number(argv[++i]);
+        } else if (a === '--max-depth') {
+            flags.maxDepth = Number(argv[++i]);
+        } else if (a === '--max-keyframes') {
+            flags.maxKeyframes = Number(argv[++i]);
+        } else if (a === '--keyframe-name') {
+            flags.keyframeName = argv[++i];
         } else if (a.startsWith('--')) {
             const eq = a.indexOf('=');
             if (eq !== -1) {
@@ -592,6 +607,79 @@ async function runConvert(inputSpec, outArg, flags) {
     }
 }
 
+async function runInterpolate(inputSpec, flags) {
+    const loaded = await loadInput(inputSpec);
+    let sketch = loaded.sketch;
+    if (!sketch) {
+        const parsed = parse(loaded.pcad || '', {registry});
+        if (!parsed.ok) {
+            throw new Error(`Parse failed: ${parsed.errors.map((e) => e.message).join('; ')}`);
+        }
+        sketch = parsed.sketch;
+    }
+
+    let pathSpec;
+    if (flags.path) {
+        const declared = findPath(sketch, flags.path);
+        if (!declared) throw new Error(`Unknown path '${flags.path}'`);
+        pathSpec = {...declared};
+        if (flags.closed) pathSpec.closed = true;
+    } else if (flags.scenarios && flags.scenarios !== 'all') {
+        pathSpec = {
+            scenarios: String(flags.scenarios).split(',').map((s) => s.trim()).filter(Boolean),
+            closed: Boolean(flags.closed),
+        };
+    } else if (sketch.paths?.length === 1) {
+        pathSpec = {...sketch.paths[0]};
+        if (flags.closed) pathSpec.closed = true;
+    } else {
+        const ids = (sketch.scenarios ?? []).map((s) => s.id);
+        if (ids.length < 2) throw new Error('interpolate requires at least 2 themes/scenarios');
+        pathSpec = {scenarios: ids, closed: Boolean(flags.closed)};
+    }
+
+    const opts = {};
+    if (Number.isFinite(flags.tolerance)) opts.tolerance = flags.tolerance;
+    if (Number.isFinite(flags.residualTolerance)) opts.residualTolerance = flags.residualTolerance;
+    if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
+    if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
+
+    const pathResult = refinePath(sketch, pathSpec, registry, opts);
+    const cssOpts = resolveCssOptions(sketch, loaded.doc ?? {}, flags);
+    const css = emitPathKeyframesCSS(sketch, pathResult, {
+        name: flags.keyframeName || (pathResult.id ? `theme-${kebab(pathResult.id)}` : 'theme-transition'),
+        prefix: cssOpts.prefix,
+        format: cssOpts.format,
+        registry,
+    });
+
+    const filesWritten = [];
+    if (flags.out && !flags.check) {
+        const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+        const content = path.extname(outPath).toLowerCase() === '.json'
+            ? JSON.stringify(pathResult, null, 2) + '\n'
+            : css;
+        writeFileEnsuringDir(outPath, content);
+        filesWritten.push(outPath);
+    }
+
+    if (flags.stdout) {
+        process.stdout.write(css);
+    } else if (flags.json) {
+        console.log(JSON.stringify({ok: pathResult.stats.allWithinTolerance, filesWritten, ...pathResult}, null, 2));
+    } else {
+        const st = pathResult.stats;
+        console.log(
+            `Interpolated theme path (${pathResult.scenarios.join(' -> ')}): ${st.keyframeCount} keyframes, ${st.solveCount} solves, max ΔE=${st.maxPointError.toExponential(3)}`
+        );
+        if (filesWritten.length) console.log(`  Wrote: ${filesWritten.join(', ')}`);
+        else console.log('\n' + css);
+    }
+    if (flags.strict && !pathResult.stats.allWithinTolerance) {
+        process.exitCode = 1;
+    }
+}
+
 async function main() {
     const {args, flags} = parseArgs(process.argv.slice(2));
     if (flags.help || args.length === 0) {
@@ -603,6 +691,9 @@ async function main() {
     if (cmd === 'solve') {
         if (!args[1]) throw new Error('Usage: themecad solve <input> [options]');
         await runSolve(args[1], flags);
+    } else if (cmd === 'interpolate' || cmd === 'path') {
+        if (!args[1]) throw new Error('Usage: themecad interpolate <input> [options]');
+        await runInterpolate(args[1], flags);
     } else if (cmd === 'inspect') {
         if (!args[1]) throw new Error('Usage: themecad inspect <input> [options]');
         await runSolve(args[1], flags, {inspectOnly: true});
@@ -640,78 +731,84 @@ const {gaussNewtonSolver} = __req("core/solver-gn.js");
  * @param {import('./registry.js').Registry} [reg=registry]
  */
 function registerBuiltins(reg = registry) {
-    if (!reg) {
-        console.error('[core] Cannot register built-ins: registry is null or undefined.');
-        return;
-    }
+  if (!reg) {
+    console.error('[core] Cannot register built-ins: registry is null or undefined.');
+    return;
+  }
 
-    try {
-        const hasSpace = typeof reg.hasSpace === 'function'
-            ? reg.hasSpace(euclidean3.id)
-            : Boolean(reg.spaces && reg.spaces.has(euclidean3.id));
-        if (!hasSpace) {
-            reg.registerSpace(euclidean3);
-        }
-    } catch (err) {
-        console.error(`[core] Failed to register space "${euclidean3?.id}":`, err);
+  try {
+    const hasSpace =
+      typeof reg.hasSpace === 'function'
+        ? reg.hasSpace(euclidean3.id)
+        : Boolean(reg.spaces && reg.spaces.has(euclidean3.id));
+    if (!hasSpace) {
+      reg.registerSpace(euclidean3);
     }
+  } catch (err) {
+    console.error(`[core] Failed to register space "${euclidean3?.id}":`, err);
+  }
 
-    try {
-        const hasKind = typeof reg.hasEntityKind === 'function'
-            ? reg.hasEntityKind(pointEntityKind.id)
-            : Boolean(reg.entityKinds && reg.entityKinds.has(pointEntityKind.id));
-        if (!hasKind) {
-            reg.registerEntityKind(pointEntityKind);
-        }
-    } catch (err) {
-        console.error(`[core] Failed to register entity kind "${pointEntityKind?.id}":`, err);
+  try {
+    const hasKind =
+      typeof reg.hasEntityKind === 'function'
+        ? reg.hasEntityKind(pointEntityKind.id)
+        : Boolean(reg.entityKinds && reg.entityKinds.has(pointEntityKind.id));
+    if (!hasKind) {
+      reg.registerEntityKind(pointEntityKind);
     }
+  } catch (err) {
+    console.error(`[core] Failed to register entity kind "${pointEntityKind?.id}":`, err);
+  }
 
-    if (Array.isArray(builtinConstraintKinds)) {
-        for (const k of builtinConstraintKinds) {
-            try {
-                const hasConstraint = typeof reg.hasConstraintKind === 'function'
-                    ? reg.hasConstraintKind(k.id)
-                    : Boolean(reg.constraintKinds && reg.constraintKinds.has(k.id));
-                if (!hasConstraint) {
-                    reg.registerConstraintKind(k);
-                }
-            } catch (err) {
-                console.error(`[core] Failed to register constraint kind "${k?.id}":`, err);
-            }
+  if (Array.isArray(builtinConstraintKinds)) {
+    for (const k of builtinConstraintKinds) {
+      try {
+        const hasConstraint =
+          typeof reg.hasConstraintKind === 'function'
+            ? reg.hasConstraintKind(k.id)
+            : Boolean(reg.constraintKinds && reg.constraintKinds.has(k.id));
+        if (!hasConstraint) {
+          reg.registerConstraintKind(k);
         }
-    } else {
-        console.error('[core] Built-in constraint kinds list is not iterable:', builtinConstraintKinds);
+      } catch (err) {
+        console.error(`[core] Failed to register constraint kind "${k?.id}":`, err);
+      }
     }
+  } else {
+    console.error('[core] Built-in constraint kinds list is not iterable:', builtinConstraintKinds);
+  }
 
-    try {
-        const hasSolver = typeof reg.hasSolver === 'function'
-            ? reg.hasSolver(gaussNewtonSolver.id)
-            : Boolean(reg.solvers && reg.solvers.has(gaussNewtonSolver.id));
-        if (!hasSolver) {
-            reg.registerSolver(gaussNewtonSolver);
-        }
-    } catch (err) {
-        console.error(`[core] Failed to register solver "${gaussNewtonSolver?.id}":`, err);
+  try {
+    const hasSolver =
+      typeof reg.hasSolver === 'function'
+        ? reg.hasSolver(gaussNewtonSolver.id)
+        : Boolean(reg.solvers && reg.solvers.has(gaussNewtonSolver.id));
+    if (!hasSolver) {
+      reg.registerSolver(gaussNewtonSolver);
     }
+  } catch (err) {
+    console.error(`[core] Failed to register solver "${gaussNewtonSolver?.id}":`, err);
+  }
 }
 
 // Automatically register built-ins on initial module evaluation.
 try {
-    registerBuiltins(registry);
+  registerBuiltins(registry);
 } catch (err) {
-    console.error('[core] Uncaught error during built-in registration:', err);
+  console.error('[core] Uncaught error during built-in registration:', err);
 }
 
-const solvers = {gaussNewton: gaussNewtonSolver};
-const __re_8xw2mu = __req("core/registry.js"); __exp["registry"] = __re_8xw2mu["registry"]; __exp["Registry"] = __re_8xw2mu["Registry"]; __exp["arityRange"] = __re_8xw2mu["arityRange"]; __exp["arityText"] = __re_8xw2mu["arityText"];
-const __re_frxkln = __req("core/events.js"); __exp["Emitter"] = __re_frxkln["Emitter"];
-const __re_g2i0ux = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_g2i0ux["euclidean3"];
-const __re_htsb7q = __req("core/measures.js"); __exp["distanceKind"] = __re_htsb7q["distanceKind"]; __exp["angleKind"] = __re_htsb7q["angleKind"]; __exp["builtinConstraintKinds"] = __re_htsb7q["builtinConstraintKinds"];
-const __re_yeq1vd = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_yeq1vd["gaussNewtonSolver"]; __exp["solveLinear"] = __re_yeq1vd["solveLinear"]; __exp["matrixRank"] = __re_yeq1vd["matrixRank"];
-const __re_mk48bt = __req("core/problem.js"); __exp["buildProblem"] = __re_mk48bt["buildProblem"]; __exp["evaluateConstraints"] = __re_mk48bt["evaluateConstraints"]; __exp["statusFor"] = __re_mk48bt["statusFor"]; __exp["alignSketchFrame"] = __re_mk48bt["alignSketchFrame"]; __exp["resolveScenarios"] = __re_mk48bt["resolveScenarios"]; __exp["effectiveConstraints"] = __re_mk48bt["effectiveConstraints"]; __exp["residualFor"] = __re_mk48bt["residualFor"]; __exp["isObjectiveTarget"] = __re_mk48bt["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_mk48bt["isInequalityTarget"];
-const __re_lwyq0h = __req("core/serialize.js"); __exp["toJSON"] = __re_lwyq0h["toJSON"]; __exp["toJSONString"] = __re_lwyq0h["toJSONString"]; __exp["fromJSON"] = __re_lwyq0h["fromJSON"]; __exp["migrate"] = __re_lwyq0h["migrate"]; __exp["sniffFormat"] = __re_lwyq0h["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_lwyq0h["CURRENT_VERSION"];
+const solvers = { gaussNewton: gaussNewtonSolver };
+const __re_9jez9c = __req("core/registry.js"); __exp["registry"] = __re_9jez9c["registry"]; __exp["Registry"] = __re_9jez9c["Registry"]; __exp["arityRange"] = __re_9jez9c["arityRange"]; __exp["arityText"] = __re_9jez9c["arityText"];
+const __re_r3msco = __req("core/events.js"); __exp["Emitter"] = __re_r3msco["Emitter"];
+const __re_1e8kqq = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_1e8kqq["euclidean3"];
+const __re_gnwpgb = __req("core/measures.js"); __exp["distanceKind"] = __re_gnwpgb["distanceKind"]; __exp["angleKind"] = __re_gnwpgb["angleKind"]; __exp["builtinConstraintKinds"] = __re_gnwpgb["builtinConstraintKinds"];
+const __re_4lq1x1 = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_4lq1x1["gaussNewtonSolver"]; __exp["solveLinear"] = __re_4lq1x1["solveLinear"]; __exp["matrixRank"] = __re_4lq1x1["matrixRank"];
+const __re_vc9txo = __req("core/problem.js"); __exp["buildProblem"] = __re_vc9txo["buildProblem"]; __exp["evaluateConstraints"] = __re_vc9txo["evaluateConstraints"]; __exp["statusFor"] = __re_vc9txo["statusFor"]; __exp["alignSketchFrame"] = __re_vc9txo["alignSketchFrame"]; __exp["resolveScenarios"] = __re_vc9txo["resolveScenarios"]; __exp["effectiveConstraints"] = __re_vc9txo["effectiveConstraints"]; __exp["residualFor"] = __re_vc9txo["residualFor"]; __exp["isObjectiveTarget"] = __re_vc9txo["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_vc9txo["isInequalityTarget"];
+const __re_lgjy57 = __req("core/serialize.js"); __exp["toJSON"] = __re_lgjy57["toJSON"]; __exp["toJSONString"] = __re_lgjy57["toJSONString"]; __exp["fromJSON"] = __re_lgjy57["fromJSON"]; __exp["migrate"] = __re_lgjy57["migrate"]; __exp["sniffFormat"] = __re_lgjy57["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_lgjy57["CURRENT_VERSION"];
+const __re_yq14jl = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_yq14jl["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_yq14jl["interpolateScenarioParams"]; __exp["interpolateState"] = __re_yq14jl["interpolateState"]; __exp["stateError"] = __re_yq14jl["stateError"]; __exp["refinePath"] = __re_yq14jl["refinePath"]; __exp["refinePathAsync"] = __re_yq14jl["refinePathAsync"]; __exp["samplePath"] = __re_yq14jl["samplePath"]; __exp["applyPathSample"] = __re_yq14jl["applyPathSample"];
 Object.assign(__exp, __req("core/model.js"));
+
 __exp["registerBuiltins"] = registerBuiltins;
 __exp["solvers"] = solvers;
 
@@ -720,10 +817,10 @@ __exp["solvers"] = solvers;
 const {Emitter} = __req("core/events.js");
 
 function assert(cond, msg) {
-    if (!cond) {
-        console.error(`registry assertion failed: ${msg}`);
-        throw new Error(`registry: ${msg}`);
-    }
+  if (!cond) {
+    console.error(`registry assertion failed: ${msg}`);
+    throw new Error(`registry: ${msg}`);
+  }
 }
 
 /**
@@ -732,31 +829,31 @@ function assert(cond, msg) {
  * `{ points: { min, max } }`. Returns null for an invalid declaration.
  */
 function arityRange(kind) {
-    const a = kind?.arity?.points;
-    if (Number.isInteger(a) && a >= 0) return {min: a, max: a};
-    if (typeof a === 'string') {
-        const m = /^(\d+)\+$/.exec(a.trim());
-        return m ? {min: Number(m[1]), max: Infinity} : null;
-    }
-    if (a && typeof a === 'object') {
-        const min = a.min ?? 0;
-        const max = a.max ?? Infinity;
-        const ok =
-            Number.isInteger(min) &&
-            min >= 0 &&
-            (max === Infinity || Number.isInteger(max)) &&
-            max >= min;
-        return ok ? {min, max} : null;
-    }
-    return null;
+  const a = kind?.arity?.points;
+  if (Number.isInteger(a) && a >= 0) return { min: a, max: a };
+  if (typeof a === 'string') {
+    const m = /^(\d+)\+$/.exec(a.trim());
+    return m ? { min: Number(m[1]), max: Infinity } : null;
+  }
+  if (a && typeof a === 'object') {
+    const min = a.min ?? 0;
+    const max = a.max ?? Infinity;
+    const ok =
+      Number.isInteger(min) &&
+      min >= 0 &&
+      (max === Infinity || Number.isInteger(max)) &&
+      max >= min;
+    return ok ? { min, max } : null;
+  }
+  return null;
 }
 
 /** Human-readable arity: "2", "2–4" or "2 or more". */
 function arityText(kind) {
-    const r = arityRange(kind);
-    if (!r) return '?';
-    if (r.min === r.max) return String(r.min);
-    return Number.isFinite(r.max) ? `${r.min}–${r.max}` : `${r.min} or more`;
+  const r = arityRange(kind);
+  if (!r) return '?';
+  if (r.min === r.max) return String(r.min);
+  return Number.isFinite(r.max) ? `${r.min}–${r.max}` : `${r.min} or more`;
 }
 
 /**
@@ -765,270 +862,268 @@ function arityText(kind) {
  * all registered here. The core never hard-codes any of them.
  */
 class Registry {
-    constructor() {
-        this.spaces = new Map();
-        this.entityKinds = new Map();
-        this.constraintKinds = new Map();
-        this.solvers = new Map();
-        this.statements = new Map();
-        this.pointRoles = new Map();
-        this.implicitConstraints = [];
-        this.events = new Emitter();
+  constructor() {
+    this.spaces = new Map();
+    this.entityKinds = new Map();
+    this.constraintKinds = new Map();
+    this.solvers = new Map();
+    this.statements = new Map();
+    this.pointRoles = new Map();
+    this.implicitConstraints = [];
+    this.events = new Emitter();
+  }
+
+  // ---- spaces ---------------------------------------------------------
+  registerSpace(space) {
+    assert(space && typeof space.id === 'string', 'space needs a string id');
+    assert(
+      Number.isInteger(space.dim) && space.dim > 0,
+      `space '${space.id}' needs an integer dim`
+    );
+    for (const fn of [
+      'distance',
+      'angle',
+      'interpolate',
+      'normalize',
+      'toDisplay',
+      'fromDisplay',
+    ]) {
+      assert(typeof space[fn] === 'function', `space '${space.id}' is missing ${fn}()`);
     }
-
-    // ---- spaces ---------------------------------------------------------
-    registerSpace(space) {
-        assert(space && typeof space.id === 'string', 'space needs a string id');
-        assert(
-            Number.isInteger(space.dim) && space.dim > 0,
-            `space '${space.id}' needs an integer dim`
-        );
-        for (const fn of [
-            'distance',
-            'angle',
-            'interpolate',
-            'normalize',
-            'toDisplay',
-            'fromDisplay',
-        ]) {
-            assert(typeof space[fn] === 'function', `space '${space.id}' is missing ${fn}()`);
-        }
-        if (this.spaces.has(space.id)) {
-            console.warn(`Overwriting already registered space '${space.id}'`);
-        }
-        this.spaces.set(space.id, space);
-        this.events.emit('space', space);
-        return space;
+    if (this.spaces.has(space.id)) {
+      console.warn(`Overwriting already registered space '${space.id}'`);
     }
+    this.spaces.set(space.id, space);
+    this.events.emit('space', space);
+    return space;
+  }
 
-    hasSpace(id) {
-        return this.spaces.has(id);
+  hasSpace(id) {
+    return this.spaces.has(id);
+  }
+
+  getSpace(id) {
+    const s = this.spaces.get(id);
+    if (!s) {
+      console.error(`Unknown space '${id}'`);
+      throw new Error(`Unknown space '${id}'`);
     }
+    return s;
+  }
 
-    getSpace(id) {
-        const s = this.spaces.get(id);
-        if (!s) {
-            console.error(`Unknown space '${id}'`);
-            throw new Error(`Unknown space '${id}'`);
-        }
-        return s;
+  // ---- entity kinds ---------------------------------------------------
+  registerEntityKind(kind) {
+    assert(kind && typeof kind.id === 'string', 'entity kind needs a string id');
+    assert(typeof kind.unknowns === 'function', `entity kind '${kind.id}' needs unknowns()`);
+    if (this.entityKinds.has(kind.id)) {
+      console.warn(`Overwriting already registered entity kind '${kind.id}'`);
     }
+    this.entityKinds.set(kind.id, kind);
+    this.events.emit('entityKind', kind);
+    return kind;
+  }
 
-    // ---- entity kinds ---------------------------------------------------
-    registerEntityKind(kind) {
-        assert(kind && typeof kind.id === 'string', 'entity kind needs a string id');
-        assert(typeof kind.unknowns === 'function', `entity kind '${kind.id}' needs unknowns()`);
-        if (this.entityKinds.has(kind.id)) {
-            console.warn(`Overwriting already registered entity kind '${kind.id}'`);
-        }
-        this.entityKinds.set(kind.id, kind);
-        this.events.emit('entityKind', kind);
-        return kind;
+  hasEntityKind(id) {
+    return this.entityKinds.has(id);
+  }
+
+  getEntityKind(id) {
+    const k = this.entityKinds.get(id);
+    if (!k) {
+      console.error(`Unknown entity kind '${id}'`);
+      throw new Error(`Unknown entity kind '${id}'`);
     }
+    return k;
+  }
 
-    hasEntityKind(id) {
-        return this.entityKinds.has(id);
+  // ---- constraint kinds -----------------------------------------------
+  /**
+   * A kind provides `measure(coords, space, params, constraint)` returning a
+   * number or an array of numbers (one residual per component). Optional:
+   * `params` (non-point arguments written between the kind and the points),
+   * `defaultTarget` (lets the statement omit its target), `requires`
+   * (space capabilities) and `spaces` (explicit allow list).
+   */
+  registerConstraintKind(kind) {
+    assert(kind && typeof kind.id === 'string', 'constraint kind needs a string id');
+    const range = arityRange(kind);
+    assert(range, `constraint kind '${kind.id}' needs arity.points (n, "n+" or { min, max })`);
+    assert(typeof kind.measure === 'function', `constraint kind '${kind.id}' needs measure()`);
+    const params = Array.isArray(kind.params) ? kind.params : [];
+    for (const p of params)
+      assert(
+        p && typeof p.name === 'string',
+        `constraint kind '${kind.id}' has a parameter without a name`
+      );
+    const paramText = params.map((p) => `<${p.name}>`).join(' ');
+    const placeholders =
+      Array.from({ length: range.min }, (_, i) => `<P${i + 1}>`).join(' ') +
+      (range.max > range.min ? ' …' : '');
+    const full = {
+      spaces: '*',
+      requires: [],
+      unit: 'length',
+      params,
+      syntax: [kind.id, paramText, placeholders].filter(Boolean).join(' '),
+      ...kind,
+    };
+    if (this.constraintKinds.has(full.id)) {
+      console.warn(`Overwriting already registered constraint kind '${full.id}'`);
     }
+    this.constraintKinds.set(full.id, full);
+    this.events.emit('constraintKind', full);
+    return full;
+  }
 
+  hasConstraintKind(id) {
+    return this.constraintKinds.has(id);
+  }
 
-    getEntityKind(id) {
-        const k = this.entityKinds.get(id);
-        if (!k) {
-            console.error(`Unknown entity kind '${id}'`);
-            throw new Error(`Unknown entity kind '${id}'`);
-        }
-        return k;
+  getConstraintKind(id) {
+    const k = this.constraintKinds.get(id);
+    if (!k) {
+      console.error(`Unknown constraint kind '${id}'`);
+      throw new Error(`Unknown constraint kind '${id}'`);
     }
+    return k;
+  }
 
-    // ---- constraint kinds -----------------------------------------------
-    /**
-     * A kind provides `measure(coords, space, params, constraint)` returning a
-     * number or an array of numbers (one residual per component). Optional:
-     * `params` (non-point arguments written between the kind and the points),
-     * `defaultTarget` (lets the statement omit its target), `requires`
-     * (space capabilities) and `spaces` (explicit allow list).
-     */
-    registerConstraintKind(kind) {
-        assert(kind && typeof kind.id === 'string', 'constraint kind needs a string id');
-        const range = arityRange(kind);
-        assert(range, `constraint kind '${kind.id}' needs arity.points (n, "n+" or { min, max })`);
-        assert(typeof kind.measure === 'function', `constraint kind '${kind.id}' needs measure()`);
-        const params = Array.isArray(kind.params) ? kind.params : [];
-        for (const p of params)
-            assert(
-                p && typeof p.name === 'string',
-                `constraint kind '${kind.id}' has a parameter without a name`
-            );
-        const paramText = params.map((p) => `<${p.name}>`).join(' ');
-        const placeholders =
-            Array.from({length: range.min}, (_, i) => `<P${i + 1}>`).join(' ') +
-            (range.max > range.min ? ' …' : '');
-        const full = {
-            spaces: '*',
-            requires: [],
-            unit: 'length',
-            params,
-            syntax: [kind.id, paramText, placeholders].filter(Boolean).join(' '),
-            ...kind,
-        };
-        if (this.constraintKinds.has(full.id)) {
-            console.warn(`Overwriting already registered constraint kind '${full.id}'`);
-        }
-        this.constraintKinds.set(full.id, full);
-        this.events.emit('constraintKind', full);
-        return full;
+  /** True when the kind's allow list admits the space and the space has every required capability. */
+  kindSupportsSpace(kind, spaceId) {
+    const listed =
+      kind.spaces === '*' || (Array.isArray(kind.spaces) && kind.spaces.includes(spaceId));
+    if (!listed) return false;
+    const req = Array.isArray(kind.requires) ? kind.requires : [];
+    if (!req.length) return true;
+    const space = this.spaces.get(spaceId);
+    return !!space && req.every((cap) => space[cap] != null);
+  }
+
+  /** True when `n` points is an acceptable count for the kind. */
+  kindAccepts(kind, n) {
+    const r = arityRange(kind);
+    return !!r && n >= r.min && n <= r.max;
+  }
+
+  constraintKindsFor(spaceId) {
+    return [...this.constraintKinds.values()].filter((k) => this.kindSupportsSpace(k, spaceId));
+  }
+
+  // ---- solvers --------------------------------------------------------
+  registerSolver(solver) {
+    assert(solver && typeof solver.id === 'string', 'solver needs a string id');
+    assert(typeof solver.solve === 'function', `solver '${solver.id}' needs solve()`);
+    if (this.solvers.has(solver.id)) {
+      console.warn(`Overwriting already registered solver '${solver.id}'`);
     }
+    this.solvers.set(solver.id, solver);
+    this.events.emit('solver', solver);
+    return solver;
+  }
 
-    hasConstraintKind(id) {
-        return this.constraintKinds.has(id);
+  hasSolver(id) {
+    return this.solvers.has(id);
+  }
+
+  getSolver(id) {
+    const s = this.solvers.get(id);
+    if (!s) {
+      console.error(`Unknown solver '${id}'`);
+      throw new Error(`Unknown solver '${id}'`);
     }
+    return s;
+  }
 
-    getConstraintKind(id) {
-        const k = this.constraintKinds.get(id);
-        if (!k) {
-            console.error(`Unknown constraint kind '${id}'`);
-            throw new Error(`Unknown constraint kind '${id}'`);
-        }
-        return k;
+  // ---- PCS statements -------------------------------------------------
+  /**
+   * Extra statements: `{ id, parse(parser, ctx), emit?(sketch, helpers) }`.
+   * `parse` is called with the keyword still un-consumed. `emit` returns
+   * the lines the emitter writes near the top of a script. A statement
+   * with `scenarioKeyword: true` is an alias of `scenario` and becomes the
+   * keyword the emitter uses for scenario blocks.
+   */
+  registerStatement(stmt) {
+    assert(stmt && typeof stmt.id === 'string', 'statement needs a string id');
+    assert(typeof stmt.parse === 'function', `statement '${stmt.id}' needs parse()`);
+    if (this.statements.has(stmt.id)) {
+      console.warn(`Overwriting already registered statement '${stmt.id}'`);
     }
+    this.statements.set(stmt.id, stmt);
+    this.events.emit('statement', stmt);
+    return stmt;
+  }
 
-    /** True when the kind's allow list admits the space and the space has every required capability. */
-    kindSupportsSpace(kind, spaceId) {
-        const listed =
-            kind.spaces === '*' || (Array.isArray(kind.spaces) && kind.spaces.includes(spaceId));
-        if (!listed) return false;
-        const req = Array.isArray(kind.requires) ? kind.requires : [];
-        if (!req.length) return true;
-        const space = this.spaces.get(spaceId);
-        return !!space && req.every((cap) => space[cap] != null);
+  hasStatement(id) {
+    return this.statements.has(id);
+  }
+
+  getStatement(id) {
+    const s = this.statements.get(id);
+    if (!s) {
+      console.error(`Unknown statement '${id}'`);
+      throw new Error(`Unknown statement '${id}'`);
     }
+    return s;
+  }
 
-    /** True when `n` points is an acceptable count for the kind. */
-    kindAccepts(kind, n) {
-        const r = arityRange(kind);
-        return !!r && n >= r.min && n <= r.max;
+  // ---- point roles ----------------------------------------------------
+  /** A role is a named preset for a point: `{ id, fixed, export, description }`. */
+  registerPointRole(role) {
+    assert(role && typeof role.id === 'string', 'point role needs a string id');
+    const full = { fixed: false, export: true, ...role };
+    if (this.pointRoles.has(full.id)) {
+      console.warn(`Overwriting already registered point role '${full.id}'`);
     }
+    this.pointRoles.set(full.id, full);
+    this.events.emit('pointRole', full);
+    return full;
+  }
 
-    constraintKindsFor(spaceId) {
-        return [...this.constraintKinds.values()].filter((k) => this.kindSupportsSpace(k, spaceId));
+  hasPointRole(id) {
+    return this.pointRoles.has(id);
+  }
+
+  getPointRole(id) {
+    const r = this.pointRoles.get(id);
+    if (!r) {
+      console.error(`Unknown point role '${id}'`);
+      throw new Error(`Unknown point role '${id}'`);
     }
+    return r;
+  }
 
-    // ---- solvers --------------------------------------------------------
-    registerSolver(solver) {
-        assert(solver && typeof solver.id === 'string', 'solver needs a string id');
-        assert(typeof solver.solve === 'function', `solver '${solver.id}' needs solve()`);
-        if (this.solvers.has(solver.id)) {
-            console.warn(`Overwriting already registered solver '${solver.id}'`);
-        }
-        this.solvers.set(solver.id, solver);
-        this.events.emit('solver', solver);
-        return solver;
+  // ---- implicit constraints -------------------------------------------
+  /**
+   * Register `fn(sketch, registry) => constraint[]` contributing constraints
+   * that are not stored in the document (e.g. "every exported colour lies
+   * inside the gamut"). Returns an unregister function.
+   */
+  registerImplicitConstraints(fn) {
+    assert(typeof fn === 'function', 'implicit constraint provider must be a function');
+    this.implicitConstraints.push(fn);
+    return () => {
+      this.implicitConstraints = this.implicitConstraints.filter((f) => f !== fn);
+    };
+  }
+
+  implicitConstraintsFor(sketch) {
+    const out = [];
+    for (const fn of this.implicitConstraints) {
+      try {
+        const constraints = fn(sketch, this);
+        if (constraints) out.push(...constraints);
+      } catch (err) {
+        console.error('Failed to evaluate implicit constraint provider:', err);
+        throw err;
+      }
     }
-
-    hasSolver(id) {
-        return this.solvers.has(id);
-    }
-
-
-    getSolver(id) {
-        const s = this.solvers.get(id);
-        if (!s) {
-            console.error(`Unknown solver '${id}'`);
-            throw new Error(`Unknown solver '${id}'`);
-        }
-        return s;
-    }
-
-    // ---- PCS statements -------------------------------------------------
-    /**
-     * Extra statements: `{ id, parse(parser, ctx), emit?(sketch, helpers) }`.
-     * `parse` is called with the keyword still un-consumed. `emit` returns
-     * the lines the emitter writes near the top of a script. A statement
-     * with `scenarioKeyword: true` is an alias of `scenario` and becomes the
-     * keyword the emitter uses for scenario blocks.
-     */
-    registerStatement(stmt) {
-        assert(stmt && typeof stmt.id === 'string', 'statement needs a string id');
-        assert(typeof stmt.parse === 'function', `statement '${stmt.id}' needs parse()`);
-        if (this.statements.has(stmt.id)) {
-            console.warn(`Overwriting already registered statement '${stmt.id}'`);
-        }
-        this.statements.set(stmt.id, stmt);
-        this.events.emit('statement', stmt);
-        return stmt;
-    }
-
-    hasStatement(id) {
-        return this.statements.has(id);
-    }
-
-    getStatement(id) {
-        const s = this.statements.get(id);
-        if (!s) {
-            console.error(`Unknown statement '${id}'`);
-            throw new Error(`Unknown statement '${id}'`);
-        }
-        return s;
-    }
-
-    // ---- point roles ----------------------------------------------------
-    /** A role is a named preset for a point: `{ id, fixed, export, description }`. */
-    registerPointRole(role) {
-        assert(role && typeof role.id === 'string', 'point role needs a string id');
-        const full = {fixed: false, export: true, ...role};
-        if (this.pointRoles.has(full.id)) {
-            console.warn(`Overwriting already registered point role '${full.id}'`);
-        }
-        this.pointRoles.set(full.id, full);
-        this.events.emit('pointRole', full);
-        return full;
-    }
-
-    hasPointRole(id) {
-        return this.pointRoles.has(id);
-    }
-
-    getPointRole(id) {
-        const r = this.pointRoles.get(id);
-        if (!r) {
-            console.error(`Unknown point role '${id}'`);
-            throw new Error(`Unknown point role '${id}'`);
-        }
-        return r;
-    }
-
-
-    // ---- implicit constraints -------------------------------------------
-    /**
-     * Register `fn(sketch, registry) => constraint[]` contributing constraints
-     * that are not stored in the document (e.g. "every exported colour lies
-     * inside the gamut"). Returns an unregister function.
-     */
-    registerImplicitConstraints(fn) {
-        assert(typeof fn === 'function', 'implicit constraint provider must be a function');
-        this.implicitConstraints.push(fn);
-        return () => {
-            this.implicitConstraints = this.implicitConstraints.filter((f) => f !== fn);
-        };
-    }
-
-    implicitConstraintsFor(sketch) {
-        const out = [];
-        for (const fn of this.implicitConstraints) {
-            try {
-                const constraints = fn(sketch, this);
-                if (constraints) out.push(...constraints);
-            } catch (err) {
-                console.error('Failed to evaluate implicit constraint provider:', err);
-                throw err;
-            }
-        }
-        return out;
-    }
+    return out;
+  }
 }
 
 /** Shared default registry used by the element and the language. */
 const registry = new Registry();
+
 __exp["arityRange"] = arityRange;
 __exp["arityText"] = arityText;
 __exp["Registry"] = Registry;
@@ -1038,139 +1133,143 @@ __exp["registry"] = registry;
   "core/events.js": function(__req, __exp, __node) {
 // Tiny typed event emitter (no DOM dependency).
 class Emitter {
-    /**
-     * Creates a new Emitter instance.
-     */
-    constructor() {
-        /** @type {Map<string, Set<Function>>} */
-        this._handlers = new Map();
+  /**
+   * Creates a new Emitter instance.
+   */
+  constructor() {
+    /** @type {Map<string, Set<Function>>} */
+    this._handlers = new Map();
+  }
+
+  /**
+   * Register an event listener for a given event type.
+   * @param {string} type - Event type name or '*' for wildcard events.
+   * @param {Function} fn - Handler callback function.
+   * @returns {() => void} Unsubscribe function.
+   */
+
+  on(type, fn) {
+    if (typeof type !== 'string' || !type) {
+      console.error('[Emitter] Invalid event type provided to on():', type);
+      throw new TypeError(`Event type must be a non-empty string, received: ${typeof type}`);
+    }
+    if (typeof fn !== 'function') {
+      console.error(`[Emitter] Invalid handler provided for event "${type}":`, fn);
+      throw new TypeError(`Event handler must be a function, received: ${typeof fn}`);
     }
 
-    /**
-     * Register an event listener for a given event type.
-     * @param {string} type - Event type name or '*' for wildcard events.
-     * @param {Function} fn - Handler callback function.
-     * @returns {() => void} Unsubscribe function.
-     */
+    if (!this._handlers.has(type)) this._handlers.set(type, new Set());
+    this._handlers.get(type).add(fn);
+    return () => this.off(type, fn);
+  }
 
-    on(type, fn) {
-        if (typeof type !== 'string' || !type) {
-            console.error('[Emitter] Invalid event type provided to on():', type);
-            throw new TypeError(`Event type must be a non-empty string, received: ${typeof type}`);
-        }
-        if (typeof fn !== 'function') {
-            console.error(`[Emitter] Invalid handler provided for event "${type}":`, fn);
-            throw new TypeError(`Event handler must be a function, received: ${typeof fn}`);
-        }
+  /**
+   * Register a one-time event listener for a given event type.
+   * @param {string} type - Event type name or '*' for wildcard events.
+   * @param {Function} fn - Handler callback function.
+   * @returns {() => void} Unsubscribe function.
+   */
 
-        if (!this._handlers.has(type)) this._handlers.set(type, new Set());
-        this._handlers.get(type).add(fn);
-        return () => this.off(type, fn);
+  once(type, fn) {
+    if (typeof fn !== 'function') {
+      console.error(`[Emitter] Invalid handler provided for once("${type}"):`, fn);
+      throw new TypeError(`Event handler must be a function, received: ${typeof fn}`);
     }
 
-    /**
-     * Register a one-time event listener for a given event type.
-     * @param {string} type - Event type name or '*' for wildcard events.
-     * @param {Function} fn - Handler callback function.
-     * @returns {() => void} Unsubscribe function.
-     */
+    const off = this.on(type, (detail) => {
+      off();
+      fn(detail);
+    });
+    return off;
+  }
 
-    once(type, fn) {
-        if (typeof fn !== 'function') {
-            console.error(`[Emitter] Invalid handler provided for once("${type}"):`, fn);
-            throw new TypeError(`Event handler must be a function, received: ${typeof fn}`);
-        }
+  /**
+   * Remove an event listener for a given event type.
+   * @param {string} type - Event type name.
+   * @param {Function} fn - Handler callback to remove.
+   */
 
-        const off = this.on(type, (detail) => {
-            off();
-            fn(detail);
-        });
-        return off;
+  off(type, fn) {
+    if (typeof type !== 'string') {
+      console.warn('[Emitter] Invalid event type provided to off():', type);
+      return;
+    }
+    const handlers = this._handlers.get(type);
+    if (!handlers) return;
+    handlers.delete(fn);
+    if (handlers.size === 0) {
+      this._handlers.delete(type);
+    }
+  }
+
+  /**
+   * Emit an event to all registered listeners.
+   * @param {string} type - Event type to emit.
+   * @param {any} [detail] - Event payload or detail object.
+   */
+
+  emit(type, detail) {
+    if (typeof type !== 'string' || !type) {
+      console.error('[Emitter] Invalid event type provided to emit():', type);
+      return;
     }
 
-    /**
-     * Remove an event listener for a given event type.
-     * @param {string} type - Event type name.
-     * @param {Function} fn - Handler callback to remove.
-     */
-
-    off(type, fn) {
-        if (typeof type !== 'string') {
-            console.warn('[Emitter] Invalid event type provided to off():', type);
-            return;
+    const directHandlers = this._handlers.get(type);
+    if (directHandlers && directHandlers.size > 0) {
+      for (const fn of [...directHandlers]) {
+        try {
+          fn(detail);
+        } catch (error) {
+          console.error(`[Emitter] Exception thrown in handler for event "${type}":`, error);
         }
-        const handlers = this._handlers.get(type);
-        if (!handlers) return;
-        handlers.delete(fn);
-        if (handlers.size === 0) {
-            this._handlers.delete(type);
-        }
+      }
     }
 
-    /**
-     * Emit an event to all registered listeners.
-     * @param {string} type - Event type to emit.
-     * @param {any} [detail] - Event payload or detail object.
-     */
-
-    emit(type, detail) {
-        if (typeof type !== 'string' || !type) {
-            console.error('[Emitter] Invalid event type provided to emit():', type);
-            return;
+    const wildcardHandlers = this._handlers.get('*');
+    if (wildcardHandlers && wildcardHandlers.size > 0) {
+      for (const fn of [...wildcardHandlers]) {
+        try {
+          fn({ type, detail });
+        } catch (error) {
+          console.error(
+            `[Emitter] Exception thrown in wildcard handler for event "${type}":`,
+            error
+          );
         }
-
-        const directHandlers = this._handlers.get(type);
-        if (directHandlers && directHandlers.size > 0) {
-            for (const fn of [...directHandlers]) {
-                try {
-                    fn(detail);
-                } catch (error) {
-                    console.error(`[Emitter] Exception thrown in handler for event "${type}":`, error);
-                }
-            }
-        }
-
-        const wildcardHandlers = this._handlers.get('*');
-        if (wildcardHandlers && wildcardHandlers.size > 0) {
-            for (const fn of [...wildcardHandlers]) {
-                try {
-                    fn({type, detail});
-                } catch (error) {
-                    console.error(`[Emitter] Exception thrown in wildcard handler for event "${type}":`, error);
-                }
-            }
-        }
+      }
     }
+  }
 
-    /**
-     * Remove all event listeners for a specific type or all listeners if type is omitted.
-     * @param {string} [type] - Event type to clear.
-     */
-    removeAllListeners(type) {
-        if (type !== undefined) {
-            if (typeof type !== 'string') {
-                console.warn('[Emitter] Invalid event type provided to removeAllListeners():', type);
-                return;
-            }
-            this._handlers.delete(type);
-        } else {
-            this._handlers.clear();
-        }
+  /**
+   * Remove all event listeners for a specific type or all listeners if type is omitted.
+   * @param {string} [type] - Event type to clear.
+   */
+  removeAllListeners(type) {
+    if (type !== undefined) {
+      if (typeof type !== 'string') {
+        console.warn('[Emitter] Invalid event type provided to removeAllListeners():', type);
+        return;
+      }
+      this._handlers.delete(type);
+    } else {
+      this._handlers.clear();
     }
+  }
 
-    /**
-     * Get listener count for a given event type.
-     * @param {string} type - Event type.
-     * @returns {number} Number of active listeners.
-     */
-    listenerCount(type) {
-        if (typeof type !== 'string') {
-            console.warn('[Emitter] Invalid event type provided to listenerCount():', type);
-            return 0;
-        }
-        return this._handlers.get(type)?.size ?? 0;
+  /**
+   * Get listener count for a given event type.
+   * @param {string} type - Event type.
+   * @returns {number} Number of active listeners.
+   */
+  listenerCount(type) {
+    if (typeof type !== 'string') {
+      console.warn('[Emitter] Invalid event type provided to listenerCount():', type);
+      return 0;
     }
+    return this._handlers.get(type)?.size ?? 0;
+  }
 }
+
 __exp["Emitter"] = Emitter;
 
   },
@@ -1183,23 +1282,23 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
 ];
 const norm = (a) => Math.sqrt(dot(a, a));
 const RAD2DEG = 180 / Math.PI;
 const WORLD = [
-    [1, 0, 0],
-    [0, 1, 0],
-    [0, 0, 1],
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
 ];
 
 /** Unit vector of `v` with its component along unit `n` removed (null if degenerate). */
 const orthTo = (v, n) => {
-    const w = sub(v, scale(n, dot(v, n)));
-    const l = norm(w);
-    return l > 1e-9 ? scale(w, 1 / l) : null;
+  const w = sub(v, scale(n, dot(v, n)));
+  const l = norm(w);
+  return l > 1e-9 ? scale(w, 1 / l) : null;
 };
 
 /**
@@ -1207,55 +1306,55 @@ const orthTo = (v, n) => {
  * cyclic Jacobi rotations. Returns `[{ value, vector }]` sorted descending.
  */
 function eigenSym3(A) {
-    if (!A || A.length !== 9) {
-        console.error('eigenSym3: invalid matrix size; expected 9-element array', A);
-        throw new TypeError('eigenSym3 requires a 9-element array representing a 3x3 symmetric matrix');
+  if (!A || A.length !== 9) {
+    console.error('eigenSym3: invalid matrix size; expected 9-element array', A);
+    throw new TypeError('eigenSym3 requires a 9-element array representing a 3x3 symmetric matrix');
+  }
+  const a = A.slice();
+  const v = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  let converged = false;
+  for (let sweep = 0; sweep < 60; sweep++) {
+    if (a[1] * a[1] + a[2] * a[2] + a[5] * a[5] < 1e-24) {
+      converged = true;
+      break;
     }
-    const a = A.slice();
-    const v = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-    let converged = false;
-    for (let sweep = 0; sweep < 60; sweep++) {
-        if (a[1] * a[1] + a[2] * a[2] + a[5] * a[5] < 1e-24) {
-            converged = true;
-            break;
-        }
-        for (const [p, q] of [
-            [0, 1],
-            [0, 2],
-            [1, 2],
-        ]) {
-            const apq = a[p * 3 + q];
-            if (Math.abs(apq) < 1e-300) continue;
-            const theta = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
-            const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
-            const c = 1 / Math.sqrt(t * t + 1);
-            const s = t * c;
-            for (let k = 0; k < 3; k++) {
-                const kp = a[k * 3 + p];
-                const kq = a[k * 3 + q];
-                a[k * 3 + p] = c * kp - s * kq;
-                a[k * 3 + q] = s * kp + c * kq;
-            }
-            for (let k = 0; k < 3; k++) {
-                const pk = a[p * 3 + k];
-                const qk = a[q * 3 + k];
-                a[p * 3 + k] = c * pk - s * qk;
-                a[q * 3 + k] = s * pk + c * qk;
-            }
-            for (let k = 0; k < 3; k++) {
-                const kp = v[k * 3 + p];
-                const kq = v[k * 3 + q];
-                v[k * 3 + p] = c * kp - s * kq;
-                v[k * 3 + q] = s * kp + c * kq;
-            }
-        }
+    for (const [p, q] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ]) {
+      const apq = a[p * 3 + q];
+      if (Math.abs(apq) < 1e-300) continue;
+      const theta = (a[q * 3 + q] - a[p * 3 + p]) / (2 * apq);
+      const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+      const c = 1 / Math.sqrt(t * t + 1);
+      const s = t * c;
+      for (let k = 0; k < 3; k++) {
+        const kp = a[k * 3 + p];
+        const kq = a[k * 3 + q];
+        a[k * 3 + p] = c * kp - s * kq;
+        a[k * 3 + q] = s * kp + c * kq;
+      }
+      for (let k = 0; k < 3; k++) {
+        const pk = a[p * 3 + k];
+        const qk = a[q * 3 + k];
+        a[p * 3 + k] = c * pk - s * qk;
+        a[q * 3 + k] = s * pk + c * qk;
+      }
+      for (let k = 0; k < 3; k++) {
+        const kp = v[k * 3 + p];
+        const kq = v[k * 3 + q];
+        v[k * 3 + p] = c * kp - s * kq;
+        v[k * 3 + q] = s * kp + c * kq;
+      }
     }
-    if (!converged) {
-        console.warn('eigenSym3: Jacobi iteration reached sweep limit (60) without full convergence');
-    }
-    return [0, 1, 2]
-        .map((i) => ({value: a[i * 3 + i], vector: [v[i], v[3 + i], v[6 + i]]}))
-        .sort((x, y) => y.value - x.value);
+  }
+  if (!converged) {
+    console.warn('eigenSym3: Jacobi iteration reached sweep limit (60) without full convergence');
+  }
+  return [0, 1, 2]
+    .map((i) => ({ value: a[i * 3 + i], vector: [v[i], v[3 + i], v[6 + i]] }))
+    .sort((x, y) => y.value - x.value);
 }
 
 /**
@@ -1265,152 +1364,399 @@ function eigenSym3(A) {
  * lean toward the world axes so aligning an already aligned cloud is a no-op.
  */
 function principalAxes(coords, centroid) {
-    if (!Array.isArray(coords)) {
-        console.error('principalAxes: coords must be an array', coords);
-        throw new TypeError('coords must be an array');
-    }
-    if (coords.length < 2) return WORLD;
-    const C = new Array(9).fill(0);
-    for (const c of coords) {
-        const d = sub(c, centroid);
-        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j];
-    }
-    if (C[0] + C[4] + C[8] < 1e-18) return WORLD;
-    const eig = eigenSym3(C);
-    const [l0, l1, l2] = eig.map((e) => e.value);
-    const tol = 1e-4 * Math.max(l0, 1e-300);
-    let x;
-    let z;
-    if (l0 - l1 > tol && l1 - l2 > tol) {
-        x = eig[0].vector;
-        z = eig[2].vector;
-    } else if (l1 - l2 > tol) {
-        // flattest axis is well defined, spin around it is not
-        z = eig[2].vector;
-        x = orthTo(WORLD[0], z) ?? orthTo(WORLD[1], z);
-    } else if (l0 - l1 > tol) {
-        // longest axis is well defined, roll around it is not
-        x = eig[0].vector;
-        z = orthTo(WORLD[2], x) ?? orthTo(WORLD[1], x);
-    } else {
-        return WORLD; // isotropic cloud: nothing to align
-    }
-    if (dot(x, WORLD[0]) < 0) x = scale(x, -1);
-    if (dot(z, WORLD[2]) < 0) z = scale(z, -1);
-    return [x, cross(z, x), z];
+  if (!Array.isArray(coords)) {
+    console.error('principalAxes: coords must be an array', coords);
+    throw new TypeError('coords must be an array');
+  }
+  if (coords.length < 2) return WORLD;
+  const C = new Array(9).fill(0);
+  for (const c of coords) {
+    const d = sub(c, centroid);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i * 3 + j] += d[i] * d[j];
+  }
+  if (C[0] + C[4] + C[8] < 1e-18) return WORLD;
+  const eig = eigenSym3(C);
+  const [l0, l1, l2] = eig.map((e) => e.value);
+  const tol = 1e-4 * Math.max(l0, 1e-300);
+  let x;
+  let z;
+  if (l0 - l1 > tol && l1 - l2 > tol) {
+    x = eig[0].vector;
+    z = eig[2].vector;
+  } else if (l1 - l2 > tol) {
+    // flattest axis is well defined, spin around it is not
+    z = eig[2].vector;
+    x = orthTo(WORLD[0], z) ?? orthTo(WORLD[1], z);
+  } else if (l0 - l1 > tol) {
+    // longest axis is well defined, roll around it is not
+    x = eig[0].vector;
+    z = orthTo(WORLD[2], x) ?? orthTo(WORLD[1], x);
+  } else {
+    return WORLD; // isotropic cloud: nothing to align
+  }
+  if (dot(x, WORLD[0]) < 0) x = scale(x, -1);
+  if (dot(z, WORLD[2]) < 0) z = scale(z, -1);
+  return [x, cross(z, x), z];
 }
 
 const euclidean3 = {
-    id: 'euclidean3',
-    name: 'Euclidean ℝ³',
-    dim: 3,
+  id: 'euclidean3',
+  name: 'Euclidean ℝ³',
+  dim: 3,
 
-    /** Geodesic (straight-line) distance. */
-    distance(p, q) {
-        if (!p || !q || p.length < 3 || q.length < 3) {
-            console.error('euclidean3.distance: invalid coordinates', {p, q});
-            throw new TypeError('distance requires two 3D coordinates');
-        }
-        return norm(sub(q, p));
-    },
+  /** Geodesic (straight-line) distance. */
+  distance(p, q) {
+    if (!p || !q || p.length < 3 || q.length < 3) {
+      console.error('euclidean3.distance: invalid coordinates', { p, q });
+      throw new TypeError('distance requires two 3D coordinates');
+    }
+    return norm(sub(q, p));
+  },
 
-    /** Interior angle at q between q→p and q→r, in degrees, within [0, 180]. */
-    angle(p, q, r) {
-        if (!p || !q || !r || p.length < 3 || q.length < 3 || r.length < 3) {
-            console.error('euclidean3.angle: invalid coordinates', {p, q, r});
-            throw new TypeError('angle requires three 3D coordinates');
-        }
-        const u = sub(p, q);
-        const v = sub(r, q);
-        const normU = norm(u);
-        const normV = norm(v);
-        if (normU < 1e-12 || normV < 1e-12) {
-            console.warn('euclidean3.angle: degenerate angle with coincident points', {p, q, r});
-            return 0;
-        }
-        return Math.atan2(norm(cross(u, v)), dot(u, v)) * RAD2DEG;
-    },
+  /** Interior angle at q between q→p and q→r, in degrees, within [0, 180]. */
+  angle(p, q, r) {
+    if (!p || !q || !r || p.length < 3 || q.length < 3 || r.length < 3) {
+      console.error('euclidean3.angle: invalid coordinates', { p, q, r });
+      throw new TypeError('angle requires three 3D coordinates');
+    }
+    const u = sub(p, q);
+    const v = sub(r, q);
+    const normU = norm(u);
+    const normV = norm(v);
+    if (normU < 1e-12 || normV < 1e-12) {
+      console.warn('euclidean3.angle: degenerate angle with coincident points', { p, q, r });
+      return 0;
+    }
+    return Math.atan2(norm(cross(u, v)), dot(u, v)) * RAD2DEG;
+  },
 
-    /** Point along the geodesic from p to q. */
-    interpolate(p, q, t) {
-        if (!p || !q || p.length < 3 || q.length < 3 || typeof t !== 'number' || Number.isNaN(t)) {
-            console.error('euclidean3.interpolate: invalid arguments', {p, q, t});
-            throw new TypeError('interpolate requires two 3D coordinates and numeric parameter t');
-        }
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-    },
+  /** Point along the geodesic from p to q. */
+  interpolate(p, q, t) {
+    if (!p || !q || p.length < 3 || q.length < 3 || typeof t !== 'number' || Number.isNaN(t)) {
+      console.error('euclidean3.interpolate: invalid arguments', { p, q, t });
+      throw new TypeError('interpolate requires two 3D coordinates and numeric parameter t');
+    }
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  },
 
-    /** No per-point gauge redundancy in ℝ³. */
-    normalize(c) {
-        if (!c) {
-            console.warn('euclidean3.normalize: received falsy coordinate', c);
-            return [0, 0, 0];
-        }
-        return c;
-    },
+  /** No per-point gauge redundancy in ℝ³. */
+  normalize(c) {
+    if (!c) {
+      console.warn('euclidean3.normalize: received falsy coordinate', c);
+      return [0, 0, 0];
+    }
+    return c;
+  },
 
-    /**
-     * Rigid-body gauge fix for unanchored sketches. Returns a transform that
-     * moves the centroid to the origin (or keeps `pivot` in place) and rotates
-     * the cloud onto its principal axes so it is centered and "mostly flat".
-     * `apply(c)` maps a coordinate into the new frame.
-     */
-    frameTransform(coords, {pivot = null} = {}) {
-        if (!Array.isArray(coords)) {
-            console.error('euclidean3.frameTransform: coords must be an array', coords);
-            throw new TypeError('coords must be an array');
-        }
-        if (pivot !== null && (!pivot || pivot.length < 3)) {
-            console.error('euclidean3.frameTransform: invalid pivot', pivot);
-            throw new TypeError('pivot must be a 3D coordinate');
-        }
-        let centroid = [0, 0, 0];
-        for (const c of coords) centroid = add(centroid, c);
-        if (coords.length) centroid = scale(centroid, 1 / coords.length);
-        const [x, y, z] = principalAxes(coords, centroid);
-        const origin = pivot ?? centroid;
-        const keep = pivot ?? [0, 0, 0];
-        const apply = (c) => {
-            if (!c || c.length < 3) {
-                console.error('euclidean3.frameTransform: apply received invalid coordinate', c);
-                throw new TypeError('apply requires a 3D coordinate');
-            }
-            const d = sub(c, origin);
-            return [dot(d, x) + keep[0], dot(d, y) + keep[1], dot(d, z) + keep[2]];
-        };
-        return {axes: [x, y, z], origin, apply};
-    },
+  /**
+   * Rigid-body gauge fix for unanchored sketches. Returns a transform that
+   * moves the centroid to the origin (or keeps `pivot` in place) and rotates
+   * the cloud onto its principal axes so it is centered and "mostly flat".
+   * `apply(c)` maps a coordinate into the new frame.
+   */
+  frameTransform(coords, { pivot = null } = {}) {
+    if (!Array.isArray(coords)) {
+      console.error('euclidean3.frameTransform: coords must be an array', coords);
+      throw new TypeError('coords must be an array');
+    }
+    if (pivot !== null && (!pivot || pivot.length < 3)) {
+      console.error('euclidean3.frameTransform: invalid pivot', pivot);
+      throw new TypeError('pivot must be a 3D coordinate');
+    }
+    let centroid = [0, 0, 0];
+    for (const c of coords) centroid = add(centroid, c);
+    if (coords.length) centroid = scale(centroid, 1 / coords.length);
+    const [x, y, z] = principalAxes(coords, centroid);
+    const origin = pivot ?? centroid;
+    const keep = pivot ?? [0, 0, 0];
+    const apply = (c) => {
+      if (!c || c.length < 3) {
+        console.error('euclidean3.frameTransform: apply received invalid coordinate', c);
+        throw new TypeError('apply requires a 3D coordinate');
+      }
+      const d = sub(c, origin);
+      return [dot(d, x) + keep[0], dot(d, y) + keep[1], dot(d, z) + keep[2]];
+    };
+    return { axes: [x, y, z], origin, apply };
+  },
 
-    /** Convenience: `frameTransform` applied to every coordinate. */
-    alignFrame(coords, opts) {
-        if (!Array.isArray(coords)) {
-            console.error('euclidean3.alignFrame: coords must be an array', coords);
-            throw new TypeError('coords must be an array');
-        }
-        const transform = this.frameTransform(coords, opts);
-        return coords.map(transform.apply);
-    },
+  /** Convenience: `frameTransform` applied to every coordinate. */
+  alignFrame(coords, opts) {
+    if (!Array.isArray(coords)) {
+      console.error('euclidean3.alignFrame: coords must be an array', coords);
+      throw new TypeError('coords must be an array');
+    }
+    const transform = this.frameTransform(coords, opts);
+    return coords.map(transform.apply);
+  },
 
-    toDisplay(c) {
-        if (!c) {
-            console.warn('euclidean3.toDisplay: received falsy coordinate, defaulting to [0, 0, 0]', c);
-            return [0, 0, 0];
-        }
-        return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0];
-    },
+  /**
+   * Continuous rigid-body (Procrustes / Horn quaternion) alignment of `coords`
+   * onto `refCoords` (proper rotation R in SO(3) + translation, or pure rotation
+   * about `pivot` when one point is fixed). Avoids the 180-degree eigenvector
+   * sign flips that `alignFrame` can exhibit when principal moments cross along
+   * a continuous path.
+   */
+  procrustesAlign(coords, refCoords, { pivot = null } = {}) {
+    if (!Array.isArray(coords) || !Array.isArray(refCoords) || coords.length !== refCoords.length) {
+      console.error('euclidean3.procrustesAlign: invalid coordinate arrays', { coords, refCoords });
+      throw new TypeError('procrustesAlign requires two coordinate arrays of equal length');
+    }
+    const n = coords.length;
+    if (n === 0) return [];
 
-    fromDisplay(d) {
-        if (!d || d.length < 3) {
-            console.error('euclidean3.fromDisplay: expected 3-element display coordinate', d);
-            throw new TypeError('fromDisplay requires a 3D coordinate');
-        }
-        return [d[0], d[1], d[2]];
-    },
+    let cP = [0, 0, 0];
+    let cQ = [0, 0, 0];
+    if (pivot) {
+      cP = [pivot[0], pivot[1], pivot[2]];
+      cQ = [pivot[0], pivot[1], pivot[2]];
+    } else {
+      for (let i = 0; i < n; i++) {
+        cP = add(cP, coords[i]);
+        cQ = add(cQ, refCoords[i]);
+      }
+      cP = scale(cP, 1 / n);
+      cQ = scale(cQ, 1 / n);
+    }
 
-    origin() {
-        return [0, 0, 0];
-    },
+    // Cross-covariance S_ab = sum_i (p'_i)_a * (q'_i)_b
+    let sxx = 0, sxy = 0, sxz = 0;
+    let syx = 0, syy = 0, syz = 0;
+    let szx = 0, szy = 0, szz = 0;
+    for (let i = 0; i < n; i++) {
+      const px = coords[i][0] - cP[0];
+      const py = coords[i][1] - cP[1];
+      const pz = coords[i][2] - cP[2];
+      const qx = refCoords[i][0] - cQ[0];
+      const qy = refCoords[i][1] - cQ[1];
+      const qz = refCoords[i][2] - cQ[2];
+      sxx += px * qx; sxy += px * qy; sxz += px * qz;
+      syx += py * qx; syy += py * qy; syz += py * qz;
+      szx += pz * qx; szy += pz * qy; szz += pz * qz;
+    }
+
+    const energy = sxx * sxx + sxy * sxy + sxz * sxz +
+                   syx * syx + syy * syy + syz * syz +
+                   szx * szx + szy * szy + szz * szz;
+    if (energy < 1e-24) {
+      return coords.map((c) => add(sub(c, cP), cQ));
+    }
+
+    // Horn's 4x4 symmetric Davenport K-matrix
+    const N = [
+      sxx + syy + szz, syz - szy,       szx - sxz,       sxy - syx,
+      syz - szy,       sxx - syy - szz, sxy + syx,       szx + sxz,
+      szx - sxz,       sxy + syx,      -sxx + syy - szz, syz + szy,
+      sxy - syx,       szx + sxz,       syz + szy,      -sxx - syy + szz,
+    ];
+    const V = [
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ];
+    // Cyclic Jacobi eigensolver for 4x4 symmetric matrix
+    for (let sweep = 0; sweep < 50; sweep++) {
+      let off = 0;
+      for (let p = 0; p < 4; p++) {
+        for (let q = p + 1; q < 4; q++) off += N[p * 4 + q] * N[p * 4 + q];
+      }
+      if (off < 1e-24) break;
+      for (let p = 0; p < 4; p++) {
+        for (let q = p + 1; q < 4; q++) {
+          const apq = N[p * 4 + q];
+          if (Math.abs(apq) < 1e-300) continue;
+          const theta = (N[q * 4 + q] - N[p * 4 + p]) / (2 * apq);
+          const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+          const c = 1 / Math.sqrt(t * t + 1);
+          const s = t * c;
+          for (let k = 0; k < 4; k++) {
+            const kp = N[k * 4 + p];
+            const kq = N[k * 4 + q];
+            N[k * 4 + p] = c * kp - s * kq;
+            N[k * 4 + q] = s * kp + c * kq;
+          }
+          for (let k = 0; k < 4; k++) {
+            const pk = N[p * 4 + k];
+            const qk = N[q * 4 + k];
+            N[p * 4 + k] = c * pk - s * qk;
+            N[q * 4 + k] = s * pk + c * qk;
+          }
+          for (let k = 0; k < 4; k++) {
+            const kp = V[k * 4 + p];
+            const kq = V[k * 4 + q];
+            V[k * 4 + p] = c * kp - s * kq;
+            V[k * 4 + q] = s * kp + c * kq;
+          }
+        }
+      }
+    }
+
+    let best = 0;
+    for (let i = 1; i < 4; i++) {
+      if (N[i * 4 + i] > N[best * 4 + best]) best = i;
+    }
+    const qw = V[0 * 4 + best];
+    const qx = V[1 * 4 + best];
+    const qy = V[2 * 4 + best];
+    const qz = V[3 * 4 + best];
+
+    // Rotation matrix from unit quaternion (qw, qx, qy, qz)
+    const r00 = 1 - 2 * (qy * qy + qz * qz);
+    const r01 = 2 * (qx * qy - qw * qz);
+    const r02 = 2 * (qx * qz + qw * qy);
+    const r10 = 2 * (qx * qy + qw * qz);
+    const r11 = 1 - 2 * (qx * qx + qz * qz);
+    const r12 = 2 * (qy * qz - qw * qx);
+    const r20 = 2 * (qx * qz - qw * qy);
+    const r21 = 2 * (qy * qz + qw * qx);
+    const r22 = 1 - 2 * (qx * qx + qy * qy);
+
+    return coords.map((c) => {
+      const dx = c[0] - cP[0];
+      const dy = c[1] - cP[1];
+      const dz = c[2] - cP[2];
+      return [
+        r00 * dx + r01 * dy + r02 * dz + cQ[0],
+        r10 * dx + r11 * dy + r12 * dz + cQ[1],
+        r20 * dx + r21 * dy + r22 * dz + cQ[2],
+      ];
+    });
+  },
+
+  /**
+   * Rigidly align `coords` onto `refCoords` (proper rotation + translation,
+   * det(R) = +1) via Horn's unit-quaternion Kabsch solution. Keeps `pivot`
+   * fixed if supplied (single fixed point). Used during path continuation so
+   * unanchored sketches never suffer principal-axis sign flips.
+   */
+  alignToReference(coords, refCoords, { pivot = null } = {}) {
+    if (!Array.isArray(coords) || !Array.isArray(refCoords) || coords.length !== refCoords.length) {
+      console.error('euclidean3.alignToReference: mismatched coordinate arrays');
+      throw new TypeError('alignToReference requires two equal-length arrays of 3D coordinates');
+    }
+    const N = coords.length;
+    if (N === 0) return [];
+    let cp = [0, 0, 0];
+    let cq = [0, 0, 0];
+    if (pivot) {
+      cp = pivot.slice();
+      cq = pivot.slice();
+    } else {
+      for (let i = 0; i < N; i++) {
+        cp = add(cp, coords[i]);
+        cq = add(cq, refCoords[i]);
+      }
+      cp = scale(cp, 1 / N);
+      cq = scale(cq, 1 / N);
+    }
+    // Cross-covariance S[a][b] = sum_i (p_i - cp)_a * (q_i - cq)_b
+    let Sxx = 0, Sxy = 0, Sxz = 0;
+    let Syx = 0, Syy = 0, Syz = 0;
+    let Szx = 0, Szy = 0, Szz = 0;
+    for (let i = 0; i < N; i++) {
+      const px = coords[i][0] - cp[0];
+      const py = coords[i][1] - cp[1];
+      const pz = coords[i][2] - cp[2];
+      const qx = refCoords[i][0] - cq[0];
+      const qy = refCoords[i][1] - cq[1];
+      const qz = refCoords[i][2] - cq[2];
+      Sxx += px * qx; Sxy += px * qy; Sxz += px * qz;
+      Syx += py * qx; Syy += py * qy; Syz += py * qz;
+      Szx += pz * qx; Szy += pz * qy; Szz += pz * qz;
+    }
+    const scaleNorm = Math.hypot(Sxx, Sxy, Sxz, Syx, Syy, Syz, Szx, Szy, Szz);
+    if (scaleNorm < 1e-18) {
+      return coords.map((c) => add(sub(c, cp), cq));
+    }
+    // Symmetric 4x4 Horn matrix (row-major)
+    const M = [
+      Sxx + Syy + Szz, Syz - Szy,        Szx - Sxz,        Sxy - Syx,
+      Syz - Szy,       Sxx - Syy - Szz,  Sxy + Syx,        Szx + Sxz,
+      Szx - Sxz,       Sxy + Syx,       -Sxx + Syy - Szz,  Syz + Szy,
+      Sxy - Syx,       Szx + Sxz,        Syz + Szy,       -Sxx - Syy + Szz,
+    ];
+    const V = [
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1,
+    ];
+    // Cyclic Jacobi eigensolver for 4x4 symmetric matrix
+    const pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+    for (let sweep = 0; sweep < 50; sweep++) {
+      let off = 0;
+      for (const [p, q] of pairs) off += M[p * 4 + q] * M[p * 4 + q];
+      if (off < 1e-24 * scaleNorm * scaleNorm) break;
+      for (const [p, q] of pairs) {
+        const mpq = M[p * 4 + q];
+        if (Math.abs(mpq) < 1e-300) continue;
+        const theta = (M[q * 4 + q] - M[p * 4 + p]) / (2 * mpq);
+        const t = (theta >= 0 ? 1 : -1) / (Math.abs(theta) + Math.sqrt(theta * theta + 1));
+        const c = 1 / Math.sqrt(t * t + 1);
+        const s = t * c;
+        for (let k = 0; k < 4; k++) {
+          const kp = M[k * 4 + p];
+          const kq = M[k * 4 + q];
+          M[k * 4 + p] = c * kp - s * kq;
+          M[k * 4 + q] = s * kp + c * kq;
+        }
+        for (let k = 0; k < 4; k++) {
+          const pk = M[p * 4 + k];
+          const qk = M[q * 4 + k];
+          M[p * 4 + k] = c * pk - s * qk;
+          M[q * 4 + k] = s * pk + c * qk;
+        }
+        for (let k = 0; k < 4; k++) {
+          const kp = V[k * 4 + p];
+          const kq = V[k * 4 + q];
+          V[k * 4 + p] = c * kp - s * kq;
+          V[k * 4 + q] = s * kp + c * kq;
+        }
+      }
+    }
+    let best = 0;
+    for (let i = 1; i < 4; i++) if (M[i * 4 + i] > M[best * 4 + best]) best = i;
+    const w = V[0 * 4 + best];
+    const x = V[1 * 4 + best];
+    const y = V[2 * 4 + best];
+    const z = V[3 * 4 + best];
+    const r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - w * z), r02 = 2 * (x * z + w * y);
+    const r10 = 2 * (x * y + w * z), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - w * x);
+    const r20 = 2 * (x * z - w * y), r21 = 2 * (y * z + w * x), r22 = 1 - 2 * (x * x + y * y);
+    return coords.map((c) => {
+      const dx = c[0] - cp[0];
+      const dy = c[1] - cp[1];
+      const dz = c[2] - cp[2];
+      return [
+        r00 * dx + r01 * dy + r02 * dz + cq[0],
+        r10 * dx + r11 * dy + r12 * dz + cq[1],
+        r20 * dx + r21 * dy + r22 * dz + cq[2],
+      ];
+    });
+  },
+
+  toDisplay(c) {
+    if (!c) {
+      console.warn('euclidean3.toDisplay: received falsy coordinate, defaulting to [0, 0, 0]', c);
+      return [0, 0, 0];
+    }
+    return [c[0] ?? 0, c[1] ?? 0, c[2] ?? 0];
+  },
+
+  fromDisplay(d) {
+    if (!d || d.length < 3) {
+      console.error('euclidean3.fromDisplay: expected 3-element display coordinate', d);
+      throw new TypeError('fromDisplay requires a 3D coordinate');
+    }
+    return [d[0], d[1], d[2]];
+  },
+
+  origin() {
+    return [0, 0, 0];
+  },
 };
+
 __exp["euclidean3"] = euclidean3;
 
   },
@@ -1424,38 +1770,44 @@ __exp["euclidean3"] = euclidean3;
  * Measures geodesic distance between two points in the given space.
  */
 const distanceKind = {
-    id: 'distance',
-    arity: {points: 2},
-    spaces: '*',
-    unit: 'length',
-    syntax: 'distance <A> <B>',
-    description: 'Geodesic distance between two points',
-    measure(coords, space) {
-        if (!space || typeof space.distance !== 'function') {
-            const err = new TypeError('Invalid space: active space must provide a distance(p1, p2) method.');
-            console.error('[measures:distanceKind] Invalid space parameter:', space);
-            throw err;
-        }
+  id: 'distance',
+  arity: { points: 2 },
+  spaces: '*',
+  unit: 'length',
+  syntax: 'distance <A> <B>',
+  description: 'Geodesic distance between two points',
+  measure(coords, space) {
+    if (!space || typeof space.distance !== 'function') {
+      const err = new TypeError(
+        'Invalid space: active space must provide a distance(p1, p2) method.'
+      );
+      console.error('[measures:distanceKind] Invalid space parameter:', space);
+      throw err;
+    }
 
-        if (!Array.isArray(coords) || coords.length < 2 || coords[0] == null || coords[1] == null) {
-            const err = new Error(
-                `distanceKind requires coordinate arrays for 2 points, but received: ${coords ? coords.length : 'non-array'}`
-            );
-            console.error('[measures:distanceKind] Invalid coords array:', coords);
-            throw err;
-        }
+    if (!Array.isArray(coords) || coords.length < 2 || coords[0] == null || coords[1] == null) {
+      const err = new Error(
+        `distanceKind requires coordinate arrays for 2 points, but received: ${coords ? coords.length : 'non-array'}`
+      );
+      console.error('[measures:distanceKind] Invalid coords array:', coords);
+      throw err;
+    }
 
-        try {
-            const d = space.distance(coords[0], coords[1]);
-            if (typeof d !== 'number' || Number.isNaN(d) || !Number.isFinite(d)) {
-                console.warn('[measures:distanceKind] Non-finite distance calculated:', {coords, space, result: d});
-            }
-            return d;
-        } catch (e) {
-            console.error('[measures:distanceKind] Exception while computing distance:', e);
-            throw e;
-        }
-    },
+    try {
+      const d = space.distance(coords[0], coords[1]);
+      if (typeof d !== 'number' || Number.isNaN(d) || !Number.isFinite(d)) {
+        console.warn('[measures:distanceKind] Non-finite distance calculated:', {
+          coords,
+          space,
+          result: d,
+        });
+      }
+      return d;
+    } catch (e) {
+      console.error('[measures:distanceKind] Exception while computing distance:', e);
+      throw e;
+    }
+  },
 };
 
 /**
@@ -1463,45 +1815,55 @@ const distanceKind = {
  * Measures interior angle at middle point B of triplet A, B, C in the given space.
  */
 const angleKind = {
-    id: 'angle',
-    arity: {points: 3},
-    spaces: '*',
-    unit: 'angle',
-    syntax: 'angle <A> <B> <C>',
-    description: 'Interior angle at the middle point B of the triplet A B C',
-    measure(coords, space) {
-        if (!space || typeof space.angle !== 'function') {
-            const err = new TypeError('Invalid space: active space must provide an angle(p1, p2, p3) method.');
-            console.error('[measures:angleKind] Invalid space parameter:', space);
-            throw err;
-        }
+  id: 'angle',
+  arity: { points: 3 },
+  spaces: '*',
+  unit: 'angle',
+  syntax: 'angle <A> <B> <C>',
+  description: 'Interior angle at the middle point B of the triplet A B C',
+  measure(coords, space) {
+    if (!space || typeof space.angle !== 'function') {
+      const err = new TypeError(
+        'Invalid space: active space must provide an angle(p1, p2, p3) method.'
+      );
+      console.error('[measures:angleKind] Invalid space parameter:', space);
+      throw err;
+    }
 
-        if (!Array.isArray(coords) || coords.length < 3 || coords[0] == null || coords[1] == null || coords[2] == null) {
-            const err = new Error(
-                `angleKind requires coordinate arrays for 3 points, but received: ${coords ? coords.length : 'non-array'}`
-            );
-            console.error('[measures:angleKind] Invalid coords array:', coords);
-            throw err;
-        }
+    if (
+      !Array.isArray(coords) ||
+      coords.length < 3 ||
+      coords[0] == null ||
+      coords[1] == null ||
+      coords[2] == null
+    ) {
+      const err = new Error(
+        `angleKind requires coordinate arrays for 3 points, but received: ${coords ? coords.length : 'non-array'}`
+      );
+      console.error('[measures:angleKind] Invalid coords array:', coords);
+      throw err;
+    }
 
-        try {
-            const theta = space.angle(coords[0], coords[1], coords[2]);
-            if (typeof theta !== 'number' || Number.isNaN(theta) || !Number.isFinite(theta)) {
-                console.warn('[measures:angleKind] Non-finite angle calculated:', {coords, space, result: theta});
-            }
-            return theta;
-        } catch (e) {
-            console.error('[measures:angleKind] Exception while computing angle:', e);
-            throw e;
-        }
-    },
+    try {
+      const theta = space.angle(coords[0], coords[1], coords[2]);
+      if (typeof theta !== 'number' || Number.isNaN(theta) || !Number.isFinite(theta)) {
+        console.warn('[measures:angleKind] Non-finite angle calculated:', {
+          coords,
+          space,
+          result: theta,
+        });
+      }
+      return theta;
+    } catch (e) {
+      console.error('[measures:angleKind] Exception while computing angle:', e);
+      throw e;
+    }
+  },
 };
 
 const builtinConstraintKinds = [distanceKind, angleKind];
 
-const constraintKindRegistry = new Map(
-    builtinConstraintKinds.map((kind) => [kind.id, kind])
-);
+const constraintKindRegistry = new Map(builtinConstraintKinds.map((kind) => [kind.id, kind]));
 
 /**
  * Retrieves a constraint kind definition by identifier.
@@ -1509,11 +1871,11 @@ const constraintKindRegistry = new Map(
  * @returns {object|undefined} The constraint kind definition or undefined if not found.
  */
 function getConstraintKind(id) {
-    if (typeof id !== 'string') {
-        console.warn('[measures:getConstraintKind] Expected string id, received:', id);
-        return undefined;
-    }
-    return constraintKindRegistry.get(id);
+  if (typeof id !== 'string') {
+    console.warn('[measures:getConstraintKind] Expected string id, received:', id);
+    return undefined;
+  }
+  return constraintKindRegistry.get(id);
 }
 
 /**
@@ -1521,16 +1883,21 @@ function getConstraintKind(id) {
  * @param {object} kind - Constraint kind definition.
  */
 function registerConstraintKind(kind) {
-    if (!kind || typeof kind.id !== 'string' || typeof kind.measure !== 'function') {
-        const err = new TypeError('Constraint kind must be an object with string "id" and "measure(coords, space)" method.');
-        console.error('[measures:registerConstraintKind] Invalid kind definition:', kind);
-        throw err;
-    }
-    if (constraintKindRegistry.has(kind.id)) {
-        console.warn(`[measures:registerConstraintKind] Overriding existing constraint kind "${kind.id}".`);
-    }
-    constraintKindRegistry.set(kind.id, kind);
+  if (!kind || typeof kind.id !== 'string' || typeof kind.measure !== 'function') {
+    const err = new TypeError(
+      'Constraint kind must be an object with string "id" and "measure(coords, space)" method.'
+    );
+    console.error('[measures:registerConstraintKind] Invalid kind definition:', kind);
+    throw err;
+  }
+  if (constraintKindRegistry.has(kind.id)) {
+    console.warn(
+      `[measures:registerConstraintKind] Overriding existing constraint kind "${kind.id}".`
+    );
+  }
+  constraintKindRegistry.set(kind.id, kind);
 }
+
 __exp["getConstraintKind"] = getConstraintKind;
 __exp["registerConstraintKind"] = registerConstraintKind;
 __exp["distanceKind"] = distanceKind;
@@ -1546,227 +1913,237 @@ const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const TARGET_KINDS = ['value', 'variable', 'minimize', 'maximize', 'atLeast', 'atMost'];
 
 function cloneDeep(v) {
-    try {
-        return typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v));
-    } catch (err) {
-        console.error('[model] cloneDeep failed to clone value:', err);
-        throw err;
-    }
+  try {
+    return typeof structuredClone === 'function'
+      ? structuredClone(v)
+      : JSON.parse(JSON.stringify(v));
+  } catch (err) {
+    console.error('[model] cloneDeep failed to clone value:', err);
+    throw err;
+  }
 }
 
 function defaultView() {
-    return {
-        camera: {
-            position: [300, 250, 400],
-            target: [50, 40, 20],
-            up: [0, 0, 1],
-            projection: 'perspective',
-            fov: 45,
-        },
-        grid: 'xy',
-        showSeeds: true,
-        showLabels: true,
-        showAxes: true,
-    };
+  return {
+    camera: {
+      position: [300, 250, 400],
+      target: [50, 40, 20],
+      up: [0, 0, 1],
+      projection: 'perspective',
+      fov: 45,
+    },
+    grid: 'xy',
+    showSeeds: true,
+    showLabels: true,
+    showAxes: true,
+  };
 }
 
 function defaultSolverSettings() {
-    return {
-        method: 'gauss-newton',
-        maxIterations: 200,
-        tolerance: 1e-6,
-        objectiveScale: 0.001,
-        frame: 'auto',
-    };
+  return {
+    method: 'gauss-newton',
+    maxIterations: 200,
+    tolerance: 1e-6,
+    objectiveScale: 0.001,
+    frame: 'auto',
+  };
 }
 
 /** Build a normalized sketch document from a partial one. */
 function createSketch(partial = {}) {
-    const src = cloneDeep(partial ?? {});
-    const view = defaultView();
-    const sketch = {
-        version: 1,
-        space: src.space ?? 'euclidean3',
-        units: {length: 'mm', angle: 'deg', ...(src.units ?? {})},
-        variables: [],
-        points: [],
-        constraints: [],
-        entities: Array.isArray(src.entities) ? src.entities : [],
-        macros: Array.isArray(src.macros) ? src.macros : [],
-        macroCalls: Array.isArray(src.macroCalls) ? src.macroCalls : [],
-        scenarios: Array.isArray(src.scenarios)
-            ? src.scenarios.map((s) => ({
-                id: s.id,
-                points: {...(s.points ?? {})},
-                variables: {...(s.variables ?? {})},
-            }))
-            : [],
-        extensions: src.extensions && typeof src.extensions === 'object' ? src.extensions : {}, // free-form settings bag for extensions
-        solver: {...defaultSolverSettings(), ...(src.solver ?? {})},
-        view: {...view, ...(src.view ?? {}), camera: {...view.camera, ...(src.view?.camera ?? {})}},
-    };
-    for (const v of src.variables ?? []) addVariable(sketch, v);
-    for (const p of src.points ?? []) addPoint(sketch, p);
-    for (const c of src.constraints ?? []) addConstraint(sketch, c);
-    return sketch;
+  const src = cloneDeep(partial ?? {});
+  const view = defaultView();
+  const sketch = {
+    version: 1,
+    space: src.space ?? 'euclidean3',
+    units: { length: 'mm', angle: 'deg', ...(src.units ?? {}) },
+    variables: [],
+    points: [],
+    constraints: [],
+    entities: Array.isArray(src.entities) ? src.entities : [],
+    macros: Array.isArray(src.macros) ? src.macros : [],
+    macroCalls: Array.isArray(src.macroCalls) ? src.macroCalls : [],
+    scenarios: Array.isArray(src.scenarios)
+      ? src.scenarios.map((s) => ({
+          id: s.id,
+          points: { ...(s.points ?? {}) },
+          variables: { ...(s.variables ?? {}) },
+        }))
+      : [],
+    paths: Array.isArray(src.paths)
+      ? src.paths.map((p) => normalizePathRecord(p))
+      : [],
+    extensions: src.extensions && typeof src.extensions === 'object' ? src.extensions : {}, // free-form settings bag for extensions
+    solver: { ...defaultSolverSettings(), ...(src.solver ?? {}) },
+    view: { ...view, ...(src.view ?? {}), camera: { ...view.camera, ...(src.view?.camera ?? {}) } },
+  };
+  for (const v of src.variables ?? []) addVariable(sketch, v);
+  for (const p of src.points ?? []) addPoint(sketch, p);
+  for (const c of src.constraints ?? []) addConstraint(sketch, c);
+  return sketch;
 }
 
 function cloneSketch(sketch) {
-    return cloneDeep(sketch);
+  return cloneDeep(sketch);
 }
 
 // ---- ids & lookup -----------------------------------------------------
 
 function takenNames(sketch) {
-    const taken = new Set();
-    for (const v of sketch.variables) {
-        taken.add(v.id);
-        taken.add(v.name);
-    }
-    for (const p of sketch.points) {
-        taken.add(p.id);
-        taken.add(p.label);
-    }
-    for (const c of sketch.constraints) taken.add(c.id);
-    for (const e of sketch.entities) taken.add(e.id);
-    for (const m of sketch.macroCalls) taken.add(m.id);
-    for (const s of sketch.scenarios ?? []) taken.add(s.id);
-    return taken;
+  const taken = new Set();
+  for (const v of sketch.variables) {
+    taken.add(v.id);
+    taken.add(v.name);
+  }
+  for (const p of sketch.points) {
+    taken.add(p.id);
+    taken.add(p.label);
+  }
+  for (const c of sketch.constraints) taken.add(c.id);
+  for (const e of sketch.entities) taken.add(e.id);
+  for (const m of sketch.macroCalls) taken.add(m.id);
+  for (const s of sketch.scenarios ?? []) taken.add(s.id);
+  for (const p of sketch.paths ?? []) taken.add(p.id);
+  return taken;
 }
 
 function nextId(sketch, prefix) {
-    const taken = takenNames(sketch);
-    let n = 1;
-    while (taken.has(prefix + n)) n++;
-    return prefix + n;
+  const taken = takenNames(sketch);
+  let n = 1;
+  while (taken.has(prefix + n)) n++;
+  return prefix + n;
 }
 
 function uniqueName(sketch, base) {
-    const taken = takenNames(sketch);
-    if (!taken.has(base)) return base;
-    let n = 1;
-    while (taken.has(base + n)) n++;
-    return base + n;
+  const taken = takenNames(sketch);
+  if (!taken.has(base)) return base;
+  let n = 1;
+  while (taken.has(base + n)) n++;
+  return base + n;
 }
 
 function findPoint(sketch, ref) {
-    return (
-        sketch.points.find((p) => p.id === ref) ?? sketch.points.find((p) => p.label === ref) ?? null
-    );
+  return (
+    sketch.points.find((p) => p.id === ref) ?? sketch.points.find((p) => p.label === ref) ?? null
+  );
 }
 
 function findVariable(sketch, ref) {
-    return (
-        sketch.variables.find((v) => v.id === ref) ??
-        sketch.variables.find((v) => v.name === ref) ??
-        null
-    );
+  return (
+    sketch.variables.find((v) => v.id === ref) ??
+    sketch.variables.find((v) => v.name === ref) ??
+    null
+  );
 }
 
 function findConstraint(sketch, ref) {
-    return sketch.constraints.find((c) => c.id === ref) ?? null;
+  return sketch.constraints.find((c) => c.id === ref) ?? null;
 }
 
 function findMacroCall(sketch, ref) {
-    return sketch.macroCalls.find((m) => m.id === ref) ?? null;
+  return sketch.macroCalls.find((m) => m.id === ref) ?? null;
 }
 
 function findScenario(sketch, ref) {
-    return (sketch.scenarios ?? []).find((s) => s.id === ref) ?? null;
+  return (sketch.scenarios ?? []).find((s) => s.id === ref) ?? null;
+}
+
+function findPath(sketch, ref) {
+  return (sketch.paths ?? []).find((p) => p.id === ref) ?? null;
 }
 
 function pointPosition(point) {
-    if (!point) {
-        console.warn('[model] pointPosition called with null or undefined point');
-        return null;
-    }
-    return point.solved ?? point.seed;
+  if (!point) {
+    console.warn('[model] pointPosition called with null or undefined point');
+    return null;
+  }
+  return point.solved ?? point.seed;
 }
 
 function sameCoords(a, b) {
-    if (!a || !b || a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-12) return false;
-    return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-12) return false;
+  return true;
 }
 
 // ---- editing ----------------------------------------------------------
 
 function addVariable(sketch, spec = {}) {
-    const id = spec.id ?? nextId(sketch, 'V');
-    if (sketch.variables.some((v) => v.id === id)) {
-        console.error(`[model] addVariable: Duplicate variable id '${id}'`);
-        throw new Error(`Duplicate variable id '${id}'`);
-    }
-    const v = {
-        id,
-        name: spec.name ?? id,
-        value: Number.isFinite(spec.value) ? spec.value : 0,
-        unit: spec.unit,
-        locked: spec.locked ?? false,
-    };
-    if (spec.solved != null) v.solved = spec.solved;
-    if (spec.macro) v.macro = spec.macro;
-    if (spec.shared) v.shared = true; // one unknown across all scenarios
-    sketch.variables.push(v);
-    return v;
+  const id = spec.id ?? nextId(sketch, 'V');
+  if (sketch.variables.some((v) => v.id === id)) {
+    console.error(`[model] addVariable: Duplicate variable id '${id}'`);
+    throw new Error(`Duplicate variable id '${id}'`);
+  }
+  const v = {
+    id,
+    name: spec.name ?? id,
+    value: Number.isFinite(spec.value) ? spec.value : 0,
+    unit: spec.unit,
+    locked: spec.locked ?? false,
+  };
+  if (spec.solved != null) v.solved = spec.solved;
+  if (spec.macro) v.macro = spec.macro;
+  if (spec.shared) v.shared = true; // one unknown across all scenarios
+  sketch.variables.push(v);
+  return v;
 }
 
 function addPoint(sketch, spec = {}) {
-    const id = spec.id ?? nextId(sketch, 'P');
-    if (sketch.points.some((p) => p.id === id)) {
-        console.error(`[model] addPoint: Duplicate point id '${id}'`);
-        throw new Error(`Duplicate point id '${id}'`);
-    }
-    const p = {
-        id,
-        label: spec.label ?? id,
-        seed: Array.isArray(spec.seed) ? spec.seed.map(Number) : [0, 0, 0],
-        fixed: spec.fixed ?? false,
-    };
-    if (Array.isArray(spec.solved)) p.solved = spec.solved.slice();
-    if (spec.macro) p.macro = spec.macro;
-    if (spec.role) p.role = spec.role; // registry point role (extension-defined preset)
-    if (spec.export === false) p.export = false; // exported unless explicitly hidden
-    sketch.points.push(p);
-    return p;
+  const id = spec.id ?? nextId(sketch, 'P');
+  if (sketch.points.some((p) => p.id === id)) {
+    console.error(`[model] addPoint: Duplicate point id '${id}'`);
+    throw new Error(`Duplicate point id '${id}'`);
+  }
+  const p = {
+    id,
+    label: spec.label ?? id,
+    seed: Array.isArray(spec.seed) ? spec.seed.map(Number) : [0, 0, 0],
+    fixed: spec.fixed ?? false,
+  };
+  if (Array.isArray(spec.solved)) p.solved = spec.solved.slice();
+  if (spec.macro) p.macro = spec.macro;
+  if (spec.role) p.role = spec.role; // registry point role (extension-defined preset)
+  if (spec.export === false) p.export = false; // exported unless explicitly hidden
+  sketch.points.push(p);
+  return p;
 }
 
 function addConstraint(sketch, spec = {}) {
-    if (typeof spec.type !== 'string') {
-        console.error('[model] addConstraint: Constraint needs a type', spec);
-        throw new Error('Constraint needs a type');
-    }
-    if (!Array.isArray(spec.points)) {
-        console.error(`[model] addConstraint: Constraint '${spec.type}' needs a points array`, spec);
-        throw new Error(`Constraint '${spec.type}' needs a points array`);
-    }
-    const id = spec.id ?? nextId(sketch, 'C');
-    if (sketch.constraints.some((c) => c.id === id)) {
-        console.error(`[model] addConstraint: Duplicate constraint id '${id}'`);
-        throw new Error(`Duplicate constraint id '${id}'`);
-    }
-    const c = {
-        id,
-        type: spec.type,
-        points: spec.points.slice(),
-        target: spec.target ? {...spec.target} : {kind: 'value', value: 0},
-        weight: Number.isFinite(spec.weight) ? spec.weight : 1,
-        enabled: spec.enabled ?? true,
-    };
-    if (spec.note) c.note = spec.note;
-    if (spec.macro) c.macro = spec.macro;
-    if (spec.params && Object.keys(spec.params).length) c.params = {...spec.params};
-    sketch.constraints.push(c);
-    return c;
+  if (typeof spec.type !== 'string') {
+    console.error('[model] addConstraint: Constraint needs a type', spec);
+    throw new Error('Constraint needs a type');
+  }
+  if (!Array.isArray(spec.points)) {
+    console.error(`[model] addConstraint: Constraint '${spec.type}' needs a points array`, spec);
+    throw new Error(`Constraint '${spec.type}' needs a points array`);
+  }
+  const id = spec.id ?? nextId(sketch, 'C');
+  if (sketch.constraints.some((c) => c.id === id)) {
+    console.error(`[model] addConstraint: Duplicate constraint id '${id}'`);
+    throw new Error(`Duplicate constraint id '${id}'`);
+  }
+  const c = {
+    id,
+    type: spec.type,
+    points: spec.points.slice(),
+    target: spec.target ? { ...spec.target } : { kind: 'value', value: 0 },
+    weight: Number.isFinite(spec.weight) ? spec.weight : 1,
+    enabled: spec.enabled ?? true,
+  };
+  if (spec.note) c.note = spec.note;
+  if (spec.macro) c.macro = spec.macro;
+  if (spec.params && Object.keys(spec.params).length) c.params = { ...spec.params };
+  sketch.constraints.push(c);
+  return c;
 }
 
 /** Stable structural identity of a constraint (type + ordered points). */
 function constraintKey(c) {
-    if (!c || !c.type || !Array.isArray(c.points)) {
-        console.warn('[model] constraintKey: Invalid constraint object', c);
-        return '';
-    }
-    return `${c.type}|${c.points.join(',')}`;
+  if (!c || !c.type || !Array.isArray(c.points)) {
+    console.warn('[model] constraintKey: Invalid constraint object', c);
+    return '';
+  }
+  return `${c.type}|${c.points.join(',')}`;
 }
 
 /**
@@ -1776,49 +2153,57 @@ function constraintKey(c) {
  * dependent targets to its current value. Returns the removed record or null.
  */
 function removeEntity(sketch, ref) {
-    const p = findPoint(sketch, ref);
-    if (p) {
-        sketch.points = sketch.points.filter((x) => x !== p);
-        sketch.constraints = sketch.constraints.filter((c) => !c.points.includes(p.id));
-        for (const s of sketch.scenarios ?? []) {
-            delete s.points?.[p.id];
-            delete s.points?.[p.label];
-        }
-        return {kind: 'point', item: p};
+  const p = findPoint(sketch, ref);
+  if (p) {
+    sketch.points = sketch.points.filter((x) => x !== p);
+    sketch.constraints = sketch.constraints.filter((c) => !c.points.includes(p.id));
+    for (const s of sketch.scenarios ?? []) {
+      delete s.points?.[p.id];
+      delete s.points?.[p.label];
     }
-    const v = findVariable(sketch, ref);
-    if (v) {
-        for (const c of sketch.constraints) {
-            if (c.target?.ref !== v.id) continue;
-            c.target = {kind: c.target.kind === 'variable' ? 'value' : c.target.kind, value: v.value};
-        }
-        sketch.variables = sketch.variables.filter((x) => x !== v);
-        for (const s of sketch.scenarios ?? []) {
-            delete s.variables?.[v.id];
-            delete s.variables?.[v.name];
-        }
-        return {kind: 'variable', item: v};
+    return { kind: 'point', item: p };
+  }
+  const v = findVariable(sketch, ref);
+  if (v) {
+    for (const c of sketch.constraints) {
+      if (c.target?.ref !== v.id) continue;
+      c.target = { kind: c.target.kind === 'variable' ? 'value' : c.target.kind, value: v.value };
     }
-    const c = findConstraint(sketch, ref);
-    if (c) {
-        sketch.constraints = sketch.constraints.filter((x) => x !== c);
-        return {kind: 'constraint', item: c};
+    sketch.variables = sketch.variables.filter((x) => x !== v);
+    for (const s of sketch.scenarios ?? []) {
+      delete s.variables?.[v.id];
+      delete s.variables?.[v.name];
     }
-    const m = findMacroCall(sketch, ref);
-    if (m) {
-        sketch.macroCalls = sketch.macroCalls.filter((x) => x !== m);
-        sketch.points = sketch.points.filter((x) => x.macro !== m.id);
-        sketch.variables = sketch.variables.filter((x) => x.macro !== m.id);
-        sketch.constraints = sketch.constraints.filter((x) => x.macro !== m.id);
-        return {kind: 'macroCall', item: m};
-    }
-    const s = findScenario(sketch, ref);
-    if (s) {
-        sketch.scenarios = sketch.scenarios.filter((x) => x !== s);
-        return {kind: 'scenario', item: s};
-    }
-    console.warn(`[model] removeEntity: Entity not found for reference '${ref}'`);
-    return null;
+    return { kind: 'variable', item: v };
+  }
+  const c = findConstraint(sketch, ref);
+  if (c) {
+    sketch.constraints = sketch.constraints.filter((x) => x !== c);
+    return { kind: 'constraint', item: c };
+  }
+  const m = findMacroCall(sketch, ref);
+  if (m) {
+    sketch.macroCalls = sketch.macroCalls.filter((x) => x !== m);
+    sketch.points = sketch.points.filter((x) => x.macro !== m.id);
+    sketch.variables = sketch.variables.filter((x) => x.macro !== m.id);
+    sketch.constraints = sketch.constraints.filter((x) => x.macro !== m.id);
+    return { kind: 'macroCall', item: m };
+  }
+  const s = findScenario(sketch, ref);
+  if (s) {
+    sketch.scenarios = sketch.scenarios.filter((x) => x !== s);
+    sketch.paths = (sketch.paths ?? []).filter(
+      (p) => !Array.isArray(p.scenarios) || !p.scenarios.includes(s.id)
+    );
+    return { kind: 'scenario', item: s };
+  }
+  const pathRec = findPath(sketch, ref);
+  if (pathRec) {
+    sketch.paths = sketch.paths.filter((x) => x !== pathRec);
+    return { kind: 'path', item: pathRec };
+  }
+  console.warn(`[model] removeEntity: Entity not found for reference '${ref}'`);
+  return null;
 }
 
 // ---- scenarios --------------------------------------------------------
@@ -1828,192 +2213,266 @@ function removeEntity(sketch, ref) {
  * (`variables[idOrName] = number`) that a stacked solve applies per block.
  */
 function defineScenario(sketch, spec = {}) {
-    if (typeof spec.id !== 'string' || !spec.id) {
-        console.error('[model] defineScenario: Scenario needs a valid non-empty string id', spec);
-        throw new Error('Scenario needs an id');
-    }
-    const record = {
-        id: spec.id,
-        points: {...(spec.points ?? {})},
-        variables: {...(spec.variables ?? {})},
-    };
-    if (!Array.isArray(sketch.scenarios)) sketch.scenarios = [];
-    const i = sketch.scenarios.findIndex((s) => s.id === spec.id);
-    if (i >= 0) sketch.scenarios[i] = record;
-    else sketch.scenarios.push(record);
-    return record;
+  if (typeof spec.id !== 'string' || !spec.id) {
+    console.error('[model] defineScenario: Scenario needs a valid non-empty string id', spec);
+    throw new Error('Scenario needs an id');
+  }
+  const record = {
+    id: spec.id,
+    points: { ...(spec.points ?? {}) },
+    variables: { ...(spec.variables ?? {}) },
+  };
+  if (!Array.isArray(sketch.scenarios)) sketch.scenarios = [];
+  const i = sketch.scenarios.findIndex((s) => s.id === spec.id);
+  if (i >= 0) sketch.scenarios[i] = record;
+  else sketch.scenarios.push(record);
+  return record;
+}
+
+// ---- paths ------------------------------------------------------------
+function normalizePathRecord(spec = {}) {
+  const record = {
+    id: spec.id,
+    scenarios: Array.isArray(spec.scenarios) ? spec.scenarios.slice() : [],
+  };
+  if (spec.closed) record.closed = true;
+  if (spec.tolerance != null && Number.isFinite(Number(spec.tolerance)))
+    record.tolerance = Number(spec.tolerance);
+  if (spec.variableTolerance != null && Number.isFinite(Number(spec.variableTolerance)))
+    record.variableTolerance = Number(spec.variableTolerance);
+  if (spec.residualTolerance != null && Number.isFinite(Number(spec.residualTolerance)))
+    record.residualTolerance = Number(spec.residualTolerance);
+  if (spec.maxDepth != null && Number.isFinite(Number(spec.maxDepth)))
+    record.maxDepth = Math.floor(Number(spec.maxDepth));
+  if (spec.maxKeyframes != null && Number.isFinite(Number(spec.maxKeyframes)))
+    record.maxKeyframes = Math.floor(Number(spec.maxKeyframes));
+  if (spec.sharedPolicy) record.sharedPolicy = spec.sharedPolicy;
+  return record;
+}
+
+/**
+ * Define (or replace) a named parametric interpolation path connecting two or
+ * more scenarios.
+ */
+function definePath(sketch, spec = {}) {
+  if (typeof spec.id !== 'string' || !spec.id) {
+    console.error('[model] definePath: Path needs a valid non-empty string id', spec);
+    throw new Error('Path needs an id');
+  }
+  if (!Array.isArray(spec.scenarios) || spec.scenarios.length < 2) {
+    console.error('[model] definePath: Path needs at least 2 scenarios', spec);
+    throw new Error('Path needs at least 2 scenarios');
+  }
+  const record = normalizePathRecord(spec);
+  if (!Array.isArray(sketch.paths)) sketch.paths = [];
+  const i = sketch.paths.findIndex((p) => p.id === spec.id);
+  if (i >= 0) sketch.paths[i] = record;
+  else sketch.paths.push(record);
+  return record;
 }
 
 /** Clone a sketch with a scenario's overrides written into seeds and values. */
 function applyScenario(sketch, scenario) {
-    const out = cloneSketch(sketch);
-    const s = typeof scenario === 'string' ? findScenario(out, scenario) : scenario;
-    if (!s) {
-        console.error(`[model] applyScenario: Unknown scenario '${scenario}'`);
-        throw new Error(`Unknown scenario '${scenario}'`);
+  const out = cloneSketch(sketch);
+  const s = typeof scenario === 'string' ? findScenario(out, scenario) : scenario;
+  if (!s) {
+    console.error(`[model] applyScenario: Unknown scenario '${scenario}'`);
+    throw new Error(`Unknown scenario '${scenario}'`);
+  }
+  for (const [ref, coords] of Object.entries(s.points ?? {})) {
+    const p = findPoint(out, ref);
+    if (p) {
+      p.seed = coords.map(Number);
+      delete p.solved;
+    } else {
+      console.warn(
+        `[model] applyScenario: Point '${ref}' referenced in scenario '${s.id}' not found`
+      );
     }
-    for (const [ref, coords] of Object.entries(s.points ?? {})) {
-        const p = findPoint(out, ref);
-        if (p) {
-            p.seed = coords.map(Number);
-            delete p.solved;
-        } else {
-            console.warn(`[model] applyScenario: Point '${ref}' referenced in scenario '${s.id}' not found`);
-        }
+  }
+  for (const [ref, value] of Object.entries(s.variables ?? {})) {
+    const v = findVariable(out, ref);
+    if (v) {
+      v.value = Number(value);
+      delete v.solved;
+    } else {
+      console.warn(
+        `[model] applyScenario: Variable '${ref}' referenced in scenario '${s.id}' not found`
+      );
     }
-    for (const [ref, value] of Object.entries(s.variables ?? {})) {
-        const v = findVariable(out, ref);
-        if (v) {
-            v.value = Number(value);
-            delete v.solved;
-        } else {
-            console.warn(`[model] applyScenario: Variable '${ref}' referenced in scenario '${s.id}' not found`);
-        }
-    }
-    return out;
+  }
+  return out;
 }
 
 function setVariable(sketch, ref, value) {
-    const v = findVariable(sketch, ref);
-    if (!v) {
-        console.error(`[model] setVariable: Unknown variable '${ref}'`);
-        throw new Error(`Unknown variable '${ref}'`);
-    }
-    v.value = Number(value);
-    delete v.solved;
-    return v;
+  const v = findVariable(sketch, ref);
+  if (!v) {
+    console.error(`[model] setVariable: Unknown variable '${ref}'`);
+    throw new Error(`Unknown variable '${ref}'`);
+  }
+  v.value = Number(value);
+  delete v.solved;
+  return v;
 }
 
 function movePoint(sketch, ref, seed) {
-    const p = findPoint(sketch, ref);
-    if (!p) {
-        console.error(`[model] movePoint: Unknown point '${ref}'`);
-        throw new Error(`Unknown point '${ref}'`);
-    }
-    if (!Array.isArray(seed)) {
-        console.error(`[model] movePoint: Expected array for seed, received:`, seed);
-        throw new Error(`Invalid seed for point '${ref}': expected array`);
-    }
-    p.seed = seed.map(Number);
-    delete p.solved;
-    return p;
+  const p = findPoint(sketch, ref);
+  if (!p) {
+    console.error(`[model] movePoint: Unknown point '${ref}'`);
+    throw new Error(`Unknown point '${ref}'`);
+  }
+  if (!Array.isArray(seed)) {
+    console.error(`[model] movePoint: Expected array for seed, received:`, seed);
+    throw new Error(`Invalid seed for point '${ref}': expected array`);
+  }
+  p.seed = seed.map(Number);
+  delete p.solved;
+  return p;
 }
 
 /** Discard the solution; points fall back to their seeds. */
 function resetSolution(sketch) {
-    if (!sketch || !Array.isArray(sketch.points) || !Array.isArray(sketch.variables)) {
-        console.warn('[model] resetSolution: Invalid sketch object provided', sketch);
-        return sketch;
-    }
-    for (const p of sketch.points) delete p.solved;
-    for (const v of sketch.variables) delete v.solved;
+  if (!sketch || !Array.isArray(sketch.points) || !Array.isArray(sketch.variables)) {
+    console.warn('[model] resetSolution: Invalid sketch object provided', sketch);
     return sketch;
+  }
+  for (const p of sketch.points) delete p.solved;
+  for (const v of sketch.variables) delete v.solved;
+  return sketch;
 }
 
 /** Copy solved positions / values into seeds / values. */
 function adoptSolution(sketch) {
-    if (!sketch || !Array.isArray(sketch.points) || !Array.isArray(sketch.variables)) {
-        console.warn('[model] adoptSolution: Invalid sketch object provided', sketch);
-        return sketch;
-    }
-    for (const p of sketch.points) {
-        if (p.solved) p.seed = p.solved.slice();
-        delete p.solved;
-    }
-    for (const v of sketch.variables) {
-        if (v.solved != null) v.value = v.solved;
-        delete v.solved;
-    }
+  if (!sketch || !Array.isArray(sketch.points) || !Array.isArray(sketch.variables)) {
+    console.warn('[model] adoptSolution: Invalid sketch object provided', sketch);
     return sketch;
+  }
+  for (const p of sketch.points) {
+    if (p.solved) p.seed = p.solved.slice();
+    delete p.solved;
+  }
+  for (const v of sketch.variables) {
+    if (v.solved != null) v.value = v.solved;
+    delete v.solved;
+  }
+  return sketch;
 }
 
 // ---- validation -------------------------------------------------------
 
 function validateSketch(sketch, registry) {
-    const errors = [];
-    if (!registry) {
-        console.error('[model] validateSketch: registry is required for validation');
-        throw new Error('Registry is required for sketch validation');
-    }
-    if (!sketch) {
-        console.error('[model] validateSketch: sketch document is required');
-        throw new Error('Sketch document is required for validation');
-    }
-    const err = (path, message) => errors.push({path, message});
-    if (!registry.hasSpace(sketch.space)) err('space', `Unknown space '${sketch.space}'`);
-    const dim = registry.hasSpace(sketch.space) ? registry.getSpace(sketch.space).dim : null;
+  const errors = [];
+  if (!registry) {
+    console.error('[model] validateSketch: registry is required for validation');
+    throw new Error('Registry is required for sketch validation');
+  }
+  if (!sketch) {
+    console.error('[model] validateSketch: sketch document is required');
+    throw new Error('Sketch document is required for validation');
+  }
+  const err = (path, message) => errors.push({ path, message });
+  if (!registry.hasSpace(sketch.space)) err('space', `Unknown space '${sketch.space}'`);
+  const dim = registry.hasSpace(sketch.space) ? registry.getSpace(sketch.space).dim : null;
 
-    const ids = new Set();
-    const dup = (id, path) => {
-        if (ids.has(id)) err(path, `Duplicate id '${id}'`);
-        ids.add(id);
-    };
-    sketch.variables.forEach((v, i) => {
-        dup(v.id, `variables[${i}]`);
-        if (!Number.isFinite(v.value)) err(`variables[${i}].value`, 'Value must be a finite number');
-    });
-    sketch.points.forEach((p, i) => {
-        dup(p.id, `points[${i}]`);
-        if (!Array.isArray(p.seed) || (dim && p.seed.length !== dim))
-            err(`points[${i}].seed`, `Seed must have ${dim} coordinates`);
-        else if (p.seed.some((x) => !Number.isFinite(x)))
-            err(`points[${i}].seed`, 'Seed coordinates must be finite');
-    });
-    sketch.constraints.forEach((c, i) => {
-        dup(c.id, `constraints[${i}]`);
-        if (!registry.hasConstraintKind(c.type))
-            return err(`constraints[${i}].type`, `Unknown constraint kind '${c.type}'`);
-        const kind = registry.getConstraintKind(c.type);
-        if (!registry.kindSupportsSpace(kind, sketch.space))
-            err(`constraints[${i}].type`, `'${c.type}' is not available in space '${sketch.space}'`);
-        if (!registry.kindAccepts(kind, c.points.length))
-            err(`constraints[${i}].points`, `'${c.type}' needs ${arityText(kind)} points`);
-        for (const id of c.points)
-            if (!sketch.points.some((p) => p.id === id))
-                err(`constraints[${i}].points`, `Unknown point '${id}'`);
-        for (const prm of kind.params ?? []) {
-            if (c.params?.[prm.name] === undefined)
-                err(`constraints[${i}].params`, `'${c.type}' needs parameter '${prm.name}'`);
-            else if (Array.isArray(prm.values) && !prm.values.includes(c.params[prm.name]))
-                err(`constraints[${i}].params`, `'${prm.name}' must be one of ${prm.values.join(', ')}`);
-        }
-        const t = c.target ?? kind.defaultTarget ?? {kind: 'value', value: 0};
-        if (!TARGET_KINDS.includes(t.kind))
-            err(`constraints[${i}].target`, `Unknown target kind '${t.kind}'`);
-        if ((t.kind === 'variable' || t.ref != null) && !sketch.variables.some((v) => v.id === t.ref))
-            err(`constraints[${i}].target`, `Unknown variable '${t.ref}'`);
-    });
-    (sketch.scenarios ?? []).forEach((s, i) => {
-        if (typeof s.id !== 'string' || !IDENT_RE.test(s.id))
-            err(`scenarios[${i}].id`, 'Scenario id must be an identifier');
-        for (const [ref, coords] of Object.entries(s.points ?? {})) {
-            if (!findPoint(sketch, ref)) err(`scenarios[${i}].points`, `Unknown point '${ref}'`);
-            if (!Array.isArray(coords) || (dim && coords.length !== dim))
-                err(`scenarios[${i}].points.${ref}`, `Override must have ${dim} coordinates`);
-        }
-        for (const [ref, value] of Object.entries(s.variables ?? {})) {
-            if (!findVariable(sketch, ref)) err(`scenarios[${i}].variables`, `Unknown variable '${ref}'`);
-            if (!Number.isFinite(Number(value)))
-                err(`scenarios[${i}].variables.${ref}`, 'Value must be a finite number');
-        }
-    });
-    if (errors.length > 0) {
-        console.warn(`[model] validateSketch found ${errors.length} validation error(s):`, errors);
+  const ids = new Set();
+  const dup = (id, path) => {
+    if (ids.has(id)) err(path, `Duplicate id '${id}'`);
+    ids.add(id);
+  };
+  sketch.variables.forEach((v, i) => {
+    dup(v.id, `variables[${i}]`);
+    if (!Number.isFinite(v.value)) err(`variables[${i}].value`, 'Value must be a finite number');
+  });
+  sketch.points.forEach((p, i) => {
+    dup(p.id, `points[${i}]`);
+    if (!Array.isArray(p.seed) || (dim && p.seed.length !== dim))
+      err(`points[${i}].seed`, `Seed must have ${dim} coordinates`);
+    else if (p.seed.some((x) => !Number.isFinite(x)))
+      err(`points[${i}].seed`, 'Seed coordinates must be finite');
+  });
+  sketch.constraints.forEach((c, i) => {
+    dup(c.id, `constraints[${i}]`);
+    if (!registry.hasConstraintKind(c.type))
+      return err(`constraints[${i}].type`, `Unknown constraint kind '${c.type}'`);
+    const kind = registry.getConstraintKind(c.type);
+    if (!registry.kindSupportsSpace(kind, sketch.space))
+      err(`constraints[${i}].type`, `'${c.type}' is not available in space '${sketch.space}'`);
+    if (!registry.kindAccepts(kind, c.points.length))
+      err(`constraints[${i}].points`, `'${c.type}' needs ${arityText(kind)} points`);
+    for (const id of c.points)
+      if (!sketch.points.some((p) => p.id === id))
+        err(`constraints[${i}].points`, `Unknown point '${id}'`);
+    for (const prm of kind.params ?? []) {
+      if (c.params?.[prm.name] === undefined)
+        err(`constraints[${i}].params`, `'${c.type}' needs parameter '${prm.name}'`);
+      else if (Array.isArray(prm.values) && !prm.values.includes(c.params[prm.name]))
+        err(`constraints[${i}].params`, `'${prm.name}' must be one of ${prm.values.join(', ')}`);
     }
-    return errors;
+    const t = c.target ?? kind.defaultTarget ?? { kind: 'value', value: 0 };
+    if (!TARGET_KINDS.includes(t.kind))
+      err(`constraints[${i}].target`, `Unknown target kind '${t.kind}'`);
+    if ((t.kind === 'variable' || t.ref != null) && !sketch.variables.some((v) => v.id === t.ref))
+      err(`constraints[${i}].target`, `Unknown variable '${t.ref}'`);
+  });
+  (sketch.scenarios ?? []).forEach((s, i) => {
+    if (typeof s.id !== 'string' || !IDENT_RE.test(s.id))
+      err(`scenarios[${i}].id`, 'Scenario id must be an identifier');
+    for (const [ref, coords] of Object.entries(s.points ?? {})) {
+      if (!findPoint(sketch, ref)) err(`scenarios[${i}].points`, `Unknown point '${ref}'`);
+      if (!Array.isArray(coords) || (dim && coords.length !== dim))
+        err(`scenarios[${i}].points.${ref}`, `Override must have ${dim} coordinates`);
+    }
+    for (const [ref, value] of Object.entries(s.variables ?? {})) {
+      if (!findVariable(sketch, ref)) err(`scenarios[${i}].variables`, `Unknown variable '${ref}'`);
+      if (!Number.isFinite(Number(value)))
+        err(`scenarios[${i}].variables.${ref}`, 'Value must be a finite number');
+    }
+  });
+  (sketch.paths ?? []).forEach((pathRec, i) => {
+    if (typeof pathRec.id !== 'string' || !IDENT_RE.test(pathRec.id))
+      err(`paths[${i}].id`, 'Path id must be an identifier');
+    if (!Array.isArray(pathRec.scenarios) || pathRec.scenarios.length < 2)
+      err(`paths[${i}].scenarios`, 'Path must reference at least 2 scenarios');
+    else {
+      for (const sid of pathRec.scenarios) {
+        if (!findScenario(sketch, sid))
+          err(`paths[${i}].scenarios`, `Unknown scenario '${sid}'`);
+      }
+    }
+    if (pathRec.tolerance != null && !(Number(pathRec.tolerance) > 0))
+      err(`paths[${i}].tolerance`, 'Path tolerance must be a positive number');
+    if (pathRec.variableTolerance != null && !(Number(pathRec.variableTolerance) > 0))
+      err(`paths[${i}].variableTolerance`, 'Path variableTolerance must be a positive number');
+    if (pathRec.residualTolerance != null && !(Number(pathRec.residualTolerance) > 0))
+      err(`paths[${i}].residualTolerance`, 'Path residualTolerance must be a positive number');
+    if (pathRec.maxDepth != null && !(Number(pathRec.maxDepth) >= 1))
+      err(`paths[${i}].maxDepth`, 'Path maxDepth must be >= 1');
+    if (pathRec.maxKeyframes != null && !(Number(pathRec.maxKeyframes) >= 2))
+      err(`paths[${i}].maxKeyframes`, 'Path maxKeyframes must be >= 2');
+    if (
+      pathRec.sharedPolicy != null &&
+      !['lock', 'interpolate', 'free'].includes(pathRec.sharedPolicy)
+    )
+      err(`paths[${i}].sharedPolicy`, "Path sharedPolicy must be 'lock', 'interpolate', or 'free'");
+  });
+  if (errors.length > 0) {
+    console.warn(`[model] validateSketch found ${errors.length} validation error(s):`, errors);
+  }
+  return errors;
 }
 
 // ---- built-in entity kind ---------------------------------------------
 
 const pointEntityKind = {
-    id: 'point',
-    schema: {id: 'string', label: 'string', seed: 'number[dim]', fixed: 'boolean'},
-    unknowns(entity, space) {
-        return entity.fixed
-            ? []
-            : Array.from({length: space.dim}, (_, k) => ({entity: entity.id, index: k}));
-    },
+  id: 'point',
+  schema: { id: 'string', label: 'string', seed: 'number[dim]', fixed: 'boolean' },
+  unknowns(entity, space) {
+    return entity.fixed
+      ? []
+      : Array.from({ length: space.dim }, (_, k) => ({ entity: entity.id, index: k }));
+  },
 };
+
 __exp["cloneDeep"] = cloneDeep;
 __exp["defaultView"] = defaultView;
 __exp["defaultSolverSettings"] = defaultSolverSettings;
@@ -2026,6 +2485,7 @@ __exp["findVariable"] = findVariable;
 __exp["findConstraint"] = findConstraint;
 __exp["findMacroCall"] = findMacroCall;
 __exp["findScenario"] = findScenario;
+__exp["findPath"] = findPath;
 __exp["pointPosition"] = pointPosition;
 __exp["sameCoords"] = sameCoords;
 __exp["addVariable"] = addVariable;
@@ -2034,6 +2494,7 @@ __exp["addConstraint"] = addConstraint;
 __exp["constraintKey"] = constraintKey;
 __exp["removeEntity"] = removeEntity;
 __exp["defineScenario"] = defineScenario;
+__exp["definePath"] = definePath;
 __exp["applyScenario"] = applyScenario;
 __exp["setVariable"] = setVariable;
 __exp["movePoint"] = movePoint;
@@ -2051,111 +2512,111 @@ __exp["pointEntityKind"] = pointEntityKind;
 const {statusFor} = __req("core/problem.js");
 
 const sq = (v) => {
-    let s = 0;
-    for (let i = 0; i < v.length; i++) s += v[i] * v[i];
-    return s;
+  let s = 0;
+  for (let i = 0; i < v.length; i++) s += v[i] * v[i];
+  return s;
 };
 
 function jacobian(problem, x) {
-    const n = x.length;
-    const m = problem.m;
-    const J = new Float64Array(m * n);
-    const xp = Float64Array.from(x);
-    for (let j = 0; j < n; j++) {
-        const h = 1e-6 * Math.max(1, Math.abs(x[j]));
-        xp[j] = x[j] + h;
-        const rp = problem.residuals(xp);
-        xp[j] = x[j] - h;
-        const rm = problem.residuals(xp);
-        xp[j] = x[j];
-        for (let i = 0; i < m; i++) J[i * n + j] = (rp[i] - rm[i]) / (2 * h);
-    }
-    return J;
+  const n = x.length;
+  const m = problem.m;
+  const J = new Float64Array(m * n);
+  const xp = Float64Array.from(x);
+  for (let j = 0; j < n; j++) {
+    const h = 1e-6 * Math.max(1, Math.abs(x[j]));
+    xp[j] = x[j] + h;
+    const rp = problem.residuals(xp);
+    xp[j] = x[j] - h;
+    const rm = problem.residuals(xp);
+    xp[j] = x[j];
+    for (let i = 0; i < m; i++) J[i * n + j] = (rp[i] - rm[i]) / (2 * h);
+  }
+  return J;
 }
 
 function normalEquations(J, r, m, n) {
-    const JtJ = new Float64Array(n * n);
-    const Jtr = new Float64Array(n);
-    for (let i = 0; i < m; i++) {
-        const row = i * n;
-        for (let a = 0; a < n; a++) {
-            const ja = J[row + a];
-            if (ja === 0) continue;
-            Jtr[a] += ja * r[i];
-            for (let b = a; b < n; b++) JtJ[a * n + b] += ja * J[row + b];
-        }
+  const JtJ = new Float64Array(n * n);
+  const Jtr = new Float64Array(n);
+  for (let i = 0; i < m; i++) {
+    const row = i * n;
+    for (let a = 0; a < n; a++) {
+      const ja = J[row + a];
+      if (ja === 0) continue;
+      Jtr[a] += ja * r[i];
+      for (let b = a; b < n; b++) JtJ[a * n + b] += ja * J[row + b];
     }
-    for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) JtJ[a * n + b] = JtJ[b * n + a];
-    return {JtJ, Jtr};
+  }
+  for (let a = 0; a < n; a++) for (let b = 0; b < a; b++) JtJ[a * n + b] = JtJ[b * n + a];
+  return { JtJ, Jtr };
 }
 
 /** Solve A x = b (A: n×n row-major) by Gaussian elimination with pivoting. */
 function solveLinear(A, b, n) {
-    const M = Float64Array.from(A);
-    const v = Float64Array.from(b);
-    for (let col = 0; col < n; col++) {
-        let piv = col;
-        for (let r = col + 1; r < n; r++)
-            if (Math.abs(M[r * n + col]) > Math.abs(M[piv * n + col])) piv = r;
-        const pv = M[piv * n + col];
-        if (Math.abs(pv) < 1e-14) return null;
-        if (piv !== col) {
-            for (let k = 0; k < n; k++) {
-                const t = M[col * n + k];
-                M[col * n + k] = M[piv * n + k];
-                M[piv * n + k] = t;
-            }
-            const t = v[col];
-            v[col] = v[piv];
-            v[piv] = t;
-        }
-        for (let r = col + 1; r < n; r++) {
-            const f = M[r * n + col] / pv;
-            if (f === 0) continue;
-            for (let k = col; k < n; k++) M[r * n + k] -= f * M[col * n + k];
-            v[r] -= f * v[col];
-        }
+  const M = Float64Array.from(A);
+  const v = Float64Array.from(b);
+  for (let col = 0; col < n; col++) {
+    let piv = col;
+    for (let r = col + 1; r < n; r++)
+      if (Math.abs(M[r * n + col]) > Math.abs(M[piv * n + col])) piv = r;
+    const pv = M[piv * n + col];
+    if (Math.abs(pv) < 1e-14) return null;
+    if (piv !== col) {
+      for (let k = 0; k < n; k++) {
+        const t = M[col * n + k];
+        M[col * n + k] = M[piv * n + k];
+        M[piv * n + k] = t;
+      }
+      const t = v[col];
+      v[col] = v[piv];
+      v[piv] = t;
     }
-    const x = new Float64Array(n);
-    for (let r = n - 1; r >= 0; r--) {
-        let s = v[r];
-        for (let k = r + 1; k < n; k++) s -= M[r * n + k] * x[k];
-        x[r] = s / M[r * n + r];
+    for (let r = col + 1; r < n; r++) {
+      const f = M[r * n + col] / pv;
+      if (f === 0) continue;
+      for (let k = col; k < n; k++) M[r * n + k] -= f * M[col * n + k];
+      v[r] -= f * v[col];
     }
-    return x;
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = v[r];
+    for (let k = r + 1; k < n; k++) s -= M[r * n + k] * x[k];
+    x[r] = s / M[r * n + r];
+  }
+  return x;
 }
 
 /** Numerical rank of an m×n row-major matrix. */
 function matrixRank(J, m, n) {
-    if (m === 0 || n === 0) return 0;
-    const M = Float64Array.from(J);
-    let maxAbs = 0;
-    for (let i = 0; i < M.length; i++) maxAbs = Math.max(maxAbs, Math.abs(M[i]));
-    if (maxAbs === 0) return 0;
-    const tol = 1e-7 * maxAbs;
-    let rank = 0;
-    let row = 0;
-    for (let col = 0; col < n && row < m; col++) {
-        let piv = row;
-        for (let r = row + 1; r < m; r++)
-            if (Math.abs(M[r * n + col]) > Math.abs(M[piv * n + col])) piv = r;
-        if (Math.abs(M[piv * n + col]) <= tol) continue;
-        if (piv !== row) {
-            for (let k = 0; k < n; k++) {
-                const t = M[row * n + k];
-                M[row * n + k] = M[piv * n + k];
-                M[piv * n + k] = t;
-            }
-        }
-        for (let r = row + 1; r < m; r++) {
-            const f = M[r * n + col] / M[row * n + col];
-            if (f === 0) continue;
-            for (let k = col; k < n; k++) M[r * n + k] -= f * M[row * n + k];
-        }
-        row++;
-        rank++;
+  if (m === 0 || n === 0) return 0;
+  const M = Float64Array.from(J);
+  let maxAbs = 0;
+  for (let i = 0; i < M.length; i++) maxAbs = Math.max(maxAbs, Math.abs(M[i]));
+  if (maxAbs === 0) return 0;
+  const tol = 1e-7 * maxAbs;
+  let rank = 0;
+  let row = 0;
+  for (let col = 0; col < n && row < m; col++) {
+    let piv = row;
+    for (let r = row + 1; r < m; r++)
+      if (Math.abs(M[r * n + col]) > Math.abs(M[piv * n + col])) piv = r;
+    if (Math.abs(M[piv * n + col]) <= tol) continue;
+    if (piv !== row) {
+      for (let k = 0; k < n; k++) {
+        const t = M[row * n + k];
+        M[row * n + k] = M[piv * n + k];
+        M[piv * n + k] = t;
+      }
     }
-    return rank;
+    for (let r = row + 1; r < m; r++) {
+      const f = M[r * n + col] / M[row * n + col];
+      if (f === 0) continue;
+      for (let k = col; k < n; k++) M[r * n + k] -= f * M[row * n + k];
+    }
+    row++;
+    rank++;
+  }
+  return rank;
 }
 
 /**
@@ -2163,168 +2624,168 @@ function matrixRank(J, m, n) {
  * (colour spaces) expose `rigidDof(fixedCount, dim)` and return 0.
  */
 function rigidBodyDof(problem) {
-    const dim = problem.dim;
-    if (problem.pointOffset.size === 0) return 0;
-    const f = problem.fixedPointCount;
-    const S = problem.scenarioCount ?? 1;
-    if (typeof problem.space?.rigidDof === 'function') return S * problem.space.rigidDof(f, dim);
-    let per;
-    if (dim === 3) per = f === 0 ? 6 : f === 1 ? 3 : f === 2 ? 1 : 0;
-    else {
-        // generic: translations + rotations, minus what fixed points remove
-        const full = dim + (dim * (dim - 1)) / 2;
-        per = f === 0 ? full : Math.max(0, full - dim - (f - 1) * (dim - 1));
-    }
-    return S * per;
+  const dim = problem.dim;
+  if (problem.pointOffset.size === 0) return 0;
+  const f = problem.fixedPointCount;
+  const S = problem.scenarioCount ?? 1;
+  if (typeof problem.space?.rigidDof === 'function') return S * problem.space.rigidDof(f, dim);
+  let per;
+  if (dim === 3) per = f === 0 ? 6 : f === 1 ? 3 : f === 2 ? 1 : 0;
+  else {
+    // generic: translations + rotations, minus what fixed points remove
+    const full = dim + (dim * (dim - 1)) / 2;
+    per = f === 0 ? full : Math.max(0, full - dim - (f - 1) * (dim - 1));
+  }
+  return S * per;
 }
 
 const gaussNewtonSolver = {
-    id: 'gauss-newton',
-    name: 'Damped Gauss-Newton (LM)',
+  id: 'gauss-newton',
+  name: 'Damped Gauss-Newton (LM)',
 
-    solve(problem, options = {}) {
-        const maxIterations = options.maxIterations ?? 200;
-        const tolerance = options.tolerance ?? 1e-6;
-        const n = problem.n;
-        const m = problem.m;
-        let x = Float64Array.from(problem.x0);
-        let r = problem.residuals(x);
-        let cost = sq(r);
-        let lambda = options.lambda ?? 1e-3;
-        let iterations = 0;
-        let stalled = false;
+  solve(problem, options = {}) {
+    const maxIterations = options.maxIterations ?? 200;
+    const tolerance = options.tolerance ?? 1e-6;
+    const n = problem.n;
+    const m = problem.m;
+    let x = Float64Array.from(problem.x0);
+    let r = problem.residuals(x);
+    let cost = sq(r);
+    let lambda = options.lambda ?? 1e-3;
+    let iterations = 0;
+    let stalled = false;
 
-        const eqNorm = (res) => {
-            let s = 0;
-            for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
-            return Math.sqrt(s);
-        };
-        const hasObjective = problem.terms.some((t) => !t.isEquality);
-        const satisfied = () => eqNorm(r) < tolerance && !hasObjective;
+    const eqNorm = (res) => {
+      let s = 0;
+      for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
+      return Math.sqrt(s);
+    };
+    const hasObjective = problem.terms.some((t) => !t.isEquality);
+    const satisfied = () => eqNorm(r) < tolerance && !hasObjective;
 
-        while (n > 0 && m > 0 && iterations < maxIterations && !stalled && !satisfied()) {
-            iterations++;
-            const J = jacobian(problem, x);
-            const {JtJ, Jtr} = normalEquations(J, r, m, n);
-            let accepted = false;
-            for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
-                const A = Float64Array.from(JtJ);
-                for (let i = 0; i < n; i++) A[i * n + i] += lambda * Math.max(JtJ[i * n + i], 1e-9);
-                const delta = solveLinear(
-                    A,
-                    Jtr.map((v) => -v),
-                    n
-                );
-                if (!delta) {
-                    lambda *= 10;
-                    continue;
-                }
-                const xn = Float64Array.from(x);
-                for (let i = 0; i < n; i++) xn[i] += delta[i];
-                problem.normalize(xn);
-                const rn = problem.residuals(xn);
-                const cn = sq(rn);
-                if (cn <= cost) {
-                    const decrease = cost - cn;
-                    const stepNorm = Math.sqrt(sq(delta));
-                    x = xn;
-                    r = rn;
-                    cost = cn;
-                    lambda = Math.max(lambda / 3, 1e-12);
-                    accepted = true;
-                    if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(x))) || decrease < 1e-16 * (1 + cost))
-                        stalled = true;
-                } else {
-                    lambda *= 4;
-                }
-            }
-            if (!accepted) stalled = true;
+    while (n > 0 && m > 0 && iterations < maxIterations && !stalled && !satisfied()) {
+      iterations++;
+      const J = jacobian(problem, x);
+      const { JtJ, Jtr } = normalEquations(J, r, m, n);
+      let accepted = false;
+      for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
+        const A = Float64Array.from(JtJ);
+        for (let i = 0; i < n; i++) A[i * n + i] += lambda * Math.max(JtJ[i * n + i], 1e-9);
+        const delta = solveLinear(
+          A,
+          Jtr.map((v) => -v),
+          n
+        );
+        if (!delta) {
+          lambda *= 10;
+          continue;
         }
-        // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
-        // Re-centre and align it so the free frame is deterministic and is not
-        // mistaken for under-constraint. Residuals are invariant, but recompute
-        // them anyway so the report matches the reported positions exactly.
-        const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
-        if (gaugeFixed) {
-            r = problem.residuals(x);
-            cost = sq(r);
+        const xn = Float64Array.from(x);
+        for (let i = 0; i < n; i++) xn[i] += delta[i];
+        problem.normalize(xn);
+        const rn = problem.residuals(xn);
+        const cn = sq(rn);
+        if (cn <= cost) {
+          const decrease = cost - cn;
+          const stepNorm = Math.sqrt(sq(delta));
+          x = xn;
+          r = rn;
+          cost = cn;
+          lambda = Math.max(lambda / 3, 1e-12);
+          accepted = true;
+          if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(x))) || decrease < 1e-16 * (1 + cost))
+            stalled = true;
+        } else {
+          lambda *= 4;
         }
+      }
+      if (!accepted) stalled = true;
+    }
+    // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
+    // Re-centre and align it so the free frame is deterministic and is not
+    // mistaken for under-constraint. Residuals are invariant, but recompute
+    // them anyway so the report matches the reported positions exactly.
+    const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
+    if (gaugeFixed) {
+      r = problem.residuals(x);
+      cost = sq(r);
+    }
 
-        const residualNorm = Math.sqrt(cost);
-        const equalityNorm = eqNorm(r);
-        const converged = equalityNorm < tolerance;
+    const residualNorm = Math.sqrt(cost);
+    const equalityNorm = eqNorm(r);
+    const converged = equalityNorm < tolerance;
 
-        const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
-        const rank = matrixRank(Jfinal, m, n);
-        const total = Math.max(0, n - rank);
-        const rigid = Math.min(rigidBodyDof(problem), total);
+    const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
+    const rank = matrixRank(Jfinal, m, n);
+    const total = Math.max(0, n - rank);
+    const rigid = Math.min(rigidBodyDof(problem), total);
 
-        problem.apply(x);
+    problem.apply(x);
 
-        const ms = problem.measures(x);
-        const perConstraint = problem.terms.map((t, i) => {
-            const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
-            const target = t.targetFn ? t.targetFn(x) : null;
-            let residual = null;
-            if (t.isEquality) {
-                const res = comps.map((mm) => t.residualOf(mm, x));
-                residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
-            }
-            let weighted = r[t.row];
-            if (t.size > 1) {
-                let s = 0;
-                for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
-                weighted = Math.sqrt(s);
-            }
-            return {
-                id: t.constraint.id,
-                type: t.constraint.type,
-                points: t.constraint.points.slice(),
-                scenario: t.scenario,
-                implicit: !!t.constraint.implicit,
-                measure: comps.length === 1 ? comps[0] : comps,
-                target,
-                targetKind: t.targetKind,
-                residual,
-                weighted,
-                violated: t.isInequality ? residual > tolerance : undefined,
-                status: t.isEquality ? statusFor(residual) : 'objective',
-            };
-        });
-        const perScenario =
-            problem.scenarios[0] != null
-                ? Object.fromEntries(
-                    problem.scenarios.map((id, si) => [
-                        id,
-                        {
-                            ...problem.solutionFor(x, si),
-                            residuals: perConstraint.filter((pc) => pc.scenario === id),
-                        },
-                    ])
-                )
-                : null;
+    const ms = problem.measures(x);
+    const perConstraint = problem.terms.map((t, i) => {
+      const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
+      const target = t.targetFn ? t.targetFn(x) : null;
+      let residual = null;
+      if (t.isEquality) {
+        const res = comps.map((mm) => t.residualOf(mm, x));
+        residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
+      }
+      let weighted = r[t.row];
+      if (t.size > 1) {
+        let s = 0;
+        for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
+        weighted = Math.sqrt(s);
+      }
+      return {
+        id: t.constraint.id,
+        type: t.constraint.type,
+        points: t.constraint.points.slice(),
+        scenario: t.scenario,
+        implicit: !!t.constraint.implicit,
+        measure: comps.length === 1 ? comps[0] : comps,
+        target,
+        targetKind: t.targetKind,
+        residual,
+        weighted,
+        violated: t.isInequality ? residual > tolerance : undefined,
+        status: t.isEquality ? statusFor(residual) : 'objective',
+      };
+    });
+    const perScenario =
+      problem.scenarios[0] != null
+        ? Object.fromEntries(
+            problem.scenarios.map((id, si) => [
+              id,
+              {
+                ...problem.solutionFor(x, si),
+                residuals: perConstraint.filter((pc) => pc.scenario === id),
+              },
+            ])
+          )
+        : null;
 
-        return {
-            solver: this.id,
-            converged,
-            stalled,
-            overConstrained: !converged && stalled,
-            underConstrained: total - rigid > 0,
-            gaugeFixed: !!gaugeFixed,
-            iterations,
-            residualNorm,
-            equalityNorm,
-            objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
-            unknowns: n,
-            equations: m,
-            rank,
-            dof: {total, rigid, real: total - rigid},
-            perConstraint,
-            perScenario,
-            scenarios: problem.scenarios,
-            x: Array.from(x),
-        };
-    },
+    return {
+      solver: this.id,
+      converged,
+      stalled,
+      overConstrained: !converged && stalled,
+      underConstrained: total - rigid > 0,
+      gaugeFixed: !!gaugeFixed,
+      iterations,
+      residualNorm,
+      equalityNorm,
+      objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
+      unknowns: n,
+      equations: m,
+      rank,
+      dof: { total, rigid, real: total - rigid },
+      perConstraint,
+      perScenario,
+      scenarios: problem.scenarios,
+      x: Array.from(x),
+    };
+  },
 };
 
 __exp["solveLinear"] = solveLinear;
@@ -2349,25 +2810,25 @@ const components = (m) => (Array.isArray(m) ? m : [m]);
 
 /** Residual of one measure component against its target. */
 function residualFor(targetKind, m, target) {
-    switch (targetKind) {
-        case 'atLeast':
-            return Math.max(0, target - m);
-        case 'atMost':
-            return Math.max(0, m - target);
-        case 'minimize':
-            return m;
-        case 'maximize':
-            return 1 / (Math.abs(m) + MAX_EPS);
-        default:
-            return m - target;
-    }
+  switch (targetKind) {
+    case 'atLeast':
+      return Math.max(0, target - m);
+    case 'atMost':
+      return Math.max(0, m - target);
+    case 'minimize':
+      return m;
+    case 'maximize':
+      return 1 / (Math.abs(m) + MAX_EPS);
+    default:
+      return m - target;
+  }
 }
 
 /** The sketch's constraints plus implicit ones contributed by extensions. */
 function effectiveConstraints(sketch, reg = defaultRegistry) {
-    const implicit =
-        typeof reg.implicitConstraintsFor === 'function' ? reg.implicitConstraintsFor(sketch) : [];
-    return implicit.length ? [...sketch.constraints, ...implicit] : sketch.constraints;
+  const implicit =
+    typeof reg.implicitConstraintsFor === 'function' ? reg.implicitConstraintsFor(sketch) : [];
+  return implicit.length ? [...sketch.constraints, ...implicit] : sketch.constraints;
 }
 
 /**
@@ -2376,350 +2837,352 @@ function effectiveConstraints(sketch, reg = defaultRegistry) {
  * scenario object, or an array of ids / objects. Always returns ≥ 1 entry.
  */
 function resolveScenarios(sketch, spec) {
-    const all = sketch.scenarios ?? [];
-    const byId = (id) => {
-        const s = all.find((x) => x.id === id);
-        if (!s) {
-            console.error(`[resolveScenarios] Unknown scenario '${id}'`);
-            throw new Error(`Unknown scenario '${id}'`);
-        }
-        return s;
-    };
-    let list;
-    if (spec == null || spec === false) list = [];
-    else if (spec === true || spec === 'all' || spec === 'scenarios') list = all;
-    else if (typeof spec === 'string') list = [byId(spec)];
-    else if (Array.isArray(spec)) list = spec.map((s) => (typeof s === 'string' ? byId(s) : s));
-    else list = [spec];
-    if (!list.length) return [{id: null, points: {}, variables: {}}];
-    return list.map((s) => ({
-        id: s.id ?? null,
-        points: s.points ?? {},
-        variables: s.variables ?? {},
-    }));
+  const all = sketch.scenarios ?? [];
+  const byId = (id) => {
+    const s = all.find((x) => x.id === id);
+    if (!s) {
+      console.error(`[resolveScenarios] Unknown scenario '${id}'`);
+      throw new Error(`Unknown scenario '${id}'`);
+    }
+    return s;
+  };
+  let list;
+  if (spec == null || spec === false) list = [];
+  else if (spec === true || spec === 'all' || spec === 'scenarios') list = all;
+  else if (typeof spec === 'string') list = [byId(spec)];
+  else if (Array.isArray(spec)) list = spec.map((s) => (typeof s === 'string' ? byId(s) : s));
+  else list = [spec];
+  if (!list.length) return [{ id: null, points: {}, variables: {} }];
+  return list.map((s) => ({
+    id: s.id ?? null,
+    points: s.points ?? {},
+    variables: s.variables ?? {},
+  }));
 }
 
 function buildProblem(sketch, reg = defaultRegistry, options = {}) {
-    const space = reg.getSpace(sketch.space);
-    const dim = space.dim;
-    const scenarios = resolveScenarios(sketch, options.scenarios);
-    const S = scenarios.length;
-    const primaryIndex = Math.max(
-        0,
-        scenarios.findIndex((s) => s.id === options.primary)
-    );
+  const space = reg.getSpace(sketch.space);
+  const dim = space.dim;
+  const scenarios = resolveScenarios(sketch, options.scenarios);
+  const S = scenarios.length;
+  const primaryIndex = Math.max(
+    0,
+    scenarios.findIndex((s) => s.id === options.primary)
+  );
 
-    const pointById = new Map(sketch.points.map((p) => [p.id, p]));
-    const varById = new Map(sketch.variables.map((v) => [v.id, v]));
-    const lookupPoint = (ref) =>
-        pointById.get(ref) ?? sketch.points.find((p) => p.label === ref) ?? null;
-    const lookupVar = (ref) =>
-        varById.get(ref) ?? sketch.variables.find((v) => v.name === ref) ?? null;
+  const pointById = new Map(sketch.points.map((p) => [p.id, p]));
+  const varById = new Map(sketch.variables.map((v) => [v.id, v]));
+  const lookupPoint = (ref) =>
+    pointById.get(ref) ?? sketch.points.find((p) => p.label === ref) ?? null;
+  const lookupVar = (ref) =>
+    varById.get(ref) ?? sketch.variables.find((v) => v.name === ref) ?? null;
 
-    // ---- scenario overrides (fixed positions, seeds, variable values) ----
-    const overrides = scenarios.map((s) => {
-        const pts = new Map();
-        const vars = new Map();
-        for (const [ref, c] of Object.entries(s.points)) {
-            const p = lookupPoint(ref);
-            if (!p) {
-                console.error(`[buildProblem] Scenario '${s.id}' overrides unknown point '${ref}'`);
-                throw new Error(`Scenario '${s.id}' overrides unknown point '${ref}'`);
-            }
-            if (!Array.isArray(c) || c.length !== dim) {
-                console.error(
-                    `[buildProblem] Scenario '${s.id}': override for '${ref}' needs ${dim} coordinates`
-                );
-                throw new Error(`Scenario '${s.id}': override for '${ref}' needs ${dim} coordinates`);
-            }
-            pts.set(p.id, c.map(Number));
-        }
-        for (const [ref, val] of Object.entries(s.variables)) {
-            const v = lookupVar(ref);
-            if (!v) {
-                console.error(`[buildProblem] Scenario '${s.id}' overrides unknown variable '${ref}'`);
-                throw new Error(`Scenario '${s.id}' overrides unknown variable '${ref}'`);
-            }
-            vars.set(v.id, Number(val));
-        }
-        return {pts, vars};
-    });
-    const seedOf = (si, p) => overrides[si].pts.get(p.id) ?? p.seed;
-    const valueOf = (si, v) => overrides[si].vars.get(v.id) ?? v.value ?? 0;
-
-    // ---- layout ----------------------------------------------------------
-    const key = (si, id) => `${si}:${id}`;
-    const layout = [];
-    let n = 0;
-    const pointOffset = new Map();
-    for (let si = 0; si < S; si++) {
-        for (const p of sketch.points) {
-            if (p.fixed) continue;
-            pointOffset.set(key(si, p.id), n);
-            layout.push({
-                kind: 'point',
-                id: p.id,
-                scenario: scenarios[si].id,
-                scenarioIndex: si,
-                offset: n,
-                size: dim,
-            });
-            n += dim;
-        }
-    }
-    const varOffset = new Map();
-    for (const v of sketch.variables) {
-        if (v.locked) continue;
-        if (v.shared || S === 1) {
-            varOffset.set(key('*', v.id), n);
-            layout.push({
-                kind: 'variable',
-                id: v.id,
-                scenario: null,
-                scenarioIndex: null,
-                shared: S > 1,
-                offset: n,
-                size: 1,
-            });
-            n += 1;
-        } else {
-            for (let si = 0; si < S; si++) {
-                varOffset.set(key(si, v.id), n);
-                layout.push({
-                    kind: 'variable',
-                    id: v.id,
-                    scenario: scenarios[si].id,
-                    scenarioIndex: si,
-                    shared: false,
-                    offset: n,
-                    size: 1,
-                });
-                n += 1;
-            }
-        }
-    }
-    const pointOff = (si, id) => pointOffset.get(key(si, id));
-    const varOff = (si, id) => varOffset.get(key('*', id)) ?? varOffset.get(key(si, id));
-
-    const x0 = new Float64Array(n);
-    for (const item of layout) {
-        if (item.kind === 'point') {
-            const seed = seedOf(item.scenarioIndex, pointById.get(item.id));
-            for (let k = 0; k < dim; k++) x0[item.offset + k] = Number.isFinite(seed[k]) ? seed[k] : 0;
-        } else {
-            x0[item.offset] = valueOf(item.scenarioIndex ?? 0, varById.get(item.id));
-        }
-    }
-
-    const objectiveScale = sketch.solver?.objectiveScale ?? 0.001;
-    const frameMode = sketch.solver?.frame ?? 'auto';
-    const fixedPoints = sketch.points.filter((p) => p.fixed);
-
-    // ---- terms -----------------------------------------------------------
-    const terms = [];
-    const constraints = effectiveConstraints(sketch, reg);
-    for (let si = 0; si < S; si++) {
-        for (const c of constraints) {
-            if (c.enabled === false) continue;
-            const kind = reg.getConstraintKind(c.type);
-            if (!reg.kindSupportsSpace(kind, sketch.space)) {
-                console.error(
-                    `[buildProblem] Constraint '${c.id}': kind '${c.type}' is not available in space '${sketch.space}'`
-                );
-                throw new Error(
-                    `Constraint '${c.id}': kind '${c.type}' is not available in space '${sketch.space}'`
-                );
-            }
-            const range = arityRange(kind);
-            if (c.points.length < range.min || c.points.length > range.max) {
-                console.error(`[buildProblem] Constraint '${c.id}': '${c.type}' needs ${arityText(kind)} points`);
-                throw new Error(`Constraint '${c.id}': '${c.type}' needs ${arityText(kind)} points`);
-            }
-            for (const id of c.points) {
-                if (!pointById.has(id)) {
-                    console.error(`[buildProblem] Constraint '${c.id}' references unknown point '${id}'`);
-                    throw new Error(`Constraint '${c.id}' references unknown point '${id}'`);
-                }
-            }
-            const w = Math.sqrt(Math.max(c.weight ?? 1, 0));
-            const t = c.target ?? kind.defaultTarget ?? {kind: 'value', value: 0};
-            const variableTarget = (ref) => {
-                const v = varById.get(ref);
-                if (!v) {
-                    console.error(`[buildProblem] Constraint '${c.id}' references unknown variable '${ref}'`);
-                    throw new Error(`Constraint '${c.id}' references unknown variable '${ref}'`);
-                }
-                const o = varOff(si, v.id);
-                return o === undefined ? () => valueOf(si, v) : (x) => x[o];
-            };
-            let targetFn = null;
-            if (t.kind === 'variable') targetFn = variableTarget(t.ref);
-            else if (t.kind === 'value' || isInequalityTarget(t.kind)) {
-                if (t.ref != null) targetFn = variableTarget(t.ref);
-                else {
-                    const val = Number(t.value ?? 0);
-                    targetFn = () => val;
-                }
-            } else if (!isObjectiveTarget(t.kind)) {
-                console.error(`[buildProblem] Constraint '${c.id}': unknown target kind '${t.kind}'`);
-                throw new Error(`Constraint '${c.id}': unknown target kind '${t.kind}'`);
-            }
-            const isEquality = !isObjectiveTarget(t.kind);
-            terms.push({
-                constraint: c,
-                kind,
-                scenario: scenarios[si].id,
-                scenarioIndex: si,
-                pointIds: c.points.slice(),
-                params: c.params ?? {},
-                targetFn,
-                targetKind: t.kind,
-                isEquality,
-                isInequality: isInequalityTarget(t.kind),
-                w: isEquality ? w : w * Math.sqrt(objectiveScale),
-                residualOf: (m, x) => residualFor(t.kind, m, targetFn ? targetFn(x) : 0),
-                size: 1,
-                row: 0,
-            });
-        }
-    }
-
-    function positions(x, si = primaryIndex) {
-        const pos = new Map();
-        for (const p of sketch.points) {
-            const o = pointOff(si, p.id);
-            pos.set(p.id, o === undefined ? seedOf(si, p) : Array.prototype.slice.call(x, o, o + dim));
-        }
-        return pos;
-    }
-
-    function measureTerm(t, pos) {
-        let m = t.kind.measure(
-            t.pointIds.map((id) => pos.get(id)),
-            space,
-            t.params,
-            t.constraint
+  // ---- scenario overrides (fixed positions, seeds, variable values) ----
+  const overrides = scenarios.map((s) => {
+    const pts = new Map();
+    const vars = new Map();
+    for (const [ref, c] of Object.entries(s.points)) {
+      const p = lookupPoint(ref);
+      if (!p) {
+        console.error(`[buildProblem] Scenario '${s.id}' overrides unknown point '${ref}'`);
+        throw new Error(`Scenario '${s.id}' overrides unknown point '${ref}'`);
+      }
+      if (!Array.isArray(c) || c.length !== dim) {
+        console.error(
+          `[buildProblem] Scenario '${s.id}': override for '${ref}' needs ${dim} coordinates`
         );
-        if (Array.isArray(m) && !t.isEquality) m = Math.hypot(...m); // objectives act on the norm
-        return m;
+        throw new Error(`Scenario '${s.id}': override for '${ref}' needs ${dim} coordinates`);
+      }
+      pts.set(p.id, c.map(Number));
     }
+    for (const [ref, val] of Object.entries(s.variables)) {
+      const v = lookupVar(ref);
+      if (!v) {
+        console.error(`[buildProblem] Scenario '${s.id}' overrides unknown variable '${ref}'`);
+        throw new Error(`Scenario '${s.id}' overrides unknown variable '${ref}'`);
+      }
+      vars.set(v.id, Number(val));
+    }
+    return { pts, vars };
+  });
+  const seedOf = (si, p) => overrides[si].pts.get(p.id) ?? p.seed;
+  const valueOf = (si, v) => overrides[si].vars.get(v.id) ?? v.value ?? 0;
 
-    function measures(x) {
-        const cache = new Array(S);
-        return terms.map((t) => {
-            if (!cache[t.scenarioIndex]) cache[t.scenarioIndex] = positions(x, t.scenarioIndex);
-            return measureTerm(t, cache[t.scenarioIndex]);
+  // ---- layout ----------------------------------------------------------
+  const key = (si, id) => `${si}:${id}`;
+  const layout = [];
+  let n = 0;
+  const pointOffset = new Map();
+  for (let si = 0; si < S; si++) {
+    for (const p of sketch.points) {
+      if (p.fixed) continue;
+      pointOffset.set(key(si, p.id), n);
+      layout.push({
+        kind: 'point',
+        id: p.id,
+        scenario: scenarios[si].id,
+        scenarioIndex: si,
+        offset: n,
+        size: dim,
+      });
+      n += dim;
+    }
+  }
+  const varOffset = new Map();
+  for (const v of sketch.variables) {
+    if (v.locked) continue;
+    if (v.shared || S === 1) {
+      varOffset.set(key('*', v.id), n);
+      layout.push({
+        kind: 'variable',
+        id: v.id,
+        scenario: null,
+        scenarioIndex: null,
+        shared: S > 1,
+        offset: n,
+        size: 1,
+      });
+      n += 1;
+    } else {
+      for (let si = 0; si < S; si++) {
+        varOffset.set(key(si, v.id), n);
+        layout.push({
+          kind: 'variable',
+          id: v.id,
+          scenario: scenarios[si].id,
+          scenarioIndex: si,
+          shared: false,
+          offset: n,
+          size: 1,
         });
+        n += 1;
+      }
     }
+  }
+  const pointOff = (si, id) => pointOffset.get(key(si, id));
+  const varOff = (si, id) => varOffset.get(key('*', id)) ?? varOffset.get(key(si, id));
 
-    // Measures may be vector-valued: one residual row per component.
-    const rows = [];
-    const ms0 = measures(x0);
-    terms.forEach((t, i) => {
-        t.size = components(ms0[i]).length;
-        t.row = rows.length;
-        for (let k = 0; k < t.size; k++) rows.push({term: t, component: k});
+  const x0 = new Float64Array(n);
+  for (const item of layout) {
+    if (item.kind === 'point') {
+      const seed = seedOf(item.scenarioIndex, pointById.get(item.id));
+      for (let k = 0; k < dim; k++) x0[item.offset + k] = Number.isFinite(seed[k]) ? seed[k] : 0;
+    } else {
+      x0[item.offset] = valueOf(item.scenarioIndex ?? 0, varById.get(item.id));
+    }
+  }
+
+  const objectiveScale = sketch.solver?.objectiveScale ?? 0.001;
+  const frameMode = sketch.solver?.frame ?? 'auto';
+  const fixedPoints = sketch.points.filter((p) => p.fixed);
+
+  // ---- terms -----------------------------------------------------------
+  const terms = [];
+  const constraints = effectiveConstraints(sketch, reg);
+  for (let si = 0; si < S; si++) {
+    for (const c of constraints) {
+      if (c.enabled === false) continue;
+      const kind = reg.getConstraintKind(c.type);
+      if (!reg.kindSupportsSpace(kind, sketch.space)) {
+        console.error(
+          `[buildProblem] Constraint '${c.id}': kind '${c.type}' is not available in space '${sketch.space}'`
+        );
+        throw new Error(
+          `Constraint '${c.id}': kind '${c.type}' is not available in space '${sketch.space}'`
+        );
+      }
+      const range = arityRange(kind);
+      if (c.points.length < range.min || c.points.length > range.max) {
+        console.error(
+          `[buildProblem] Constraint '${c.id}': '${c.type}' needs ${arityText(kind)} points`
+        );
+        throw new Error(`Constraint '${c.id}': '${c.type}' needs ${arityText(kind)} points`);
+      }
+      for (const id of c.points) {
+        if (!pointById.has(id)) {
+          console.error(`[buildProblem] Constraint '${c.id}' references unknown point '${id}'`);
+          throw new Error(`Constraint '${c.id}' references unknown point '${id}'`);
+        }
+      }
+      const w = Math.sqrt(Math.max(c.weight ?? 1, 0));
+      const t = c.target ?? kind.defaultTarget ?? { kind: 'value', value: 0 };
+      const variableTarget = (ref) => {
+        const v = varById.get(ref);
+        if (!v) {
+          console.error(`[buildProblem] Constraint '${c.id}' references unknown variable '${ref}'`);
+          throw new Error(`Constraint '${c.id}' references unknown variable '${ref}'`);
+        }
+        const o = varOff(si, v.id);
+        return o === undefined ? () => valueOf(si, v) : (x) => x[o];
+      };
+      let targetFn = null;
+      if (t.kind === 'variable') targetFn = variableTarget(t.ref);
+      else if (t.kind === 'value' || isInequalityTarget(t.kind)) {
+        if (t.ref != null) targetFn = variableTarget(t.ref);
+        else {
+          const val = Number(t.value ?? 0);
+          targetFn = () => val;
+        }
+      } else if (!isObjectiveTarget(t.kind)) {
+        console.error(`[buildProblem] Constraint '${c.id}': unknown target kind '${t.kind}'`);
+        throw new Error(`Constraint '${c.id}': unknown target kind '${t.kind}'`);
+      }
+      const isEquality = !isObjectiveTarget(t.kind);
+      terms.push({
+        constraint: c,
+        kind,
+        scenario: scenarios[si].id,
+        scenarioIndex: si,
+        pointIds: c.points.slice(),
+        params: c.params ?? {},
+        targetFn,
+        targetKind: t.kind,
+        isEquality,
+        isInequality: isInequalityTarget(t.kind),
+        w: isEquality ? w : w * Math.sqrt(objectiveScale),
+        residualOf: (m, x) => residualFor(t.kind, m, targetFn ? targetFn(x) : 0),
+        size: 1,
+        row: 0,
+      });
+    }
+  }
+
+  function positions(x, si = primaryIndex) {
+    const pos = new Map();
+    for (const p of sketch.points) {
+      const o = pointOff(si, p.id);
+      pos.set(p.id, o === undefined ? seedOf(si, p) : Array.prototype.slice.call(x, o, o + dim));
+    }
+    return pos;
+  }
+
+  function measureTerm(t, pos) {
+    let m = t.kind.measure(
+      t.pointIds.map((id) => pos.get(id)),
+      space,
+      t.params,
+      t.constraint
+    );
+    if (Array.isArray(m) && !t.isEquality) m = Math.hypot(...m); // objectives act on the norm
+    return m;
+  }
+
+  function measures(x) {
+    const cache = new Array(S);
+    return terms.map((t) => {
+      if (!cache[t.scenarioIndex]) cache[t.scenarioIndex] = positions(x, t.scenarioIndex);
+      return measureTerm(t, cache[t.scenarioIndex]);
     });
-    const m = rows.length;
+  }
 
-    function residuals(x) {
-        const ms = measures(x);
-        const r = new Float64Array(m);
-        for (let i = 0; i < terms.length; i++) {
-            const t = terms[i];
-            const comps = components(ms[i]);
-            for (let k = 0; k < t.size; k++) r[t.row + k] = t.w * t.residualOf(comps[k] ?? 0, x);
-        }
-        return r;
+  // Measures may be vector-valued: one residual row per component.
+  const rows = [];
+  const ms0 = measures(x0);
+  terms.forEach((t, i) => {
+    t.size = components(ms0[i]).length;
+    t.row = rows.length;
+    for (let k = 0; k < t.size; k++) rows.push({ term: t, component: k });
+  });
+  const m = rows.length;
+
+  function residuals(x) {
+    const ms = measures(x);
+    const r = new Float64Array(m);
+    for (let i = 0; i < terms.length; i++) {
+      const t = terms[i];
+      const comps = components(ms[i]);
+      for (let k = 0; k < t.size; k++) r[t.row + k] = t.w * t.residualOf(comps[k] ?? 0, x);
     }
+    return r;
+  }
 
-    function normalize(x) {
-        for (const item of layout) {
-            if (item.kind !== 'point') continue;
-            const c = space.normalize(Array.prototype.slice.call(x, item.offset, item.offset + dim));
-            for (let k = 0; k < dim; k++) x[item.offset + k] = c[k];
-        }
-        return x;
+  function normalize(x) {
+    for (const item of layout) {
+      if (item.kind !== 'point') continue;
+      const c = space.normalize(Array.prototype.slice.call(x, item.offset, item.offset + dim));
+      for (let k = 0; k < dim; k++) x[item.offset + k] = c[k];
     }
+    return x;
+  }
 
-    /**
-     * Rigid-body gauge fix. A sketch with no anchors is only defined up to a
-     * rigid motion (6 DOF in ℝ³; 3 with one fixed point). Instead of reporting
-     * that freedom as slack we pin it: each scenario's solved cloud is
-     * re-centred and aligned to its principal axes (a single fixed point stays
-     * put and acts as the pivot). Spaces without `alignFrame` (e.g. colour
-     * spaces, whose axes are absolute) opt out. Returns true when `x` changed.
-     */
-    function alignFrame(x) {
-        if (frameMode === 'none' || typeof space.alignFrame !== 'function') return false;
-        if (fixedPoints.length > 1 || pointOffset.size === 0) return false;
-        for (let si = 0; si < S; si++) {
-            const pos = positions(x, si);
-            const coords = sketch.points.map((p) => pos.get(p.id));
-            const pivot = fixedPoints.length ? pos.get(fixedPoints[0].id) : null;
-            const aligned = space.alignFrame(coords, {pivot});
-            sketch.points.forEach((p, i) => {
-                const o = pointOff(si, p.id);
-                if (o === undefined) return;
-                for (let k = 0; k < dim; k++) x[o + k] = aligned[i][k];
-            });
-        }
-        return true;
+  /**
+   * Rigid-body gauge fix. A sketch with no anchors is only defined up to a
+   * rigid motion (6 DOF in ℝ³; 3 with one fixed point). Instead of reporting
+   * that freedom as slack we pin it: each scenario's solved cloud is
+   * re-centred and aligned to its principal axes (a single fixed point stays
+   * put and acts as the pivot). Spaces without `alignFrame` (e.g. colour
+   * spaces, whose axes are absolute) opt out. Returns true when `x` changed.
+   */
+  function alignFrame(x) {
+    if (frameMode === 'none' || typeof space.alignFrame !== 'function') return false;
+    if (fixedPoints.length > 1 || pointOffset.size === 0) return false;
+    for (let si = 0; si < S; si++) {
+      const pos = positions(x, si);
+      const coords = sketch.points.map((p) => pos.get(p.id));
+      const pivot = fixedPoints.length ? pos.get(fixedPoints[0].id) : null;
+      const aligned = space.alignFrame(coords, { pivot });
+      sketch.points.forEach((p, i) => {
+        const o = pointOff(si, p.id);
+        if (o === undefined) return;
+        for (let k = 0; k < dim; k++) x[o + k] = aligned[i][k];
+      });
     }
+    return true;
+  }
 
-    /** Solution of one scenario as plain maps (`points[id]`, `variables[id]`). */
-    function solutionFor(x, si = primaryIndex) {
-        const pos = positions(x, si);
-        const points = {};
-        const variables = {};
-        for (const p of sketch.points) points[p.id] = Array.from(pos.get(p.id));
-        for (const v of sketch.variables) {
-            const o = varOff(si, v.id);
-            variables[v.id] = o === undefined ? valueOf(si, v) : x[o];
-        }
-        return {id: scenarios[si].id, points, variables};
+  /** Solution of one scenario as plain maps (`points[id]`, `variables[id]`). */
+  function solutionFor(x, si = primaryIndex) {
+    const pos = positions(x, si);
+    const points = {};
+    const variables = {};
+    for (const p of sketch.points) points[p.id] = Array.from(pos.get(p.id));
+    for (const v of sketch.variables) {
+      const o = varOff(si, v.id);
+      variables[v.id] = o === undefined ? valueOf(si, v) : x[o];
     }
+    return { id: scenarios[si].id, points, variables };
+  }
 
-    /** Write one scenario's solution (the primary one by default) into `target`. */
-    function apply(x, target = sketch, si = primaryIndex) {
-        const sol = solutionFor(x, si);
-        for (const p of target.points) if (sol.points[p.id]) p.solved = sol.points[p.id].slice();
-        for (const v of target.variables)
-            if (!v.locked && v.id in sol.variables) v.solved = sol.variables[v.id];
-        return target;
-    }
+  /** Write one scenario's solution (the primary one by default) into `target`. */
+  function apply(x, target = sketch, si = primaryIndex) {
+    const sol = solutionFor(x, si);
+    for (const p of target.points) if (sol.points[p.id]) p.solved = sol.points[p.id].slice();
+    for (const v of target.variables)
+      if (!v.locked && v.id in sol.variables) v.solved = sol.variables[v.id];
+    return target;
+  }
 
-    return {
-        sketch,
-        space,
-        dim,
-        n,
-        m,
-        layout,
-        x0,
-        terms,
-        rows,
-        scenarios: scenarios.map((s) => s.id),
-        scenarioCount: S,
-        primaryIndex,
-        pointOffset,
-        varOffset,
-        fixedPointCount: fixedPoints.length,
-        frameMode,
-        positions,
-        measures,
-        residuals,
-        normalize,
-        alignFrame,
-        solutionFor,
-        apply,
-    };
+  return {
+    sketch,
+    space,
+    dim,
+    n,
+    m,
+    layout,
+    x0,
+    terms,
+    rows,
+    scenarios: scenarios.map((s) => s.id),
+    scenarioCount: S,
+    primaryIndex,
+    pointOffset,
+    varOffset,
+    fixedPointCount: fixedPoints.length,
+    frameMode,
+    positions,
+    measures,
+    residuals,
+    normalize,
+    alignFrame,
+    solutionFor,
+    apply,
+  };
 }
 
 function statusFor(residual, tol = 1e-3) {
-    const a = Math.abs(residual);
-    if (!Number.isFinite(a)) return 'error';
-    return a <= tol ? 'ok' : a <= tol * 1000 ? 'warn' : 'bad';
+  const a = Math.abs(residual);
+  if (!Number.isFinite(a)) return 'error';
+  return a <= tol ? 'ok' : a <= tol * 1000 ? 'warn' : 'bad';
 }
 
 /**
@@ -2728,87 +3191,89 @@ function statusFor(residual, tol = 1e-3) {
  * `scenario` set, that scenario's overrides stand in for missing solutions.
  */
 function evaluateConstraints(
-    sketch,
-    reg = defaultRegistry,
-    {useSolved = true, scenario = null} = {}
+  sketch,
+  reg = defaultRegistry,
+  { useSolved = true, scenario = null } = {}
 ) {
-    const space = reg.hasSpace(sketch.space) ? reg.getSpace(sketch.space) : null;
-    const scen = scenario ? ((sketch.scenarios ?? []).find((s) => s.id === scenario) ?? null) : null;
-    const pointById = new Map(sketch.points.map((p) => [p.id, p]));
-    const varById = new Map(sketch.variables.map((v) => [v.id, v]));
-    return effectiveConstraints(sketch, reg).map((c) => {
-        const out = {
-            id: c.id,
-            type: c.type,
-            measure: null,
-            target: null,
-            targetKind: null,
-            residual: null,
-            status: 'none',
-            error: null,
-            implicit: !!c.implicit,
-        };
-        if (!space) {
-            console.error(`[evaluateConstraints] Unknown space '${sketch.space}'`);
-            return Object.assign(out, {status: 'error', error: `Unknown space '${sketch.space}'`});
-        }
-        if (!reg.hasConstraintKind(c.type)) {
-            console.error(`[evaluateConstraints] Unknown kind '${c.type}'`);
-            return Object.assign(out, {status: 'error', error: `Unknown kind '${c.type}'`});
-        }
-        const kind = reg.getConstraintKind(c.type);
-        if (!reg.kindSupportsSpace(kind, sketch.space)) {
-            console.error(
-                `[evaluateConstraints] Constraint '${c.id}': '${c.type}' is not available in space '${sketch.space}'`
-            );
-            return Object.assign(out, {
-                status: 'error',
-                error: `'${c.type}' is not available in space '${sketch.space}'`,
-            });
-        }
-        const coords = c.points.map((id) => {
-            const p = pointById.get(id);
-            return p ? (useSolved && p.solved) || scen?.points?.[p.id] || p.seed : null;
-        });
-        if (!reg.kindAccepts(kind, coords.length) || coords.some((x) => !x)) {
-            console.warn(
-                `[evaluateConstraints] Constraint '${c.id}': missing point or invalid point count (${coords.length})`
-            );
-            return Object.assign(out, {status: 'error', error: 'Missing point'});
-        }
-        let comps;
-        try {
-            comps = components(kind.measure(coords, space, c.params ?? {}, c));
-        } catch (e) {
-            console.error(`[evaluateConstraints] Constraint '${c.id}' measurement error:`, e.message);
-            return Object.assign(out, {status: 'error', error: e.message});
-        }
-        out.measure = comps.length === 1 ? comps[0] : comps;
-        const t = c.target ?? kind.defaultTarget ?? {kind: 'value', value: 0};
-        out.targetKind = t.kind;
-        if (t.kind === 'variable' || t.ref != null) {
-            const v = varById.get(t.ref);
-            if (!v) {
-                console.error(`[evaluateConstraints] Constraint '${c.id}' references unknown variable '${t.ref}'`);
-                return Object.assign(out, {status: 'error', error: `Unknown variable '${t.ref}'`});
-            }
-            out.target =
-                useSolved && !v.locked && v.solved != null
-                    ? v.solved
-                    : (scen?.variables?.[v.id] ?? v.value);
-        } else if (t.kind === 'value' || isInequalityTarget(t.kind)) out.target = Number(t.value ?? 0);
-        if (c.enabled === false) return Object.assign(out, {status: 'disabled'});
-        if (isObjectiveTarget(t.kind)) {
-            return Object.assign(out, {
-                status: 'objective',
-                measure: comps.length === 1 ? comps[0] : Math.hypot(...comps),
-            });
-        }
-        const res = comps.map((mm) => residualFor(t.kind, mm, out.target));
-        out.residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
-        out.status = statusFor(out.residual);
-        return out;
+  const space = reg.hasSpace(sketch.space) ? reg.getSpace(sketch.space) : null;
+  const scen = scenario ? ((sketch.scenarios ?? []).find((s) => s.id === scenario) ?? null) : null;
+  const pointById = new Map(sketch.points.map((p) => [p.id, p]));
+  const varById = new Map(sketch.variables.map((v) => [v.id, v]));
+  return effectiveConstraints(sketch, reg).map((c) => {
+    const out = {
+      id: c.id,
+      type: c.type,
+      measure: null,
+      target: null,
+      targetKind: null,
+      residual: null,
+      status: 'none',
+      error: null,
+      implicit: !!c.implicit,
+    };
+    if (!space) {
+      console.error(`[evaluateConstraints] Unknown space '${sketch.space}'`);
+      return Object.assign(out, { status: 'error', error: `Unknown space '${sketch.space}'` });
+    }
+    if (!reg.hasConstraintKind(c.type)) {
+      console.error(`[evaluateConstraints] Unknown kind '${c.type}'`);
+      return Object.assign(out, { status: 'error', error: `Unknown kind '${c.type}'` });
+    }
+    const kind = reg.getConstraintKind(c.type);
+    if (!reg.kindSupportsSpace(kind, sketch.space)) {
+      console.error(
+        `[evaluateConstraints] Constraint '${c.id}': '${c.type}' is not available in space '${sketch.space}'`
+      );
+      return Object.assign(out, {
+        status: 'error',
+        error: `'${c.type}' is not available in space '${sketch.space}'`,
+      });
+    }
+    const coords = c.points.map((id) => {
+      const p = pointById.get(id);
+      return p ? (useSolved && p.solved) || scen?.points?.[p.id] || p.seed : null;
     });
+    if (!reg.kindAccepts(kind, coords.length) || coords.some((x) => !x)) {
+      console.warn(
+        `[evaluateConstraints] Constraint '${c.id}': missing point or invalid point count (${coords.length})`
+      );
+      return Object.assign(out, { status: 'error', error: 'Missing point' });
+    }
+    let comps;
+    try {
+      comps = components(kind.measure(coords, space, c.params ?? {}, c));
+    } catch (e) {
+      console.error(`[evaluateConstraints] Constraint '${c.id}' measurement error:`, e.message);
+      return Object.assign(out, { status: 'error', error: e.message });
+    }
+    out.measure = comps.length === 1 ? comps[0] : comps;
+    const t = c.target ?? kind.defaultTarget ?? { kind: 'value', value: 0 };
+    out.targetKind = t.kind;
+    if (t.kind === 'variable' || t.ref != null) {
+      const v = varById.get(t.ref);
+      if (!v) {
+        console.error(
+          `[evaluateConstraints] Constraint '${c.id}' references unknown variable '${t.ref}'`
+        );
+        return Object.assign(out, { status: 'error', error: `Unknown variable '${t.ref}'` });
+      }
+      out.target =
+        useSolved && !v.locked && v.solved != null
+          ? v.solved
+          : (scen?.variables?.[v.id] ?? v.value);
+    } else if (t.kind === 'value' || isInequalityTarget(t.kind)) out.target = Number(t.value ?? 0);
+    if (c.enabled === false) return Object.assign(out, { status: 'disabled' });
+    if (isObjectiveTarget(t.kind)) {
+      return Object.assign(out, {
+        status: 'objective',
+        measure: comps.length === 1 ? comps[0] : Math.hypot(...comps),
+      });
+    }
+    const res = comps.map((mm) => residualFor(t.kind, mm, out.target));
+    out.residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
+    out.status = statusFor(out.residual);
+    return out;
+  });
 }
 
 /**
@@ -2819,19 +3284,20 @@ function evaluateConstraints(
  * stays in place and acts as the pivot. Returns true when applied.
  */
 function alignSketchFrame(sketch, reg = defaultRegistry) {
-    const space = reg.getSpace(sketch.space);
-    if (typeof space.frameTransform !== 'function' || sketch.points.length === 0) return false;
-    const fixed = sketch.points.filter((p) => p.fixed);
-    if (fixed.length > 1) return false;
-    const current = sketch.points.map((p) => p.solved ?? p.seed);
-    const pivot = fixed.length ? (fixed[0].solved ?? fixed[0].seed) : null;
-    const T = space.frameTransform(current, {pivot});
-    for (const p of sketch.points) {
-        p.seed = T.apply(p.seed);
-        if (p.solved) p.solved = T.apply(p.solved);
-    }
-    return true;
+  const space = reg.getSpace(sketch.space);
+  if (typeof space.frameTransform !== 'function' || sketch.points.length === 0) return false;
+  const fixed = sketch.points.filter((p) => p.fixed);
+  if (fixed.length > 1) return false;
+  const current = sketch.points.map((p) => p.solved ?? p.seed);
+  const pivot = fixed.length ? (fixed[0].solved ?? fixed[0].seed) : null;
+  const T = space.frameTransform(current, { pivot });
+  for (const p of sketch.points) {
+    p.seed = T.apply(p.seed);
+    if (p.solved) p.solved = T.apply(p.solved);
+  }
+  return true;
 }
+
 __exp["residualFor"] = residualFor;
 __exp["effectiveConstraints"] = effectiveConstraints;
 __exp["resolveScenarios"] = resolveScenarios;
@@ -2857,8 +3323,8 @@ const CURRENT_VERSION = 1;
  * Registry of document schema migration functions keyed by source version.
  */
 const MIGRATIONS = {
-    // 0 -> 1: pre-release documents had no version field.
-    0: (doc) => ({...doc, version: 1}),
+  // 0 -> 1: pre-release documents had no version field.
+  0: (doc) => ({ ...doc, version: 1 }),
 };
 
 /**
@@ -2870,38 +3336,44 @@ const MIGRATIONS = {
  * @throws {Error} If no migration step exists or migration fails to advance version.
  */
 function migrate(doc) {
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-        console.error('Migration failed: document must be a non-null object', doc);
-        throw new TypeError('Invalid document: expected a non-null object');
-    }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    console.error('Migration failed: document must be a non-null object', doc);
+    throw new TypeError('Invalid document: expected a non-null object');
+  }
 
-    let out = {...doc};
-    let v = Number.isInteger(out.version) ? out.version : 0;
+  let out = { ...doc };
+  let v = Number.isInteger(out.version) ? out.version : 0;
 
-    if (v > CURRENT_VERSION) {
-        console.warn(`Document version ${v} is newer than current supported version ${CURRENT_VERSION}. Proceeding without migration.`);
-        return out;
-    }
-
-    while (v < CURRENT_VERSION) {
-        const step = MIGRATIONS[v];
-        if (!step) {
-            console.error(`Migration error: No migration path found from version ${v} to ${CURRENT_VERSION}`);
-            throw new Error(`No migration from document version ${v}`);
-        }
-
-        console.info(`Migrating document from version ${v}`);
-        out = step(out);
-
-        const nextV = Number.isInteger(out.version) ? out.version : v + 1;
-        if (nextV <= v) {
-            console.error(`Migration error: Step for version ${v} did not advance version number (result: ${nextV})`);
-            throw new Error(`Migration step for version ${v} did not advance version number`);
-        }
-        v = nextV;
-    }
-
+  if (v > CURRENT_VERSION) {
+    console.warn(
+      `Document version ${v} is newer than current supported version ${CURRENT_VERSION}. Proceeding without migration.`
+    );
     return out;
+  }
+
+  while (v < CURRENT_VERSION) {
+    const step = MIGRATIONS[v];
+    if (!step) {
+      console.error(
+        `Migration error: No migration path found from version ${v} to ${CURRENT_VERSION}`
+      );
+      throw new Error(`No migration from document version ${v}`);
+    }
+
+    console.info(`Migrating document from version ${v}`);
+    out = step(out);
+
+    const nextV = Number.isInteger(out.version) ? out.version : v + 1;
+    if (nextV <= v) {
+      console.error(
+        `Migration error: Step for version ${v} did not advance version number (result: ${nextV})`
+      );
+      throw new Error(`Migration step for version ${v} did not advance version number`);
+    }
+    v = nextV;
+  }
+
+  return out;
 }
 
 /**
@@ -2912,13 +3384,13 @@ function migrate(doc) {
  * @throws {TypeError} If sketch is not a valid non-null object.
  */
 function toJSON(sketch) {
-    if (!sketch || typeof sketch !== 'object' || Array.isArray(sketch)) {
-        console.error('toJSON serialization failed: sketch must be a non-null object', sketch);
-        throw new TypeError('toJSON: sketch must be a non-null object');
-    }
-    const doc = cloneDeep(sketch);
-    doc.version = CURRENT_VERSION;
-    return doc;
+  if (!sketch || typeof sketch !== 'object' || Array.isArray(sketch)) {
+    console.error('toJSON serialization failed: sketch must be a non-null object', sketch);
+    throw new TypeError('toJSON: sketch must be a non-null object');
+  }
+  const doc = cloneDeep(sketch);
+  doc.version = CURRENT_VERSION;
+  return doc;
 }
 
 /**
@@ -2929,12 +3401,12 @@ function toJSON(sketch) {
  * @returns {string} Stringified JSON representation.
  */
 function toJSONString(sketch, space = 2) {
-    try {
-        return JSON.stringify(toJSON(sketch), null, space);
-    } catch (err) {
-        console.error('toJSONString failed to serialize sketch:', err);
-        throw err;
-    }
+  try {
+    return JSON.stringify(toJSON(sketch), null, space);
+  } catch (err) {
+    console.error('toJSONString failed to serialize sketch:', err);
+    throw err;
+  }
 }
 
 /**
@@ -2946,25 +3418,25 @@ function toJSONString(sketch, space = 2) {
  * @throws {Error} If input is not a valid sketch document.
  */
 function fromJSON(input) {
-    let doc;
-    if (typeof input === 'string') {
-        try {
-            doc = JSON.parse(input);
-        } catch (err) {
-            console.error('fromJSON failed: invalid JSON string provided', err);
-            throw new SyntaxError(`Failed to parse sketch JSON: ${err.message}`);
-        }
-    } else {
-        doc = input;
+  let doc;
+  if (typeof input === 'string') {
+    try {
+      doc = JSON.parse(input);
+    } catch (err) {
+      console.error('fromJSON failed: invalid JSON string provided', err);
+      throw new SyntaxError(`Failed to parse sketch JSON: ${err.message}`);
     }
+  } else {
+    doc = input;
+  }
 
-    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
-        console.error('fromJSON failed: input is not a valid sketch document object', doc);
-        throw new Error('Not a sketch document');
-    }
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+    console.error('fromJSON failed: input is not a valid sketch document object', doc);
+    throw new Error('Not a sketch document');
+  }
 
-    const migrated = migrate(doc);
-    return createSketch(migrated);
+  const migrated = migrate(doc);
+  return createSketch(migrated);
 }
 
 /**
@@ -2974,18 +3446,1079 @@ function fromJSON(input) {
  * @returns {'json'|'pcad'} Detected format identifier.
  */
 function sniffFormat(text) {
-    if (typeof text !== 'string') {
-        console.warn('sniffFormat received non-string input, converting to string:', text);
-    }
-    const t = String(text ?? '').trimStart();
-    return t.startsWith('{') ? 'json' : 'pcad';
+  if (typeof text !== 'string') {
+    console.warn('sniffFormat received non-string input, converting to string:', text);
+  }
+  const t = String(text ?? '').trimStart();
+  return t.startsWith('{') ? 'json' : 'pcad';
 }
+
 __exp["migrate"] = migrate;
 __exp["toJSON"] = toJSON;
 __exp["toJSONString"] = toJSONString;
 __exp["fromJSON"] = fromJSON;
 __exp["sniffFormat"] = sniffFormat;
 __exp["CURRENT_VERSION"] = CURRENT_VERSION;
+
+  },
+  "core/interpolate.js": function(__req, __exp, __node) {
+// Adaptive parametric path interpolation between Point-CAD scenarios.
+// Refines keyframes with warm-started continuation until every segment is
+// linearly interpolable within state and/or constraint-residual tolerances.
+const {buildProblem} = __req("core/problem.js");
+const {registry: defaultRegistry} = __req("core/registry.js");
+const {findPath, findPoint, findScenario, findVariable} = __req("core/model.js");
+
+const EPS_U = 1e-12;
+
+/** Sensible default chord-error tolerance for a given space id. */
+function defaultPathTolerance(spaceId) {
+  return spaceId === 'oklab' ? 0.005 : 0.1;
+}
+
+/** Small binary max-heap keyed by `item.priority`. */
+class MaxHeap {
+  constructor() {
+    this._a = [];
+  }
+  get size() {
+    return this._a.length;
+  }
+  push(item) {
+    const a = this._a;
+    a.push(item);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (a[p].priority >= a[i].priority) break;
+      const tmp = a[p];
+      a[p] = a[i];
+      a[i] = tmp;
+      i = p;
+    }
+  }
+  pop() {
+    const a = this._a;
+    if (a.length === 0) return null;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length > 0) {
+      a[0] = last;
+      let i = 0;
+      const n = a.length;
+      while (true) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let best = i;
+        if (l < n && a[l].priority > a[best].priority) best = l;
+        if (r < n && a[r].priority > a[best].priority) best = r;
+        if (best === i) break;
+        const tmp = a[i];
+        a[i] = a[best];
+        a[best] = tmp;
+        i = best;
+      }
+    }
+    return top;
+  }
+}
+
+function lerpScalar(a, b, t, period = 0) {
+  if (period > 0) {
+    const diff = ((((b - a) % period) + 1.5 * period) % period) - 0.5 * period;
+    return a + diff * t;
+  }
+  return a + (b - a) * t;
+}
+
+function resolveScenarioRef(sketch, ref) {
+  if (ref && typeof ref === 'object') return ref;
+  const s = findScenario(sketch, ref);
+  if (!s) {
+    console.error(`[interpolate] Unknown scenario '${ref}'`);
+    throw new Error(`Unknown scenario '${ref}'`);
+  }
+  return s;
+}
+
+function resolveScenarioPoint(sketch, scenario, point) {
+  const pts = scenario?.points ?? {};
+  if (point.id in pts) return pts[point.id].map(Number);
+  if (point.label && point.label in pts) return pts[point.label].map(Number);
+  return point.seed.map(Number);
+}
+
+function resolveScenarioVar(sketch, scenario, variable) {
+  const vars = scenario?.variables ?? {};
+  if (variable.id in vars) return Number(vars[variable.id]);
+  if (variable.name && variable.name in vars) return Number(vars[variable.name]);
+  return Number(variable.value ?? 0);
+}
+
+function wrapPeriodFor(variable, wrapVariables) {
+  if (!wrapVariables || typeof wrapVariables !== 'object') return 0;
+  const p = wrapVariables[variable.id] ?? wrapVariables[variable.name];
+  return Number.isFinite(p) && p > 0 ? p : 0;
+}
+
+/**
+ * Build a synthetic scenario record by interpolating overrides between `s0`
+ * and `s1` at local parameter `t` in [0, 1].
+ */
+function interpolateScenarioParams(
+  sketch,
+  s0,
+  s1,
+  t,
+  reg = defaultRegistry,
+  options = {}
+) {
+  if (!sketch) throw new Error('interpolateScenarioParams requires a sketch');
+  const space = reg.getSpace(sketch.space);
+  const sc0 = resolveScenarioRef(sketch, s0);
+  const sc1 = resolveScenarioRef(sketch, s1);
+  const wrapVariables = options.wrapVariables ?? null;
+  const points = {};
+  const variables = {};
+
+  const touchedPoints = new Set();
+  for (const ref of [...Object.keys(sc0.points ?? {}), ...Object.keys(sc1.points ?? {})]) {
+    const p = findPoint(sketch, ref);
+    if (p) touchedPoints.add(p);
+  }
+  for (const p of touchedPoints) {
+    const c0 = resolveScenarioPoint(sketch, sc0, p);
+    const c1 = resolveScenarioPoint(sketch, sc1, p);
+    points[p.id] = space.interpolate(c0, c1, t);
+  }
+
+  const touchedVars = new Set();
+  for (const ref of [...Object.keys(sc0.variables ?? {}), ...Object.keys(sc1.variables ?? {})]) {
+    const v = findVariable(sketch, ref);
+    if (v) touchedVars.add(v);
+  }
+  for (const v of touchedVars) {
+    const v0 = resolveScenarioVar(sketch, sc0, v);
+    const v1 = resolveScenarioVar(sketch, sc1, v);
+    variables[v.id] = lerpScalar(v0, v1, t, wrapPeriodFor(v, wrapVariables));
+  }
+
+  return {
+    id: `${sc0.id ?? 's0'}__${sc1.id ?? 's1'}@${Number(t.toFixed(6))}`,
+    points,
+    variables,
+  };
+}
+
+/**
+ * Linearly interpolate two solved states `{ points, variables }` at fraction
+ * `alpha` in [0, 1].
+ */
+function interpolateState(stateA, stateB, alpha, space) {
+  if (!stateA || !stateB) {
+    throw new TypeError('interpolateState requires two state objects');
+  }
+  const points = {};
+  const variables = {};
+  const aPts = stateA.points ?? {};
+  const bPts = stateB.points ?? {};
+  for (const id of Object.keys(aPts)) {
+    const pA = aPts[id];
+    const pB = bPts[id] ?? pA;
+    points[id] = space.interpolate(pA, pB, alpha);
+  }
+  const aVars = stateA.variables ?? {};
+  const bVars = stateB.variables ?? {};
+  for (const id of Object.keys(aVars)) {
+    const vA = aVars[id];
+    const vB = id in bVars ? bVars[id] : vA;
+    variables[id] = vA + (vB - vA) * alpha;
+  }
+  return { points, variables };
+}
+
+/**
+ * Measure deviation between an interpolated state and a solved state.
+ * Evaluates free points via `space.distance` and free variables by scalar difference.
+ */
+function stateError(interpState, solvedState, sketch, space, options = {}) {
+  const includeFixed = options.includeFixed ?? false;
+  let maxPointError = 0;
+  let maxPointId = null;
+  let sumSq = 0;
+  let ptCount = 0;
+
+  for (const p of sketch.points) {
+    if (!includeFixed && p.fixed) continue;
+    const a = interpState.points?.[p.id];
+    const b = solvedState.points?.[p.id];
+    if (!a || !b) continue;
+    const d = space.distance(a, b);
+    if (d > maxPointError) {
+      maxPointError = d;
+      maxPointId = p.id;
+    }
+    sumSq += d * d;
+    ptCount++;
+  }
+
+  let maxVarError = 0;
+  let maxVarId = null;
+  for (const v of sketch.variables) {
+    if (!includeFixed && v.locked) continue;
+    if (options.lockedSharedIds?.has(v.id)) continue;
+    const a = interpState.variables?.[v.id];
+    const b = solvedState.variables?.[v.id];
+    if (a == null || b == null) continue;
+    const d = Math.abs(a - b);
+    if (d > maxVarError) {
+      maxVarError = d;
+      maxVarId = v.id;
+    }
+  }
+
+  return {
+    maxPointError,
+    maxPointId,
+    maxVarError,
+    maxVarId,
+    rmsPointError: ptCount > 0 ? Math.sqrt(sumSq / ptCount) : 0,
+  };
+}
+
+/** Resolve pathSpec (string path id, string[] scenario ids, or { scenarios, closed, ... }). */
+function normalizePathSpec(sketch, pathSpec) {
+  if (typeof pathSpec === 'string') {
+    const found = findPath(sketch, pathSpec);
+    if (!found) {
+      console.error(`[interpolate] Unknown path '${pathSpec}'`);
+      throw new Error(`Unknown path '${pathSpec}'`);
+    }
+    return { ...found };
+  }
+  if (Array.isArray(pathSpec)) {
+    return { id: null, scenarios: pathSpec.slice(), closed: false };
+  }
+  if (pathSpec && typeof pathSpec === 'object') {
+    return {
+      id: pathSpec.id ?? null,
+      scenarios: Array.isArray(pathSpec.scenarios) ? pathSpec.scenarios.slice() : [],
+      closed: Boolean(pathSpec.closed),
+      tolerance: pathSpec.tolerance,
+      variableTolerance: pathSpec.variableTolerance,
+      residualTolerance: pathSpec.residualTolerance,
+      maxDepth: pathSpec.maxDepth,
+      maxKeyframes: pathSpec.maxKeyframes,
+      sharedPolicy: pathSpec.sharedPolicy,
+    };
+  }
+  throw new TypeError('pathSpec must be a path id, an array of scenario ids, or a path object');
+}
+
+/** Align `state.points` continuously onto `refState.points` via space.procrustesAlign. */
+function alignStateToReference(state, refState, sketch, space, fixedPoints) {
+  if (!refState || typeof space.procrustesAlign !== 'function') return state;
+  const coords = sketch.points.map((p) => state.points[p.id]);
+  const refCoords = sketch.points.map((p) => refState.points[p.id]);
+  const pivot = fixedPoints.length === 1 ? state.points[fixedPoints[0].id] : null;
+  const aligned = space.procrustesAlign(coords, refCoords, { pivot });
+  const points = {};
+  sketch.points.forEach((p, i) => {
+    points[p.id] = aligned[i];
+  });
+  return { ...state, points };
+}
+
+/** Build a lightweight working sketch for single-frame solves along the path. */
+function buildWorkingSketch(sketch, lockedSharedMap) {
+  return {
+    ...sketch,
+    solver: { ...(sketch.solver ?? {}), frame: 'none' },
+    variables: sketch.variables.map((v) =>
+      lockedSharedMap.has(v.id)
+        ? { ...v, locked: true, value: lockedSharedMap.get(v.id) }
+        : { ...v }
+    ),
+  };
+}
+
+/** Construct unknown vector x from a state `{ points, variables }` for a single-scenario problem. */
+function stateToVector(problem, state) {
+  const x = Float64Array.from(problem.x0);
+  for (const item of problem.layout) {
+    if (item.kind === 'point') {
+      const c = state.points?.[item.id];
+      if (c) {
+        for (let k = 0; k < problem.dim; k++) x[item.offset + k] = c[k];
+      }
+    } else if (item.kind === 'variable') {
+      const val = state.variables?.[item.id];
+      if (val != null && Number.isFinite(val)) x[item.offset] = val;
+    }
+  }
+  return x;
+}
+
+/** True if a term depends on at least one free unknown (point or variable). */
+function isControllableTerm(term, problem) {
+  for (const pid of term.pointIds) {
+    if (problem.pointOffset.has(`${term.scenarioIndex}:${pid}`)) return true;
+  }
+  const ref = term.constraint?.target?.ref;
+  if (ref != null) {
+    if (problem.varOffset.has(`*:${ref}`) || problem.varOffset.has(`${term.scenarioIndex}:${ref}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Max unweighted equality/inequality residual over controllable constraints. */
+function maxConstraintResidual(problem, state) {
+  const x = stateToVector(problem, state);
+  const ms = problem.measures(x);
+  let maxRes = 0;
+  for (let i = 0; i < problem.terms.length; i++) {
+    const t = problem.terms[i];
+    if (!t.isEquality || !isControllableTerm(t, problem)) continue;
+    const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
+    for (let k = 0; k < comps.length; k++) {
+      const r = Math.abs(t.residualOf(comps[k] ?? 0, x));
+      if (r > maxRes) maxRes = r;
+    }
+  }
+  return maxRes;
+}
+
+/** L2 norm of weighted equality residuals over controllable constraints only. */
+function controllableEqualityNorm(problem, x) {
+  const ms = problem.measures(x);
+  let sumSq = 0;
+  for (let i = 0; i < problem.terms.length; i++) {
+    const t = problem.terms[i];
+    if (!t.isEquality || !isControllableTerm(t, problem)) continue;
+    const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
+    for (let k = 0; k < comps.length; k++) {
+      const r = t.w * t.residualOf(comps[k] ?? 0, x);
+      sumSq += r * r;
+    }
+  }
+  return Math.sqrt(sumSq);
+}
+
+/**
+ * Create a stateful refinement session so both synchronous `refinePath` and
+ * chunked async `refinePathAsync` share identical refinement logic.
+ */
+function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, options = {}) {
+  const t0Ms = Date.now();
+  const spec = normalizePathSpec(sketch, pathSpec);
+  const scenarioIds = spec.scenarios;
+  if (!Array.isArray(scenarioIds) || scenarioIds.length < 2) {
+    console.error('[interpolate] Path requires at least 2 scenarios:', scenarioIds);
+    throw new Error('Path requires at least 2 scenarios');
+  }
+
+  const space = reg.getSpace(sketch.space);
+  const solverId = sketch.solver?.method ?? 'gauss-newton';
+  const solver = reg.getSolver(solverId);
+  const defaultTol = sketch.space === 'oklab' ? 0.005 : 0.1;
+
+  const opts = {
+    tolerance: options.tolerance ?? spec.tolerance ?? defaultTol,
+    variableTolerance:
+      options.variableTolerance ?? spec.variableTolerance ?? options.tolerance ?? spec.tolerance ?? defaultTol,
+    residualTolerance: options.residualTolerance ?? spec.residualTolerance ?? null,
+    maxDepth: options.maxDepth ?? spec.maxDepth ?? 10,
+    minStep: options.minStep ?? 1e-4,
+    maxKeyframes: options.maxKeyframes ?? spec.maxKeyframes ?? 256,
+    maxSolves: options.maxSolves ?? 512,
+    minSubdivisions: Math.max(1, Math.floor(options.minSubdivisions ?? 1)),
+    sharedPolicy: options.sharedPolicy ?? spec.sharedPolicy ?? 'lock',
+    probeAlphas: Array.isArray(options.probeAlphas) && options.probeAlphas.length
+      ? options.probeAlphas
+      : [0.25, 0.5, 0.75],
+    wrapVariables: options.wrapVariables ?? null,
+    keepVerificationSamples: Boolean(options.keepVerificationSamples),
+    solverOptions: {
+      maxIterations: sketch.solver?.maxIterations ?? 200,
+      tolerance: sketch.solver?.tolerance ?? 1e-6,
+      ...(options.solverOptions ?? {}),
+    },
+    onProgress: typeof options.onProgress === 'function' ? options.onProgress : null,
+    signal: options.signal ?? null,
+  };
+
+  if (!(opts.tolerance > 0) || !Number.isFinite(opts.tolerance)) {
+    throw new Error(`Invalid tolerance: ${opts.tolerance}`);
+  }
+  if (!(opts.variableTolerance > 0) || !Number.isFinite(opts.variableTolerance)) {
+    throw new Error(`Invalid variableTolerance: ${opts.variableTolerance}`);
+  }
+  if (opts.residualTolerance != null && (!(opts.residualTolerance > 0) || !Number.isFinite(opts.residualTolerance))) {
+    throw new Error(`Invalid residualTolerance: ${opts.residualTolerance}`);
+  }
+
+  const resolvedScenarios = scenarioIds.map((ref) => resolveScenarioRef(sketch, ref));
+  const legs = [];
+  for (let i = 0; i < resolvedScenarios.length - 1; i++) {
+    legs.push({ index: i, s0: resolvedScenarios[i], s1: resolvedScenarios[i + 1] });
+  }
+  if (spec.closed) {
+    legs.push({
+      index: legs.length,
+      s0: resolvedScenarios[resolvedScenarios.length - 1],
+      s1: resolvedScenarios[0],
+    });
+  }
+  const K = legs.length;
+
+  const fixedPoints = sketch.points.filter((p) => p.fixed);
+  const needsContinuousAlign =
+    (sketch.solver?.frame ?? 'auto') !== 'none' &&
+    fixedPoints.length <= 1 &&
+    typeof space.procrustesAlign === 'function';
+
+  // ---- Step 1: Solve endpoints (and resolve shared variables) ----------
+  let solveCount = 0;
+  const lockedSharedMap = new Map();
+  const endpointStates = new Map(); // scenarioId -> state
+
+  const uniqueScenarios = [];
+  const seenIds = new Set();
+  for (const s of resolvedScenarios) {
+    if (!seenIds.has(s.id)) {
+      seenIds.add(s.id);
+      uniqueScenarios.push(s);
+    }
+  }
+
+  const hasSharedVars = sketch.variables.some((v) => v.shared && !v.locked);
+  if (hasSharedVars && opts.sharedPolicy === 'lock') {
+    const stackedProblem = buildProblem(sketch, reg, {
+      scenarios: uniqueScenarios.map((s) => s.id),
+    });
+    const stackedRes = solver.solve(stackedProblem, opts.solverOptions);
+    solveCount++;
+    for (const v of sketch.variables) {
+      if (v.shared && !v.locked) {
+        const firstSol = stackedRes.perScenario?.[uniqueScenarios[0].id];
+        const val = firstSol?.variables?.[v.id];
+        if (val != null && Number.isFinite(val)) lockedSharedMap.set(v.id, val);
+      }
+    }
+    let prevAligned = null;
+    for (const s of uniqueScenarios) {
+      const sdata = stackedRes.perScenario?.[s.id];
+      let st = {
+        points: sdata.points,
+        variables: sdata.variables,
+        converged: stackedRes.converged,
+        equalityNorm: stackedRes.equalityNorm,
+        residualNorm: stackedRes.residualNorm,
+        iterations: stackedRes.iterations,
+      };
+      if (needsContinuousAlign && prevAligned) {
+        st = alignStateToReference(st, prevAligned, sketch, space, fixedPoints);
+      }
+      endpointStates.set(s.id, st);
+      prevAligned = st;
+    }
+  } else {
+    let prevAligned = null;
+    for (const s of uniqueScenarios) {
+      const epSketch =
+        needsContinuousAlign && prevAligned
+          ? { ...sketch, solver: { ...(sketch.solver ?? {}), frame: 'none' } }
+          : sketch;
+      const prob = buildProblem(epSketch, reg, { scenarios: s.id });
+      if (prevAligned) {
+        // Warm-start only free unknowns not explicitly overridden in this scenario
+        const x0 = Float64Array.from(prob.x0);
+        for (const item of prob.layout) {
+          if (item.kind === 'point') {
+            const p = findPoint(sketch, item.id);
+            const hasOverride =
+              (s.points && (item.id in s.points || (p?.label && p.label in s.points)));
+            if (!hasOverride && prevAligned.points[item.id]) {
+              for (let k = 0; k < prob.dim; k++) x0[item.offset + k] = prevAligned.points[item.id][k];
+            }
+          } else if (item.kind === 'variable') {
+            const v = findVariable(sketch, item.id);
+            const hasOverride =
+              (s.variables && (item.id in s.variables || (v?.name && v.name in s.variables)));
+            if (!hasOverride && prevAligned.variables[item.id] != null) {
+              x0[item.offset] = prevAligned.variables[item.id];
+            }
+          }
+        }
+        prob.x0.set(x0);
+      }
+      const res = solver.solve(prob, opts.solverOptions);
+      solveCount++;
+      const sol = prob.solutionFor(res.x, 0);
+      let st = {
+        points: sol.points,
+        variables: sol.variables,
+        converged: res.converged,
+        equalityNorm: res.equalityNorm,
+        residualNorm: res.residualNorm,
+        iterations: res.iterations,
+      };
+      if (needsContinuousAlign && prevAligned) {
+        st = alignStateToReference(st, prevAligned, sketch, space, fixedPoints);
+      }
+      endpointStates.set(s.id, st);
+      prevAligned = st;
+    }
+  }
+
+  const workSketch = buildWorkingSketch(sketch, lockedSharedMap);
+  const lockedSharedIds = new Set(lockedSharedMap.keys());
+
+  /** Solve a single intermediate state at (leg, t) warm-started from `seedState`. */
+  function solveAt(leg, t, seedState, fallbackSeedState = null) {
+    const synth = interpolateScenarioParams(workSketch, leg.s0, leg.s1, t, reg, {
+      wrapVariables: opts.wrapVariables,
+    });
+    const prob = buildProblem(workSketch, reg, { scenarios: [synth] });
+    // Warm-start free unknowns from seedState
+    const x0 = stateToVector(prob, seedState);
+    prob.x0.set(x0);
+
+    let res = solver.solve(prob, opts.solverOptions);
+    solveCount++;
+    const solverTol = opts.solverOptions.tolerance ?? 1e-6;
+    let activeEqNorm = controllableEqualityNorm(prob, res.x);
+    let converged = res.converged || activeEqNorm < Math.max(solverTol * 10, 1e-5);
+    if (!converged && fallbackSeedState && solveCount < opts.maxSolves) {
+      const fbProb = buildProblem(workSketch, reg, { scenarios: [synth] });
+      fbProb.x0.set(stateToVector(fbProb, fallbackSeedState));
+      const fbRes = solver.solve(fbProb, opts.solverOptions);
+      solveCount++;
+      const fbActiveEqNorm = controllableEqualityNorm(fbProb, fbRes.x);
+      if (fbActiveEqNorm < activeEqNorm) {
+        res = fbRes;
+        activeEqNorm = fbActiveEqNorm;
+        converged = fbRes.converged || activeEqNorm < Math.max(solverTol * 10, 1e-5);
+      }
+    }
+
+    const sol = prob.solutionFor(res.x, 0);
+    let st = {
+      u: (leg.index + t) / K,
+      leg: leg.index,
+      t,
+      scenario: null,
+      points: sol.points,
+      variables: sol.variables,
+      converged,
+      equalityNorm: activeEqNorm,
+      residualNorm: res.residualNorm,
+      iterations: res.iterations,
+    };
+    if (needsContinuousAlign) {
+      st = alignStateToReference(st, seedState, sketch, space, fixedPoints);
+    }
+    return st;
+  }
+
+  /** Evaluate interval [kfA, kfB] on `leg` and return an interval descriptor. */
+  function evaluateInterval(leg, kfA, kfB, depth, parentPointError = Infinity, nonShrinkStreak = 0) {
+    const tMid = 0.5 * (kfA.t + kfB.t);
+    const interpMid = interpolateState(kfA, kfB, 0.5, space);
+
+    // 1. Cheap constraint residual probes along chord
+    let maxRes = 0;
+    let resAtHalf = 0;
+    let resAtQuarters = 0;
+    for (const alpha of opts.probeAlphas) {
+      const tProbe = kfA.t + (kfB.t - kfA.t) * alpha;
+      const synthProbe = interpolateScenarioParams(workSketch, leg.s0, leg.s1, tProbe, reg, {
+        wrapVariables: opts.wrapVariables,
+      });
+      const probeProb = buildProblem(workSketch, reg, { scenarios: [synthProbe] });
+      const interpProbe = alpha === 0.5 ? interpMid : interpolateState(kfA, kfB, alpha, space);
+      const r = maxConstraintResidual(probeProb, interpProbe);
+      if (r > maxRes) maxRes = r;
+      if (Math.abs(alpha - 0.5) < 1e-6) resAtHalf = r;
+      else if (r > resAtQuarters) resAtQuarters = r;
+    }
+
+    // 2. Warm-started midpoint solve
+    const midState = solveAt(leg, tMid, interpMid, kfA);
+    const err = stateError(interpMid, midState, sketch, space, { lockedSharedIds });
+
+    const normPt = err.maxPointError / opts.tolerance;
+    const normVar = err.maxVarError / opts.variableTolerance;
+    const normRes = opts.residualTolerance != null ? maxRes / opts.residualTolerance : 0;
+
+    let normalizedError = Math.max(normPt, normVar, normRes);
+
+    // Inflection guard: if quarter-point residuals spike well above midpoint residual,
+    // force at least one split even when residualTolerance is not explicitly set.
+    const solverTol = opts.solverOptions.tolerance ?? 1e-6;
+    if (
+      opts.residualTolerance == null &&
+      depth < 2 &&
+      resAtQuarters > 2 * Math.max(resAtHalf, solverTol) &&
+      resAtQuarters > Math.max(opts.tolerance, 1e-2)
+    ) {
+      normalizedError = Math.max(normalizedError, 1.05);
+    }
+
+    const nextStreak =
+      Number.isFinite(parentPointError) &&
+      err.maxPointError > opts.tolerance &&
+      err.maxPointError > 0.85 * parentPointError
+        ? nonShrinkStreak + 1
+        : 0;
+
+    return {
+      leg,
+      kfA,
+      kfB,
+      t0: kfA.t,
+      t1: kfB.t,
+      depth,
+      midState,
+      maxPointError: err.maxPointError,
+      maxPointId: err.maxPointId,
+      maxVarError: err.maxVarError,
+      maxVarId: err.maxVarId,
+      maxResidualError: maxRes,
+      normalizedError,
+      priority: normalizedError,
+      nonShrinkStreak: nextStreak,
+      status: 'pending',
+    };
+  }
+
+  // ---- Step 2: Build initial keyframes and seed priority queue ----------
+  const keyframes = [];
+  const committedIntervals = [];
+  const heap = new MaxHeap();
+  const warnings = [];
+  let maxDepthReached = 0;
+
+  const legKeyframes = [];
+  for (let li = 0; li < K; li++) {
+    const leg = legs[li];
+    const startEp = endpointStates.get(leg.s0.id);
+    const endEp = endpointStates.get(leg.s1.id);
+
+    const kfStart =
+      li === 0
+        ? {
+            ...startEp,
+            u: 0,
+            leg: 0,
+            t: 0,
+            scenario: leg.s0.id,
+          }
+        : legKeyframes[li - 1][legKeyframes[li - 1].length - 1];
+
+    // If li > 0, reuse the previous leg's end keyframe (but record local leg/t=0 for this leg)
+    const localStart =
+      li === 0
+        ? kfStart
+        : {
+            ...kfStart,
+            leg: li,
+            t: 0,
+          };
+
+    if (li === 0) keyframes.push(kfStart);
+
+    const legList = [localStart];
+    const sub = opts.minSubdivisions;
+    for (let s = 1; s < sub; s++) {
+      const t = s / sub;
+      const seed = interpolateState(startEp, endEp, t, space);
+      const midKf = solveAt(leg, t, seed, legList[legList.length - 1]);
+      keyframes.push(midKf);
+      legList.push(midKf);
+    }
+
+    let endState = endEp;
+    if (needsContinuousAlign && li === K - 1 && spec.closed) {
+      endState = alignStateToReference(endEp, legList[legList.length - 1], sketch, space, fixedPoints);
+    }
+    const kfEnd = {
+      ...endState,
+      u: (li + 1) / K,
+      leg: li,
+      t: 1,
+      scenario: leg.s1.id,
+    };
+    keyframes.push(kfEnd);
+    legList.push(kfEnd);
+    legKeyframes.push(legList);
+
+    for (let j = 0; j < legList.length - 1; j++) {
+      const interval = evaluateInterval(leg, legList[j], legList[j + 1], 0);
+      heap.push(interval);
+    }
+  }
+
+  let done = false;
+  let aborted = false;
+
+  function step() {
+    if (done) return false;
+    if (opts.signal?.aborted) {
+      aborted = true;
+      done = true;
+      return false;
+    }
+    if (heap.size === 0) {
+      done = true;
+      return false;
+    }
+
+    const iv = heap.pop();
+
+    // All remaining intervals in max-heap have normalizedError <= iv.normalizedError
+    const endpointFloor = Math.max(iv.kfA.equalityNorm ?? 0, iv.kfB.equalityNorm ?? 0, 1e-4);
+    const midDegraded =
+      !iv.midState.converged && iv.midState.equalityNorm > Math.max(endpointFloor * 5, 1e-2);
+
+    if (iv.normalizedError <= 1.0 && !midDegraded) {
+      iv.status = 'ok';
+      committedIntervals.push(iv);
+      if (opts.keepVerificationSamples && keyframes.length < opts.maxKeyframes) {
+        keyframes.push(iv.midState);
+      }
+      // Drain remaining passing intervals
+      while (heap.size > 0) {
+        const rest = heap.pop();
+        const rFloor = Math.max(rest.kfA.equalityNorm ?? 0, rest.kfB.equalityNorm ?? 0, 1e-4);
+        const rDegraded =
+          !rest.midState.converged && rest.midState.equalityNorm > Math.max(rFloor * 5, 1e-2);
+        rest.status = rDegraded ? 'infeasible' : 'ok';
+        committedIntervals.push(rest);
+      }
+      done = true;
+      return false;
+    }
+
+    // Check budgets
+    if (keyframes.length >= opts.maxKeyframes || solveCount + 2 > opts.maxSolves) {
+      iv.status = !iv.midState.converged ? 'infeasible' : 'budget-limited';
+      committedIntervals.push(iv);
+      while (heap.size > 0) {
+        const rest = heap.pop();
+        rest.status =
+          rest.normalizedError <= 1.0 && rest.midState.converged
+            ? 'ok'
+            : !rest.midState.converged
+              ? 'infeasible'
+              : 'budget-limited';
+        committedIntervals.push(rest);
+      }
+      warnings.push(
+        `Refinement hit budget limit (${keyframes.length} keyframes, ${solveCount} solves)`
+      );
+      done = true;
+      return false;
+    }
+
+    const dt = iv.t1 - iv.t0;
+    const nextDepth = iv.depth + 1;
+
+    // Check infeasibility / discontinuity / depth limits
+    if (midDegraded && iv.depth >= Math.min(opts.maxDepth, 4)) {
+      iv.status = 'infeasible';
+      committedIntervals.push(iv);
+      warnings.push(
+        `Infeasible interval on leg ${iv.leg.index} [${iv.t0.toFixed(4)}, ${iv.t1.toFixed(4)}]`
+      );
+      return true;
+    }
+
+    if (iv.nonShrinkStreak >= 2 && dt <= Math.max(opts.minStep * 8, 1e-3)) {
+      iv.status = 'discontinuity';
+      committedIntervals.push(iv);
+      warnings.push(
+        `Possible discontinuity/bifurcation on leg ${iv.leg.index} [${iv.t0.toFixed(4)}, ${iv.t1.toFixed(4)}] (error=${iv.maxPointError.toExponential(2)})`
+      );
+      return true;
+    }
+
+    if (nextDepth > opts.maxDepth || dt * 0.5 < opts.minStep) {
+      iv.status = !iv.midState.converged ? 'infeasible' : 'depth-limited';
+      committedIntervals.push(iv);
+      warnings.push(
+        `Max depth/minStep reached on leg ${iv.leg.index} [${iv.t0.toFixed(4)}, ${iv.t1.toFixed(4)}] (error=${iv.maxPointError.toExponential(2)})`
+      );
+      return true;
+    }
+
+    // Commit midpoint keyframe and push two children
+    keyframes.push(iv.midState);
+    if (nextDepth > maxDepthReached) maxDepthReached = nextDepth;
+
+    const left = evaluateInterval(
+      iv.leg,
+      iv.kfA,
+      iv.midState,
+      nextDepth,
+      iv.maxPointError,
+      iv.nonShrinkStreak
+    );
+    const right = evaluateInterval(
+      iv.leg,
+      iv.midState,
+      iv.kfB,
+      nextDepth,
+      iv.maxPointError,
+      iv.nonShrinkStreak
+    );
+    heap.push(left);
+    heap.push(right);
+
+    if (opts.onProgress) {
+      opts.onProgress({
+        keyframeCount: keyframes.length,
+        solveCount,
+        pendingIntervals: heap.size,
+        worstNormalizedError: Math.max(left.normalizedError, right.normalizedError),
+      });
+    }
+    return true;
+  }
+
+  function finalize() {
+    // Drain anything left if aborted early
+    while (heap.size > 0) {
+      const rest = heap.pop();
+      rest.status = aborted
+        ? 'aborted'
+        : rest.normalizedError <= 1.0 && rest.midState.converged
+          ? 'ok'
+          : 'budget-limited';
+      committedIntervals.push(rest);
+    }
+
+    // Sort keyframes by global u (deduplicating exact coincident u values)
+    keyframes.sort((a, b) => a.u - b.u);
+    const deduped = [];
+    for (const kf of keyframes) {
+      if (deduped.length === 0 || Math.abs(kf.u - deduped[deduped.length - 1].u) > EPS_U) {
+        deduped.push(kf);
+      }
+    }
+
+    // Map each committed interval to segment indices in deduped
+    committedIntervals.sort((a, b) => a.kfA.u - b.kfA.u);
+    const indexByU = (u) => {
+      let lo = 0;
+      let hi = deduped.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (deduped[mid].u < u - EPS_U) lo = mid + 1;
+        else hi = mid;
+      }
+      return lo;
+    };
+
+    const segments = committedIntervals.map((iv) => ({
+      fromIndex: indexByU(iv.kfA.u),
+      toIndex: indexByU(iv.kfB.u),
+      leg: iv.leg.index,
+      u0: iv.kfA.u,
+      u1: iv.kfB.u,
+      t0: iv.t0,
+      t1: iv.t1,
+      maxPointError: iv.maxPointError,
+      maxPointId: iv.maxPointId,
+      maxVarError: iv.maxVarError,
+      maxVarId: iv.maxVarId,
+      maxResidualError: iv.maxResidualError,
+      status: iv.status,
+    }));
+
+    let maxPointError = 0;
+    let maxVarError = 0;
+    let maxResidualError = 0;
+    let allWithinTolerance = !aborted;
+    for (const seg of segments) {
+      if (seg.maxPointError > maxPointError) maxPointError = seg.maxPointError;
+      if (seg.maxVarError > maxVarError) maxVarError = seg.maxVarError;
+      if (seg.maxResidualError > maxResidualError) maxResidualError = seg.maxResidualError;
+      if (seg.status !== 'ok') allWithinTolerance = false;
+    }
+
+    return {
+      id: spec.id ?? null,
+      scenarios: resolvedScenarios.map((s) => s.id),
+      closed: Boolean(spec.closed),
+      space: sketch.space,
+      options: {
+        tolerance: opts.tolerance,
+        variableTolerance: opts.variableTolerance,
+        residualTolerance: opts.residualTolerance,
+        maxDepth: opts.maxDepth,
+        minStep: opts.minStep,
+        maxKeyframes: opts.maxKeyframes,
+        maxSolves: opts.maxSolves,
+        sharedPolicy: opts.sharedPolicy,
+      },
+      sharedVariables: Object.fromEntries(lockedSharedMap),
+      keyframes: deduped,
+      segments,
+      stats: {
+        keyframeCount: deduped.length,
+        segmentCount: segments.length,
+        solveCount,
+        maxPointError,
+        maxVarError,
+        maxResidualError,
+        maxDepthReached,
+        allWithinTolerance,
+        aborted,
+        warnings,
+        durationMs: Date.now() - t0Ms,
+      },
+    };
+  }
+
+  return {
+    get done() {
+      return done;
+    },
+    step,
+    finalize,
+  };
+}
+
+/**
+ * Synchronously refine a parametric path between scenarios until every segment
+ * is linearly interpolable within tolerance.
+ */
+function refinePath(sketch, pathSpec, reg = defaultRegistry, options = {}) {
+  const session = createRefinementSession(sketch, pathSpec, reg, options);
+  while (!session.done) session.step();
+  return session.finalize();
+}
+
+/**
+ * Asynchronous / chunked path refinement that yields to the event loop every
+ * `chunkMs` (default 12 ms) so browser UIs stay responsive.
+ */
+async function refinePathAsync(sketch, pathSpec, reg = defaultRegistry, options = {}) {
+  const chunkMs = options.chunkMs ?? 12;
+  const session = createRefinementSession(sketch, pathSpec, reg, options);
+  while (!session.done) {
+    const start = Date.now();
+    while (!session.done && Date.now() - start < chunkMs) {
+      session.step();
+    }
+    if (!session.done) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
+  return session.finalize();
+}
+
+/**
+ * Sample a refined PathResult at global parameter `u` in [0, 1] in O(log N)
+ * time using binary search + space-native linear interpolation.
+ */
+function samplePath(pathResult, u, spaceOrRegistry = defaultRegistry) {
+  if (!pathResult || !Array.isArray(pathResult.keyframes) || pathResult.keyframes.length === 0) {
+    throw new TypeError('samplePath requires a PathResult with at least one keyframe');
+  }
+  const space =
+    typeof spaceOrRegistry?.interpolate === 'function'
+      ? spaceOrRegistry
+      : spaceOrRegistry.getSpace(pathResult.space);
+
+  const kfs = pathResult.keyframes;
+  const clampedU = Math.max(0, Math.min(1, Number(u) || 0));
+
+  if (kfs.length === 1 || clampedU <= kfs[0].u) {
+    return {
+      u: clampedU,
+      leg: kfs[0].leg,
+      t: kfs[0].t,
+      points: Object.fromEntries(Object.entries(kfs[0].points).map(([k, v]) => [k, v.slice()])),
+      variables: { ...kfs[0].variables },
+      segmentIndex: 0,
+      segmentStatus: pathResult.segments?.[0]?.status ?? 'ok',
+    };
+  }
+  const last = kfs[kfs.length - 1];
+  if (clampedU >= last.u) {
+    const segIdx = Math.max(0, (pathResult.segments?.length ?? 1) - 1);
+    return {
+      u: clampedU,
+      leg: last.leg,
+      t: last.t,
+      points: Object.fromEntries(Object.entries(last.points).map(([k, v]) => [k, v.slice()])),
+      variables: { ...last.variables },
+      segmentIndex: segIdx,
+      segmentStatus: pathResult.segments?.[segIdx]?.status ?? 'ok',
+    };
+  }
+
+  // Binary search for largest i with kfs[i].u <= clampedU
+  let lo = 0;
+  let hi = kfs.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (kfs[mid].u <= clampedU) lo = mid;
+    else hi = mid;
+  }
+
+  const kfA = kfs[lo];
+  const kfB = kfs[lo + 1];
+  const span = kfB.u - kfA.u;
+  const alpha = span > EPS_U ? (clampedU - kfA.u) / span : 0;
+  const state = interpolateState(kfA, kfB, alpha, space);
+
+  const K = Math.max(1, pathResult.closed ? pathResult.scenarios.length : pathResult.scenarios.length - 1);
+  const scaled = clampedU * K;
+  const leg = Math.min(K - 1, Math.floor(scaled));
+  const t = scaled - leg;
+
+  const seg = pathResult.segments?.[lo] ?? null;
+  return {
+    u: clampedU,
+    leg,
+    t,
+    points: state.points,
+    variables: state.variables,
+    segmentIndex: lo,
+    segmentStatus: seg?.status ?? 'ok',
+  };
+}
+
+/**
+ * Write a sampled path state into `sketch`'s `solved` point coordinates and
+ * variable values (matching `problem.apply`).
+ */
+function applyPathSample(sketch, sample) {
+  if (!sketch || !sample) return sketch;
+  for (const p of sketch.points) {
+    if (sample.points?.[p.id]) p.solved = sample.points[p.id].slice();
+  }
+  for (const v of sketch.variables) {
+    if (!v.locked && v.id in (sample.variables ?? {})) {
+      v.solved = sample.variables[v.id];
+    }
+  }
+  return sketch;
+}
+
+__exp["defaultPathTolerance"] = defaultPathTolerance;
+__exp["interpolateScenarioParams"] = interpolateScenarioParams;
+__exp["interpolateState"] = interpolateState;
+__exp["stateError"] = stateError;
+__exp["refinePath"] = refinePath;
+__exp["refinePathAsync"] = refinePathAsync;
+__exp["samplePath"] = samplePath;
+__exp["applyPathSample"] = applyPathSample;
 
   },
   "lang/index.js": function(__req, __exp, __node) {
@@ -3016,86 +4549,88 @@ const {applyCommand, COMMANDS} = __req("lang/commands.js");
  * @throws {Error} If an unexpected error occurs during compilation.
  */
 function compile(source, options = {}) {
-    const isVerbose = Boolean(options && (options.verbose || options.debug));
+  const isVerbose = Boolean(options && (options.verbose || options.debug));
 
-    if (source === undefined || source === null) {
-        const msg = 'Source code must be provided (received null or undefined).';
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
+  if (source === undefined || source === null) {
+    const msg = 'Source code must be provided (received null or undefined).';
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (typeof source !== 'string') {
+    const msg = `Source code must be a string, received ${typeof source}.`;
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (options !== null && typeof options !== 'object') {
+    const msg = `Options must be an object, received ${typeof options}.`;
+    console.error(`[compile] TypeError: ${msg}`);
+    throw new TypeError(msg);
+  }
+
+  if (source.trim().length === 0) {
+    console.warn('[compile] Warning: Source code is empty.');
+  }
+
+  if (isVerbose) {
+    console.log(`[compile] Starting compilation (${source.length} characters)...`);
+  }
+
+  // 1. Parse (tokenizing and macro expansion happen inside the parser)
+  let ast;
+  try {
+    if (isVerbose) console.log('[compile] Phase 1: Parsing source...');
+    const res = parse(source, options);
+    if (!res.ok) {
+      const first = res.errors[0] ?? { message: 'Unknown parse error', line: 1, col: 1 };
+      console.error(`[compile] Parser reported ${res.errors.length} error(s):`, res.errors);
+      throw new PcsError(first.message, first.line, first.col);
     }
-
-    if (typeof source !== 'string') {
-        const msg = `Source code must be a string, received ${typeof source}.`;
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
+    ast = res.sketch;
+    if (isVerbose) console.log('[compile] Phase 1 complete.');
+  } catch (parseErr) {
+    if (parseErr instanceof PcsError || (parseErr && 'line' in parseErr)) {
+      console.error(
+        `[compile] Parser error at line ${parseErr.line}, col ${parseErr.col}: ${parseErr.message}`
+      );
+    } else {
+      console.error(`[compile] Unexpected error during parsing: ${parseErr.message}`);
     }
+    throw parseErr;
+  }
 
-    if (options !== null && typeof options !== 'object') {
-        const msg = `Options must be an object, received ${typeof options}.`;
-        console.error(`[compile] TypeError: ${msg}`);
-        throw new TypeError(msg);
-    }
-
-    if (source.trim().length === 0) {
-        console.warn('[compile] Warning: Source code is empty.');
+  // 4. Code Generation / Emitting
+  try {
+    if (options.sourceMap) {
+      if (isVerbose) {
+        console.log('[compile] Phase 3: Emitting target code with source map...');
+      }
+      const result = emitWithMap(ast, options);
+      if (isVerbose) {
+        console.log('[compile] Phase 3 complete: Code and source map generated.');
+      }
+      return result;
     }
 
     if (isVerbose) {
-        console.log(`[compile] Starting compilation (${source.length} characters)...`);
+      console.log('[compile] Phase 3: Emitting target code...');
     }
-
-
-
-    // 1. Parse (tokenizing and macro expansion happen inside the parser)
-    let ast;
-    try {
-        if (isVerbose) console.log('[compile] Phase 1: Parsing source...');
-        const res = parse(source, options);
-        if (!res.ok) {
-            const first = res.errors[0] ?? {message: 'Unknown parse error', line: 1, col: 1};
-            console.error(`[compile] Parser reported ${res.errors.length} error(s):`, res.errors);
-            throw new PcsError(first.message, first.line, first.col);
-        }
-        ast = res.sketch;
-        if (isVerbose) console.log('[compile] Phase 1 complete.');
-    } catch (parseErr) {
-        if (parseErr instanceof PcsError || (parseErr && 'line' in parseErr)) {
-            console.error(`[compile] Parser error at line ${parseErr.line}, col ${parseErr.col}: ${parseErr.message}`);
-        } else {
-            console.error(`[compile] Unexpected error during parsing: ${parseErr.message}`);
-        }
-        throw parseErr;
+    const output = emit(ast, options);
+    if (isVerbose) {
+      console.log('[compile] Phase 3 complete: Compilation finished successfully.');
     }
-
-    // 4. Code Generation / Emitting
-    try {
-        if (options.sourceMap) {
-            if (isVerbose) {
-                console.log('[compile] Phase 3: Emitting target code with source map...');
-            }
-            const result = emitWithMap(ast, options);
-            if (isVerbose) {
-                console.log('[compile] Phase 3 complete: Code and source map generated.');
-            }
-            return result;
-        }
-
-        if (isVerbose) {
-            console.log('[compile] Phase 3: Emitting target code...');
-        }
-        const output = emit(ast, options);
-        if (isVerbose) {
-            console.log('[compile] Phase 3 complete: Compilation finished successfully.');
-        }
-        return output;
-    } catch (emitErr) {
-        if (emitErr instanceof PcsError || (emitErr && 'line' in emitErr)) {
-            console.error(`[compile] Emitter error at line ${emitErr.line}, col ${emitErr.col}: ${emitErr.message}`);
-        } else {
-            console.error(`[compile] Unexpected error during code emission: ${emitErr.message}`);
-        }
-        throw emitErr;
+    return output;
+  } catch (emitErr) {
+    if (emitErr instanceof PcsError || (emitErr && 'line' in emitErr)) {
+      console.error(
+        `[compile] Emitter error at line ${emitErr.line}, col ${emitErr.col}: ${emitErr.message}`
+      );
+    } else {
+      console.error(`[compile] Unexpected error during code emission: ${emitErr.message}`);
     }
+    throw emitErr;
+  }
 }
 
 /**
@@ -3108,31 +4643,32 @@ function compile(source, options = {}) {
  * @throws {PcsError|Error} If compilation fails during lexing, parsing, or emitting.
  */
 function compileWithMap(source, options = {}) {
-    return compile(source, {...options, sourceMap: true});
+  return compile(source, { ...options, sourceMap: true });
 }
 
 
 
 __exp.default = {
-    compile,
-    compileWithMap,
-    tokenize,
-    PcsError,
-    parse,
-    Parser,
-    RESERVED,
-    STATEMENT_WORDS,
-    emit,
-    emitWithMap,
-    fmtNum,
-    findMacro,
-    defineMacro,
-    expandMacroTokens,
-    collectLocals,
-    nextMacroInstance,
-    COMMANDS,
-    applyCommand,
+  compile,
+  compileWithMap,
+  tokenize,
+  PcsError,
+  parse,
+  Parser,
+  RESERVED,
+  STATEMENT_WORDS,
+  emit,
+  emitWithMap,
+  fmtNum,
+  findMacro,
+  defineMacro,
+  expandMacroTokens,
+  collectLocals,
+  nextMacroInstance,
+  COMMANDS,
+  applyCommand,
 };
+
 __exp["tokenize"] = tokenize;
 __exp["PcsError"] = PcsError;
 __exp["parse"] = parse;
@@ -3157,17 +4693,17 @@ __exp["compileWithMap"] = compileWithMap;
 // Tokens, comments and source positions for PCS.
 
 class PcsError extends Error {
-    constructor(message, line, col) {
-        super(message);
-        this.name = 'PcsError';
-        this.line = line;
-        this.col = col;
-        if (line !== undefined && col !== undefined) {
-            console.error(`PcsError: ${message} (line ${line}, col ${col})`);
-        } else {
-            console.error(`PcsError: ${message}`);
-        }
+  constructor(message, line, col) {
+    super(message);
+    this.name = 'PcsError';
+    this.line = line;
+    this.col = col;
+    if (line !== undefined && col !== undefined) {
+      console.error(`PcsError: ${message} (line ${line}, col ${col})`);
+    } else {
+      console.error(`PcsError: ${message}`);
     }
+  }
 }
 
 const NUMBER_RE = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
@@ -3182,9 +4718,9 @@ const PUNCT2 = new Set(['->', '>=', '<=']);
 const HEX_RE = /^#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])/;
 const HEX_AFTER_PUNCT = new Set(['(', ',', '=', '+', '-', '*', '/', '>=', '<=']);
 const hexAllowed = (prev) =>
-    !!prev &&
-    ((prev.type === 'ident' && (prev.value === 'at' || prev.value === 'to')) ||
-        (prev.type === 'punct' && HEX_AFTER_PUNCT.has(prev.value)));
+  !!prev &&
+  ((prev.type === 'ident' && (prev.value === 'at' || prev.value === 'to')) ||
+    (prev.type === 'punct' && HEX_AFTER_PUNCT.has(prev.value)));
 
 /**
  * Tokenize a PCS source string. Newlines are emitted as tokens (they act as
@@ -3192,114 +4728,115 @@ const hexAllowed = (prev) =>
  * Lexical errors become `error` tokens so parsing can continue on the next line.
  */
 function tokenize(src) {
-    if (typeof src !== 'string') {
-        console.error(`TypeError: tokenize expects a string input, received ${typeof src}`);
-        throw new TypeError(`tokenize expects a string input, received ${typeof src}`);
+  if (typeof src !== 'string') {
+    console.error(`TypeError: tokenize expects a string input, received ${typeof src}`);
+    throw new TypeError(`tokenize expects a string input, received ${typeof src}`);
+  }
+  const tokens = [];
+  let i = 0;
+  let line = 1;
+  let col = 1;
+  const push = (type, value, start, l, c) =>
+    tokens.push({ type, value, start, end: i, line: l, col: c });
+
+  while (i < src.length) {
+    const ch = src[i];
+    const start = i;
+    const l = line;
+    const c = col;
+
+    if (ch === '\n') {
+      i++;
+      push('newline', '\n', start, l, c);
+      line++;
+      col = 1;
+      continue;
     }
-    const tokens = [];
-    let i = 0;
-    let line = 1;
-    let col = 1;
-    const push = (type, value, start, l, c) =>
-        tokens.push({type, value, start, end: i, line: l, col: c});
-
-    while (i < src.length) {
-        const ch = src[i];
-        const start = i;
-        const l = line;
-        const c = col;
-
-        if (ch === '\n') {
-            i++;
-            push('newline', '\n', start, l, c);
-            line++;
-            col = 1;
-            continue;
-        }
-        if (ch === ' ' || ch === '\t' || ch === '\r') {
-            i++;
-            col++;
-            continue;
-        }
-        if (ch === '#') {
-            const m = hexAllowed(tokens[tokens.length - 1]) ? HEX_RE.exec(src.slice(i)) : null;
-            if (m) {
-                i += m[0].length;
-                col += m[0].length;
-                push('hex', m[0], start, l, c);
-                continue;
-            }
-            while (i < src.length && src[i] !== '\n') {
-                i++;
-                col++;
-            }
-            continue;
-        }
-        if (ch === '"') {
-            i++;
-            col++;
-            let out = '';
-            let closed = false;
-            while (i < src.length) {
-                const d = src[i];
-                if (d === '\n') break;
-                i++;
-                col++;
-                if (d === '\\' && i < src.length) {
-                    const e = src[i++];
-                    col++;
-                    out += e === 'n' ? '\n' : e === 't' ? '\t' : e;
-                    continue;
-                }
-                if (d === '"') {
-                    closed = true;
-                    break;
-                }
-                out += d;
-            }
-            if (!closed) {
-                console.error(`Lexical error: Unterminated string at line ${l}, col ${c}`);
-                push('error', 'Unterminated string', start, l, c);
-            } else {
-                push('string', out, start, l, c);
-            }
-            continue;
-        }
-        if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(src[i + 1] ?? ''))) {
-            const m = NUMBER_RE.exec(src.slice(i));
-            i += m[0].length;
-            col += m[0].length;
-            push('number', m[0], start, l, c);
-            continue;
-        }
-        if (IDENT_START.test(ch)) {
-            const m = IDENT_RE.exec(src.slice(i));
-            i += m[0].length;
-            col += m[0].length;
-            push('ident', m[0], start, l, c);
-            continue;
-        }
-        const two = src.slice(i, i + 2);
-        if (PUNCT2.has(two)) {
-            i += 2;
-            col += 2;
-            push('punct', two, start, l, c);
-            continue;
-        }
-        if (PUNCT.has(ch)) {
-            i++;
-            col++;
-            push('punct', ch, start, l, c);
-            continue;
-        }
+    if (ch === ' ' || ch === '\t' || ch === '\r') {
+      i++;
+      col++;
+      continue;
+    }
+    if (ch === '#') {
+      const m = hexAllowed(tokens[tokens.length - 1]) ? HEX_RE.exec(src.slice(i)) : null;
+      if (m) {
+        i += m[0].length;
+        col += m[0].length;
+        push('hex', m[0], start, l, c);
+        continue;
+      }
+      while (i < src.length && src[i] !== '\n') {
         i++;
         col++;
-        console.error(`Lexical error: Unexpected character '${ch}' at line ${l}, col ${c}`);
-        push('error', `Unexpected character '${ch}'`, start, l, c);
+      }
+      continue;
     }
-    push('eof', '', i, line, col);
-    return tokens;
+    if (ch === '"') {
+      i++;
+      col++;
+      let out = '';
+      let closed = false;
+      while (i < src.length) {
+        const d = src[i];
+        if (d === '\n') break;
+        i++;
+        col++;
+        if (d === '\\' && i < src.length) {
+          const e = src[i++];
+          col++;
+          out += e === 'n' ? '\n' : e === 't' ? '\t' : e;
+          continue;
+        }
+        if (d === '"') {
+          closed = true;
+          break;
+        }
+        out += d;
+      }
+      if (!closed) {
+        console.error(`Lexical error: Unterminated string at line ${l}, col ${c}`);
+        push('error', 'Unterminated string', start, l, c);
+      } else {
+        push('string', out, start, l, c);
+      }
+      continue;
+    }
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(src[i + 1] ?? ''))) {
+      const m = NUMBER_RE.exec(src.slice(i));
+      i += m[0].length;
+      col += m[0].length;
+      push('number', m[0], start, l, c);
+      continue;
+    }
+    if (IDENT_START.test(ch)) {
+      const m = IDENT_RE.exec(src.slice(i));
+      i += m[0].length;
+      col += m[0].length;
+      push('ident', m[0], start, l, c);
+      continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (PUNCT2.has(two)) {
+      i += 2;
+      col += 2;
+      push('punct', two, start, l, c);
+      continue;
+    }
+    if (PUNCT.has(ch)) {
+      i++;
+      col++;
+      push('punct', ch, start, l, c);
+      continue;
+    }
+    i++;
+    col++;
+    console.error(`Lexical error: Unexpected character '${ch}' at line ${l}, col ${c}`);
+    push('error', `Unexpected character '${ch}'`, start, l, c);
+  }
+  push('eof', '', i, line, col);
+  return tokens;
 }
+
 __exp["PcsError"] = PcsError;
 __exp["tokenize"] = tokenize;
 
@@ -3315,60 +4852,61 @@ const {applyCommand, COMMANDS} = __req("lang/commands.js");
 const {defineMacro, expandMacroTokens, findMacro, nextMacroInstance} = __req("lang/macros.js");
 
 const STATEMENT_WORDS = new Set([
-    'space',
-    'units',
-    'var',
-    'point',
-    'def',
-    'scenario',
-    'solver',
-    'view',
-    ...COMMANDS,
+  'space',
+  'units',
+  'var',
+  'point',
+  'def',
+  'scenario',
+  'path',
+  'solver',
+  'view',
+  ...COMMANDS,
 ]);
 const RESERVED = new Set([
-    ...STATEMENT_WORDS,
-    'at',
-    'fixed',
-    'free',
-    'locked',
-    'shared',
-    'label',
-    'id',
-    'weight',
-    'note',
-    'disabled',
-    'enabled',
-    'min',
-    'max',
-    'minimize',
-    'maximize',
-    'to',
-    'scenarios',
-    'camera',
-    'target',
-    'up',
-    'perspective',
-    'orthographic',
-    'fov',
-    'grid',
-    'show',
-    'hide',
-    'iterations',
-    'tolerance',
-    'objective',
-    'method',
-    'frame',
+  ...STATEMENT_WORDS,
+  'at',
+  'fixed',
+  'free',
+  'locked',
+  'shared',
+  'label',
+  'id',
+  'weight',
+  'note',
+  'disabled',
+  'enabled',
+  'min',
+  'max',
+  'minimize',
+  'maximize',
+  'to',
+  'scenarios',
+  'camera',
+  'target',
+  'up',
+  'perspective',
+  'orthographic',
+  'fov',
+  'grid',
+  'show',
+  'hide',
+  'iterations',
+  'tolerance',
+  'objective',
+  'method',
+  'frame',
 ]);
 const META_WORDS = new Set(['weight', 'note', 'disabled', 'enabled', 'id']);
 
 const describe = (tok) =>
-    tok.type === 'eof'
-        ? 'end of input'
-        : tok.type === 'newline'
-            ? 'end of line'
-            : tok.type === 'string'
-                ? `"${tok.value}"`
-                : `'${tok.value}'`;
+  tok.type === 'eof'
+    ? 'end of input'
+    : tok.type === 'newline'
+      ? 'end of line'
+      : tok.type === 'string'
+        ? `"${tok.value}"`
+        : `'${tok.value}'`;
 
 const sameJSON = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 
@@ -3377,846 +4915,934 @@ const sameJSON = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
  * decides whether to adopt the result (typically only when `ok`).
  */
 function parse(text, options = {}) {
-    const reg = options.registry ?? defaultRegistry;
-    const sketch = M.cloneSketch(options.sketch ?? M.createSketch());
-    const ctx = {
-        text,
-        sketch,
-        registry: reg,
-        errors: [],
-        ops: [],
-        commands: [],
-        macroInstance: null,
-        depth: 0,
-    };
-    let tokens;
-    try {
-        tokens = tokenize(text);
-    } catch (err) {
-        console.error(`Tokenization failed: ${err.message}`, err);
-        ctx.errors.push({
-            message: err.message,
-            line: err.line ?? 1,
-            col: err.col ?? 1,
-        });
-        return {
-            sketch,
-            errors: ctx.errors,
-            ops: ctx.ops,
-            commands: ctx.commands,
-            ok: false,
-        };
-    }
-    new Parser(tokens, ctx).parseAll();
-    if (ctx.errors.length > 0) {
-        console.error(`Parsing completed with ${ctx.errors.length} error(s).`);
-    }
+  const reg = options.registry ?? defaultRegistry;
+  const sketch = M.cloneSketch(options.sketch ?? M.createSketch());
+  const ctx = {
+    text,
+    sketch,
+    registry: reg,
+    errors: [],
+    ops: [],
+    commands: [],
+    macroInstance: null,
+    depth: 0,
+  };
+  let tokens;
+  try {
+    tokens = tokenize(text);
+  } catch (err) {
+    console.error(`Tokenization failed: ${err.message}`, err);
+    ctx.errors.push({
+      message: err.message,
+      line: err.line ?? 1,
+      col: err.col ?? 1,
+    });
     return {
-        sketch,
-        errors: ctx.errors,
-        ops: ctx.ops,
-        commands: ctx.commands,
-        ok: ctx.errors.length === 0,
+      sketch,
+      errors: ctx.errors,
+      ops: ctx.ops,
+      commands: ctx.commands,
+      ok: false,
     };
+  }
+  new Parser(tokens, ctx).parseAll();
+  if (ctx.errors.length > 0) {
+    console.error(`Parsing completed with ${ctx.errors.length} error(s).`);
+  }
+  return {
+    sketch,
+    errors: ctx.errors,
+    ops: ctx.ops,
+    commands: ctx.commands,
+    ok: ctx.errors.length === 0,
+  };
 }
 
 class Parser {
-    constructor(tokens, ctx) {
-        this.t = tokens;
-        this.i = 0;
-        this.ctx = ctx;
-    }
+  constructor(tokens, ctx) {
+    this.t = tokens;
+    this.i = 0;
+    this.ctx = ctx;
+  }
 
-    // ---- token helpers ---------------------------------------------------
-    peek(o = 0) {
-        return this.t[Math.min(this.i + o, this.t.length - 1)];
-    }
+  // ---- token helpers ---------------------------------------------------
+  peek(o = 0) {
+    return this.t[Math.min(this.i + o, this.t.length - 1)];
+  }
 
-    next() {
-        const tok = this.t[this.i];
-        if (tok.type !== 'eof') this.i++;
-        return tok;
-    }
+  next() {
+    const tok = this.t[this.i];
+    if (tok.type !== 'eof') this.i++;
+    return tok;
+  }
 
-    is(type, value) {
-        const p = this.peek();
-        return p.type === type && (value === undefined || p.value === value);
-    }
+  is(type, value) {
+    const p = this.peek();
+    return p.type === type && (value === undefined || p.value === value);
+  }
 
-    isIdent(v) {
-        return this.is('ident', v);
-    }
+  isIdent(v) {
+    return this.is('ident', v);
+  }
 
-    accept(type, value) {
-        return this.is(type, value) ? this.next() : null;
-    }
+  accept(type, value) {
+    return this.is(type, value) ? this.next() : null;
+  }
 
-    acceptIdent(v) {
-        return this.accept('ident', v);
-    }
+  acceptIdent(v) {
+    return this.accept('ident', v);
+  }
 
-    expect(type, value, what) {
-        if (this.is(type, value)) return this.next();
-        throw this.error(
-            `Expected ${what ?? (value !== undefined ? `'${value}'` : type)}, got ${describe(this.peek())}`
-        );
-    }
+  expect(type, value, what) {
+    if (this.is(type, value)) return this.next();
+    throw this.error(
+      `Expected ${what ?? (value !== undefined ? `'${value}'` : type)}, got ${describe(this.peek())}`
+    );
+  }
 
-    error(msg, tok = this.peek()) {
-        const line = tok?.line ?? 1;
-        const col = tok?.col ?? 1;
-        const prefix = this.ctx.macroInstance ? `in macro ${this.ctx.macroInstance}: ` : '';
-        console.error(`Parser error at line ${line}, col ${col}: ${prefix}${msg}`);
-        return new PcsError(msg, line, col);
-    }
+  error(msg, tok = this.peek()) {
+    const line = tok?.line ?? 1;
+    const col = tok?.col ?? 1;
+    const prefix = this.ctx.macroInstance ? `in macro ${this.ctx.macroInstance}: ` : '';
+    console.error(`Parser error at line ${line}, col ${col}: ${prefix}${msg}`);
+    return new PcsError(msg, line, col);
+  }
 
-    skipNewlines() {
-        while (this.accept('newline')) ;
-    }
+  skipNewlines() {
+    while (this.accept('newline'));
+  }
 
-    skipLine() {
-        while (!this.is('newline') && !this.is('eof')) this.next();
-    }
+  skipLine() {
+    while (!this.is('newline') && !this.is('eof')) this.next();
+  }
 
-    /** Skip to the `}` closing a block whose `{` has already been consumed. */
-    skipBlock(depth = 1) {
-        while (!this.is('eof')) {
-            const tk = this.next();
-            if (tk.type === 'punct' && tk.value === '{') depth++;
-            else if (tk.type === 'punct' && tk.value === '}' && --depth === 0) return;
-        }
-        if (depth > 0) {
-            console.warn(`skipBlock reached EOF with unclosed block (remaining depth: ${depth})`);
-        }
+  /** Skip to the `}` closing a block whose `{` has already been consumed. */
+  skipBlock(depth = 1) {
+    while (!this.is('eof')) {
+      const tk = this.next();
+      if (tk.type === 'punct' && tk.value === '{') depth++;
+      else if (tk.type === 'punct' && tk.value === '}' && --depth === 0) return;
     }
-
-    atEnd() {
-        return this.is('newline') || this.is('eof');
+    if (depth > 0) {
+      console.warn(`skipBlock reached EOF with unclosed block (remaining depth: ${depth})`);
     }
+  }
 
-    space() {
-        const reg = this.ctx.registry;
-        const id = this.ctx.sketch.space;
-        return reg.hasSpace(id) ? reg.getSpace(id) : null;
-    }
+  atEnd() {
+    return this.is('newline') || this.is('eof');
+  }
 
-    // ---- driver ----------------------------------------------------------
-    parseAll() {
-        for (; ;) {
-            this.skipNewlines();
-            if (this.is('eof')) break;
-            const start = this.peek();
-            try {
-                this.parseStatement();
-            } catch (e) {
-                if (!(e instanceof PcsError)) {
-                    if (e instanceof Error) {
-                        console.error(`Unexpected exception during parsing at line ${start.line}, col ${start.col}: ${e.message}`, e);
-                        e = new PcsError(e.message, start.line, start.col);
-                    } else {
-                        console.error(`Non-error exception caught during parsing at line ${start.line}, col ${start.col}:`, e);
-                        throw e;
-                    }
-                }
-                const prefix = this.ctx.macroInstance ? `in macro ${this.ctx.macroInstance}: ` : '';
-                this.ctx.errors.push({
-                    message: prefix + e.message,
-                    line: e.line ?? start.line,
-                    col: e.col ?? start.col,
-                });
-                this.skipLine();
-            }
-        }
-    }
+  space() {
+    const reg = this.ctx.registry;
+    const id = this.ctx.sketch.space;
+    return reg.hasSpace(id) ? reg.getSpace(id) : null;
+  }
 
-    parseStatement() {
-        const tok = this.peek();
-        if (tok.type === 'error') throw this.error(tok.value);
-        if (tok.type !== 'ident') throw this.error(`Unexpected ${describe(tok)}`);
-        const w = tok.value;
-        switch (w) {
-            case 'space':
-                return this.parseSpace();
-            case 'units':
-                return this.parseUnits();
-            case 'var':
-                return this.parseVar();
-            case 'point':
-                return this.parsePoint();
-            case 'def':
-                return this.parseDef();
-            case 'scenario':
-                return this.parseScenario();
-            case 'solver':
-                return this.parseSolver();
-            case 'view':
-                return this.parseView();
-            case 'solve':
-            case 'reset':
-            case 'adopt':
-            case 'center':
-            case 'delete':
-            case 'set':
-            case 'move':
-                return this.parseCommand();
-            default:
-                break;
-        }
-        const reg = this.ctx.registry;
-        if (reg.hasStatement(w)) {
-            try {
-                return reg.getStatement(w).parse(this, this.ctx);
-            } catch (e) {
-                console.error(`Error executing extension statement '${w}' at line ${tok.line}, col ${tok.col}: ${e.message}`, e);
-                throw e;
-            }
-        }
-        if (reg.hasConstraintKind(w)) return this.parseConstraint();
-        if (findMacro(this.ctx.sketch, w)) return this.parseMacroCall();
-        throw this.error(`Unknown statement '${w}'`);
-    }
-
-    // ---- expressions (seed / scalar) ------------------------------------
-    parseExpr() {
-        let v = this.parseTerm();
-        while (this.is('punct', '+') || this.is('punct', '-')) {
-            const op = this.next().value;
-            v = this.applyOp(op, v, this.parseTerm());
-        }
-        return v;
-    }
-
-    parseTerm() {
-        let v = this.parseUnary();
-        while (this.is('punct', '*') || this.is('punct', '/')) {
-            const op = this.next().value;
-            v = this.applyOp(op, v, this.parseUnary());
-        }
-        return v;
-    }
-
-    parseUnary() {
-        if (this.accept('punct', '-')) {
-            const v = this.parseUnary();
-            return Array.isArray(v) ? v.map((x) => -x) : -v;
-        }
-        if (this.accept('punct', '+')) return this.parseUnary();
-        return this.parsePrimary();
-    }
-
-    parsePrimary() {
-        const tok = this.peek();
-        if (tok.type === 'number') {
-            this.next();
-            return Number(tok.value);
-        }
-        if (tok.type === 'hex') {
-            this.next();
-            return this.literal('hex', [tok.value], tok);
-        }
-        if (tok.type === 'punct' && tok.value === '(') {
-            this.next();
-            const first = this.parseExpr();
-            if (this.accept('punct', ',')) {
-                const comps = [first, this.parseExpr()];
-                while (this.accept('punct', ',')) comps.push(this.parseExpr());
-                this.expect('punct', ')');
-                if (comps.some((c) => typeof c !== 'number'))
-                    throw this.error('Vector components must be numbers', tok);
-                return comps;
-            }
-            this.expect('punct', ')');
-            return first;
-        }
-        if (tok.type === 'ident') {
-            const fns = this.space()?.literalFunctions;
-            if (
-                Array.isArray(fns) &&
-                fns.includes(tok.value) &&
-                this.peek(1).type === 'punct' &&
-                this.peek(1).value === '('
-            ) {
-                return this.parseLiteralCall();
-            }
-            const p = M.findPoint(this.ctx.sketch, tok.value);
-            if (p) {
-                this.next();
-                return p.seed.slice();
-            }
-            const v = M.findVariable(this.ctx.sketch, tok.value);
-            if (v) {
-                this.next();
-                return v.value;
-            }
-            throw this.error(`Unknown identifier '${tok.value}'`);
-        }
-        throw this.error(`Expected an expression, got ${describe(tok)}`);
-    }
-
-    /**
-     * Space-provided literal such as `oklch(70% 0.14 262)` or `rgb(59 91 219)`.
-     * Components may be separated by spaces or commas and carry a `%`; an
-     * optional `/ alpha` tail is accepted and ignored.
-     */
-    parseLiteralCall() {
-        const nameTok = this.next();
-        this.expect('punct', '(');
-        const args = [];
-        let alpha = false;
-        while (!this.is('punct', ')')) {
-            if (this.atEnd()) throw this.error(`Unterminated ${nameTok.value}(...) literal`, nameTok);
-            if (this.accept('punct', ',')) continue;
-            if (this.accept('punct', '/')) {
-                alpha = true;
-                continue;
-            }
-            let sign = 1;
-            if (this.accept('punct', '-')) sign = -1;
-            else this.accept('punct', '+');
-            const numTok = this.expect('number', undefined, `${nameTok.value}() component`);
-            const percent = !!this.accept('punct', '%');
-            if (!alpha) args.push({value: sign * Number(numTok.value), percent});
-        }
-        this.expect('punct', ')');
-        return this.literal(nameTok.value, args, nameTok);
-    }
-
-    literal(name, args, tok) {
-        const space = this.space();
-        if (typeof space?.parseLiteral !== 'function')
-            throw this.error(`Space '${this.ctx.sketch.space}' has no ${name} literals`, tok);
-        let coords;
-        try {
-            coords = space.parseLiteral(name, args);
-        } catch (e) {
-            console.error(`Failed to parse literal '${name}' in space '${this.ctx.sketch.space}' at line ${tok.line}, col ${tok.col}: ${e.message}`, e);
-            throw this.error(e.message, tok);
-        }
-        if (!Array.isArray(coords)) throw this.error(`Invalid ${name} literal`, tok);
-        return coords;
-    }
-
-    applyOp(op, a, b) {
-        const na = typeof a === 'number';
-        const nb = typeof b === 'number';
-        if (na && nb) return op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
-        if (!na && !nb && (op === '+' || op === '-')) {
-            if (a.length !== b.length) throw this.error(`Vector dimension mismatch: ${a.length} vs ${b.length}`);
-            return a.map((x, i) => (op === '+' ? x + b[i] : x - b[i]));
-        }
-        if (!na && nb && (op === '*' || op === '/')) return a.map((x) => (op === '*' ? x * b : x / b));
-        if (na && !nb && op === '*') return b.map((x) => x * a);
-        throw this.error(
-            `Cannot apply '${op}' to ${na ? 'number' : 'vector'} and ${nb ? 'number' : 'vector'}`
-        );
-    }
-
-    parseNumber(what) {
-        const tok = this.peek();
-        const v = this.parseExpr();
-        if (typeof v !== 'number' || !Number.isFinite(v))
-            throw this.error(`Expected a number for ${what}`, tok);
-        return v;
-    }
-
-    parseVector(what, dim) {
-        const tok = this.peek();
-        const v = this.parseExpr();
-        if (!Array.isArray(v) || v.length !== dim)
-            throw this.error(`Expected a ${dim}-component vector for ${what}`, tok);
-        return v;
-    }
-
-    parseName(what) {
-        const tok = this.expect('ident', undefined, what);
-        const reg = this.ctx.registry;
-        const kindReserved =
-            reg.hasConstraintKind(tok.value) &&
-            reg.kindSupportsSpace(reg.getConstraintKind(tok.value), this.ctx.sketch.space);
-        if (
-            RESERVED.has(tok.value) ||
-            kindReserved ||
-            reg.hasStatement(tok.value) ||
-            reg.pointRoles.has(tok.value)
-        ) {
-            throw this.error(`'${tok.value}' is a reserved word and cannot be used as a ${what}`, tok);
-        }
-        return tok;
-    }
-
-    // ---- statements ------------------------------------------------------
-    parseSpace() {
-        this.next();
-        const tok = this.expect('ident', undefined, 'space id');
-        if (!this.ctx.registry.hasSpace(tok.value))
-            throw this.error(`Unknown space '${tok.value}'`, tok);
-        this.ctx.sketch.space = tok.value;
-        this.ctx.ops.push({op: 'space', id: tok.value});
-    }
-
-    parseUnits() {
-        this.next();
-        const len = this.expect('ident', undefined, 'length unit').value;
-        const ang = this.expect('ident', undefined, 'angle unit').value;
-        this.ctx.sketch.units = {length: len, angle: ang};
-        this.ctx.ops.push({op: 'units', length: len, angle: ang});
-    }
-
-    parseVar() {
-        this.next();
-        const sk = this.ctx.sketch;
-        do {
-            const nameTok = this.parseName('variable name');
-            let value = null;
-            let locked = null;
-            let shared = null;
-            let explicitId = null;
-            if (this.accept('punct', '=')) value = this.parseNumber('variable value');
-            for (; ;) {
-                if (this.acceptIdent('locked')) locked = true;
-                else if (this.acceptIdent('free')) locked = false;
-                else if (this.acceptIdent('shared')) shared = true;
-                else if (this.acceptIdent('id')) explicitId = this.expect('ident', undefined, 'id').value;
-                else break;
-            }
-            const existing =
-                (explicitId && sk.variables.find((v) => v.id === explicitId)) ||
-                M.findVariable(sk, nameTok.value);
-            if (existing) {
-                if (value !== null && existing.value !== value) {
-                    existing.value = value;
-                    delete existing.solved;
-                }
-                if (locked !== null) existing.locked = locked;
-                if (shared !== null) existing.shared = shared;
-                existing.name = nameTok.value;
-                this.ctx.ops.push({op: 'var', id: existing.id, created: false});
-            } else {
-                const v = M.addVariable(sk, {
-                    id: explicitId ?? undefined,
-                    name: nameTok.value,
-                    value: value ?? 0,
-                    locked: locked ?? false,
-                    shared: shared ?? false,
-                    macro: this.ctx.macroInstance ?? undefined,
-                });
-                this.ctx.ops.push({op: 'var', id: v.id, created: true});
-            }
-        } while (this.accept('punct', ','));
-    }
-
-    parsePoint() {
-        this.next();
-        const sk = this.ctx.sketch;
-        const reg = this.ctx.registry;
-        const dim = reg.getSpace(sk.space).dim;
-        const nameTok = this.parseName('point name');
-        this.expect('ident', 'at', "'at'");
-        const seed = this.parseVector('point seed', dim);
-        let fixed = null;
-        let label = null;
-        let explicitId = null;
-        let role = null;
-        for (; ;) {
-            if (this.acceptIdent('fixed')) fixed = true;
-            else if (this.acceptIdent('free')) fixed = false;
-            else if (this.acceptIdent('label'))
-                label = this.expect('string', undefined, 'label string').value;
-            else if (this.acceptIdent('id')) explicitId = this.expect('ident', undefined, 'id').value;
-            else if (this.is('ident') && reg.pointRoles.has(this.peek().value)) role = this.next().value;
-            else break;
-        }
-        const roleDef = role ? reg.pointRoles.get(role) : null;
-        const existing =
-            (explicitId && sk.points.find((p) => p.id === explicitId)) || M.findPoint(sk, nameTok.value);
-        if (existing) {
-            if (!M.sameCoords(existing.seed, seed)) {
-                existing.seed = seed;
-                delete existing.solved;
-            }
-            if (roleDef) {
-                existing.role = role;
-                if (roleDef.export === false) existing.export = false;
-                else delete existing.export;
-            }
-            if (fixed !== null) existing.fixed = fixed;
-            else if (roleDef) existing.fixed = !!roleDef.fixed;
-            if (label !== null) existing.label = label;
-            else if (existing.id !== nameTok.value) existing.label = nameTok.value;
-            this.ctx.ops.push({op: 'point', id: existing.id, created: false});
-        } else {
-            let id = explicitId ?? undefined;
-            if (!id && label !== null && !sk.points.some((p) => p.id === nameTok.value))
-                id = nameTok.value;
-            const p = M.addPoint(sk, {
-                id,
-                label: label ?? nameTok.value,
-                seed,
-                fixed: fixed ?? roleDef?.fixed ?? false,
-                role: role ?? undefined,
-                export: roleDef ? roleDef.export !== false : undefined,
-                macro: this.ctx.macroInstance ?? undefined,
-            });
-            this.ctx.ops.push({op: 'point', id: p.id, created: true});
-        }
-    }
-
-    /**
-     * `KIND params… points… target meta…`. Points beyond the kind's minimum
-     * are consumed while the next word is a point (variadic kinds); the
-     * target may be `=`, `>=`, `<=` (number or variable) or `->` min/max, and
-     * may be omitted when the kind declares a `defaultTarget`.
-     */
-    parseConstraint() {
-        const sk = this.ctx.sketch;
-        const reg = this.ctx.registry;
-        const kindTok = this.next();
-        const kind = reg.getConstraintKind(kindTok.value);
-        if (!reg.kindSupportsSpace(kind, sk.space)) {
-            const why = kind.requires?.length ? ` (needs ${kind.requires.join(', ')})` : '';
-            throw this.error(`'${kind.id}' is not available in space '${sk.space}'${why}`, kindTok);
-        }
-        const params = {};
-        for (const prm of kind.params ?? []) {
-            if (prm.type === 'number') params[prm.name] = this.parseNumber(prm.name);
-            else {
-                const t = this.expect('ident', undefined, `${prm.name} (${kind.syntax})`);
-                if (Array.isArray(prm.values) && !prm.values.includes(t.value)) {
-                    throw this.error(
-                        `Expected one of ${prm.values.join(', ')} for ${prm.name}, got '${t.value}'`,
-                        t
-                    );
-                }
-                params[prm.name] = t.value;
-            }
-        }
-        const range = arityRange(kind);
-        const points = [];
-        while (points.length < range.max) {
-            if (points.length >= range.min && (!this.is('ident') || META_WORDS.has(this.peek().value)))
-                break;
-            const tok = this.expect(
-                'ident',
-                undefined,
-                `point ${points.length + 1} of ${arityText(kind)} (${kind.syntax})`
+  // ---- driver ----------------------------------------------------------
+  parseAll() {
+    for (;;) {
+      this.skipNewlines();
+      if (this.is('eof')) break;
+      const start = this.peek();
+      try {
+        this.parseStatement();
+      } catch (e) {
+        if (!(e instanceof PcsError)) {
+          if (e instanceof Error) {
+            console.error(
+              `Unexpected exception during parsing at line ${start.line}, col ${start.col}: ${e.message}`,
+              e
             );
-            const p = M.findPoint(sk, tok.value);
-            if (!p) throw this.error(`Unknown point '${tok.value}'`, tok);
-            points.push(p.id);
-        }
-        const bound = (targetKind) => {
-            if (this.is('ident')) {
-                const tok = this.next();
-                const v = M.findVariable(sk, tok.value);
-                if (!v) throw this.error(`Unknown variable '${tok.value}'`, tok);
-                return {kind: targetKind === 'value' ? 'variable' : targetKind, ref: v.id};
-            }
-            return {kind: targetKind, value: this.parseNumber('target value')};
-        };
-        let target;
-        if (this.accept('punct', '=')) target = bound('value');
-        else if (this.accept('punct', '>=')) target = bound('atLeast');
-        else if (this.accept('punct', '<=')) target = bound('atMost');
-        else if (this.accept('punct', '->')) {
-            const tok = this.expect('ident', undefined, "'min' or 'max'");
-            if (tok.value === 'min' || tok.value === 'minimize') target = {kind: 'minimize'};
-            else if (tok.value === 'max' || tok.value === 'maximize') target = {kind: 'maximize'};
-            else throw this.error(`Expected 'min' or 'max', got ${describe(tok)}`, tok);
-        } else if (kind.defaultTarget) target = {...kind.defaultTarget};
-        else
-            throw this.error(
-                `Expected '=', '>=', '<=' or '->' after ${kind.id} points, got ${describe(this.peek())}`
+            e = new PcsError(e.message, start.line, start.col);
+          } else {
+            console.error(
+              `Non-error exception caught during parsing at line ${start.line}, col ${start.col}:`,
+              e
             );
-
-        const meta = {weight: null, note: null, enabled: null, id: null};
-        for (; ;) {
-            if (this.acceptIdent('weight')) meta.weight = this.parseNumber('weight');
-            else if (this.acceptIdent('note'))
-                meta.note = this.expect('string', undefined, 'note string').value;
-            else if (this.acceptIdent('disabled')) meta.enabled = false;
-            else if (this.acceptIdent('enabled')) meta.enabled = true;
-            else if (this.acceptIdent('id')) meta.id = this.expect('ident', undefined, 'id').value;
-            else break;
-        }
-        const existing = meta.id
-            ? M.findConstraint(sk, meta.id)
-            : sk.constraints.find(
-                (c) =>
-                    c.type === kind.id &&
-                    c.points.length === points.length &&
-                    c.points.every((id, i) => id === points[i]) &&
-                    sameJSON(c.params, params)
-            );
-        if (existing) {
-            existing.type = kind.id;
-            existing.points = points;
-            existing.target = target;
-            if (Object.keys(params).length) existing.params = params;
-            else delete existing.params;
-            if (meta.weight !== null) existing.weight = meta.weight;
-            if (meta.enabled !== null) existing.enabled = meta.enabled;
-            if (meta.note !== null) existing.note = meta.note;
-            this.ctx.ops.push({op: 'constraint', id: existing.id, created: false});
-        } else {
-            const c = M.addConstraint(sk, {
-                id: meta.id ?? undefined,
-                type: kind.id,
-                points,
-                params,
-                target,
-                weight: meta.weight ?? 1,
-                enabled: meta.enabled ?? true,
-                note: meta.note ?? undefined,
-                macro: this.ctx.macroInstance ?? undefined,
-            });
-            this.ctx.ops.push({op: 'constraint', id: c.id, created: true});
-        }
-    }
-
-    parseDef() {
-        const defTok = this.next();
-        if (this.ctx.macroInstance)
-            throw this.error('Nested macro definitions are not allowed', defTok);
-        const name = this.parseName('macro name').value;
-        this.expect('punct', '(');
-        const params = [];
-        if (!this.is('punct', ')')) {
-            do params.push(this.parseName('parameter name').value);
-            while (this.accept('punct', ','));
-        }
-        this.expect('punct', ')');
-        this.skipNewlines();
-        const open = this.expect('punct', '{');
-        const bodyStart = open.end;
-        let depth = 1;
-        let close = null;
-        for (; ;) {
-            const tk = this.next();
-            if (tk.type === 'eof') throw this.error(`Unterminated macro '${name}': missing '}'`, defTok);
-            if (tk.type === 'punct' && tk.value === '{') depth++;
-            if (tk.type === 'punct' && tk.value === '}' && --depth === 0) {
-                close = tk;
-                break;
-            }
-        }
-        const body = this.ctx.text ? this.ctx.text.slice(bodyStart, close.start) : '';
-        defineMacro(this.ctx.sketch, {name, params, body});
-        this.ctx.ops.push({op: 'def', id: name});
-    }
-
-    parseMacroCall() {
-        const sk = this.ctx.sketch;
-        const nameTok = this.next();
-        const def = findMacro(sk, nameTok.value);
-        if (this.ctx.depth > 16) throw this.error('Macro expansion too deep', nameTok);
-        const args = [];
-        for (let k = 0; k < def.params.length; k++) {
-            if (!(this.is('ident') || this.is('number') || this.is('hex'))) {
-                throw this.error(
-                    `Macro '${def.name}' expects ${def.params.length} arguments (${def.params.join(', ')}), got ${k}`,
-                    nameTok
-                );
-            }
-            args.push(this.next());
-        }
-        const argValues = args.map((a) => a.value);
-        if (
-            sk.macroCalls.some(
-                (c) =>
-                    c.name === def.name &&
-                    c.args.length === argValues.length &&
-                    c.args.every((a, i) => a === argValues[i])
-            )
-        ) {
-            return; // structural diff: identical call already applied
-        }
-        const instance = nextMacroInstance(sk, def.name);
-        sk.macroCalls.push({id: instance, name: def.name, args: argValues});
-        let tokens;
-        try {
-            tokens = expandMacroTokens(def, args, instance);
-        } catch (e) {
-            console.error(`Failed to expand macro '${def.name}' at line ${nameTok.line}, col ${nameTok.col}: ${e.message}`, e);
-            throw this.error(e.message, nameTok);
-        }
-        const sub = new Parser(tokens, {
-            ...this.ctx,
-            macroInstance: instance,
-            depth: this.ctx.depth + 1,
-        });
-        const before = this.ctx.errors.length;
-        sub.parseAll();
-        for (let k = before; k < this.ctx.errors.length; k++) {
-            this.ctx.errors[k].line = nameTok.line;
-            this.ctx.errors[k].col = nameTok.col;
-        }
-        this.ctx.ops.push({op: 'macro', id: instance, name: def.name, args: argValues});
-    }
-
-    /**
-     * `scenario NAME { [point] P at vec …  var V = number … }` — a named set of
-     * overrides solved as its own block of a stacked problem (§6.3 of the
-     * theme notes). Extensions may register aliases such as `theme`.
-     */
-    parseScenario() {
-        const sk = this.ctx.sketch;
-        const kwTok = this.next();
-        const idTok = this.parseName(`${kwTok.value} name`);
-        const dim = this.ctx.registry.getSpace(sk.space).dim;
-        const points = {};
-        const variables = {};
-        this.skipNewlines();
-        this.expect('punct', '{');
-        try {
-            for (; ;) {
-                this.skipNewlines();
-                if (this.accept('punct', '}')) break;
-                if (this.is('eof'))
-                    throw this.error(`Unterminated ${kwTok.value} '${idTok.value}': missing '}'`, kwTok);
-                if (this.acceptIdent('var')) {
-                    const nameTok = this.expect('ident', undefined, 'variable name');
-                    const v = M.findVariable(sk, nameTok.value);
-                    if (!v) throw this.error(`Unknown variable '${nameTok.value}'`, nameTok);
-                    this.expect('punct', '=');
-                    variables[v.id] = this.parseNumber('variable value');
-                } else {
-                    this.acceptIdent('point');
-                    const nameTok = this.expect('ident', undefined, 'point name');
-                    const p = M.findPoint(sk, nameTok.value);
-                    if (!p) throw this.error(`Unknown point '${nameTok.value}'`, nameTok);
-                    this.expect('ident', 'at', "'at'");
-                    points[p.id] = this.parseVector(`position of '${nameTok.value}'`, dim);
-                    // A scenario override only moves coordinates, but its lines are
-                    // usually copied from the model, so a trailing role word
-                    // (`derived`, `anchor`, …) or `label "…"` is accepted and ignored.
-                    for (; ;) {
-                        if (this.is('ident') && this.ctx.registry.pointRoles.has(this.peek().value))
-                            this.next();
-                        else if (this.acceptIdent('label')) this.expect('string', undefined, 'label string');
-                        else break;
-                    }
-                }
-                if (!this.atEnd() && !this.is('punct', '}'))
-                    throw this.error(`Unexpected ${describe(this.peek())} in ${kwTok.value} block`);
-            }
-        } catch (e) {
-            console.error(`Failed parsing scenario block '${idTok.value}' at line ${kwTok.line}, col ${kwTok.col}: ${e.message}`, e);
-            this.skipBlock();
             throw e;
+          }
         }
-        M.defineScenario(sk, {id: idTok.value, points, variables});
-        this.ctx.ops.push({op: 'scenario', id: idTok.value});
+        const prefix = this.ctx.macroInstance ? `in macro ${this.ctx.macroInstance}: ` : '';
+        this.ctx.errors.push({
+          message: prefix + e.message,
+          line: e.line ?? start.line,
+          col: e.col ?? start.col,
+        });
+        this.skipLine();
+      }
     }
+  }
 
-    parseSolver() {
+  parseStatement() {
+    const tok = this.peek();
+    if (tok.type === 'error') throw this.error(tok.value);
+    if (tok.type !== 'ident') throw this.error(`Unexpected ${describe(tok)}`);
+    const w = tok.value;
+    switch (w) {
+      case 'space':
+        return this.parseSpace();
+      case 'units':
+        return this.parseUnits();
+      case 'var':
+        return this.parseVar();
+      case 'point':
+        return this.parsePoint();
+      case 'def':
+        return this.parseDef();
+      case 'scenario':
+        return this.parseScenario();
+      case 'path':
+        return this.parsePath();
+      case 'solver':
+        return this.parseSolver();
+      case 'view':
+        return this.parseView();
+      case 'solve':
+      case 'reset':
+      case 'adopt':
+      case 'center':
+      case 'delete':
+      case 'set':
+      case 'move':
+        return this.parseCommand();
+      default:
+        break;
+    }
+    const reg = this.ctx.registry;
+    if (reg.hasStatement(w)) {
+      try {
+        return reg.getStatement(w).parse(this, this.ctx);
+      } catch (e) {
+        console.error(
+          `Error executing extension statement '${w}' at line ${tok.line}, col ${tok.col}: ${e.message}`,
+          e
+        );
+        throw e;
+      }
+    }
+    if (reg.hasConstraintKind(w)) return this.parseConstraint();
+    if (findMacro(this.ctx.sketch, w)) return this.parseMacroCall();
+    throw this.error(`Unknown statement '${w}'`);
+  }
+
+  // ---- expressions (seed / scalar) ------------------------------------
+  parseExpr() {
+    let v = this.parseTerm();
+    while (this.is('punct', '+') || this.is('punct', '-')) {
+      const op = this.next().value;
+      v = this.applyOp(op, v, this.parseTerm());
+    }
+    return v;
+  }
+
+  parseTerm() {
+    let v = this.parseUnary();
+    while (this.is('punct', '*') || this.is('punct', '/')) {
+      const op = this.next().value;
+      v = this.applyOp(op, v, this.parseUnary());
+    }
+    return v;
+  }
+
+  parseUnary() {
+    if (this.accept('punct', '-')) {
+      const v = this.parseUnary();
+      return Array.isArray(v) ? v.map((x) => -x) : -v;
+    }
+    if (this.accept('punct', '+')) return this.parseUnary();
+    return this.parsePrimary();
+  }
+
+  parsePrimary() {
+    const tok = this.peek();
+    if (tok.type === 'number') {
+      this.next();
+      return Number(tok.value);
+    }
+    if (tok.type === 'hex') {
+      this.next();
+      return this.literal('hex', [tok.value], tok);
+    }
+    if (tok.type === 'punct' && tok.value === '(') {
+      this.next();
+      const first = this.parseExpr();
+      if (this.accept('punct', ',')) {
+        const comps = [first, this.parseExpr()];
+        while (this.accept('punct', ',')) comps.push(this.parseExpr());
+        this.expect('punct', ')');
+        if (comps.some((c) => typeof c !== 'number'))
+          throw this.error('Vector components must be numbers', tok);
+        return comps;
+      }
+      this.expect('punct', ')');
+      return first;
+    }
+    if (tok.type === 'ident') {
+      const fns = this.space()?.literalFunctions;
+      if (
+        Array.isArray(fns) &&
+        fns.includes(tok.value) &&
+        this.peek(1).type === 'punct' &&
+        this.peek(1).value === '('
+      ) {
+        return this.parseLiteralCall();
+      }
+      const p = M.findPoint(this.ctx.sketch, tok.value);
+      if (p) {
         this.next();
-        const s = this.ctx.sketch.solver;
-        const OPTS = new Set(['iterations', 'tolerance', 'objective', 'method', 'frame']);
-        const methodName = () => {
-            let name = this.expect('ident', undefined, 'solver method').value;
-            while (this.accept('punct', '-'))
-                name += '-' + this.expect('ident', undefined, 'solver method').value;
-            return name;
-        };
-        if (this.is('ident') && !OPTS.has(this.peek().value)) s.method = methodName();
-        while (this.is('ident') && OPTS.has(this.peek().value)) {
-            const w = this.next().value;
-            if (w === 'iterations')
-                s.maxIterations = Math.max(1, Math.round(this.parseNumber('iterations')));
-            else if (w === 'tolerance') s.tolerance = this.parseNumber('tolerance');
-            else if (w === 'objective') s.objectiveScale = this.parseNumber('objective scale');
-            else if (w === 'frame') {
-                const tok = this.expect('ident', undefined, "'auto' or 'none'");
-                if (tok.value !== 'auto' && tok.value !== 'none') {
-                    throw this.error(`Expected 'auto' or 'none' after 'frame', got ${describe(tok)}`, tok);
-                }
-                s.frame = tok.value;
-            } else s.method = methodName();
-        }
-        this.ctx.ops.push({op: 'solver'});
-    }
-
-    parseView() {
+        return p.seed.slice();
+      }
+      const v = M.findVariable(this.ctx.sketch, tok.value);
+      if (v) {
         this.next();
-        const view = this.ctx.sketch.view;
-        const FLAGS = {seeds: 'showSeeds', labels: 'showLabels', axes: 'showAxes'};
-        for (; ;) {
-            if (this.acceptIdent('camera')) view.camera.position = this.parseVector('camera position', 3);
-            else if (this.acceptIdent('target'))
-                view.camera.target = this.parseVector('camera target', 3);
-            else if (this.acceptIdent('up')) view.camera.up = this.parseVector('camera up', 3);
-            else if (this.acceptIdent('perspective')) view.camera.projection = 'perspective';
-            else if (this.acceptIdent('orthographic')) view.camera.projection = 'orthographic';
-            else if (this.acceptIdent('fov')) view.camera.fov = this.parseNumber('fov');
-            else if (this.acceptIdent('grid')) {
-                const gTok = this.expect('ident', undefined, 'grid plane (xy, xz, yz or none)');
-                const g = gTok.value;
-                if (!['xy', 'xz', 'yz', 'none'].includes(g)) throw this.error(`Unknown grid plane '${g}'`, gTok);
-                view.grid = g;
-            } else if (this.isIdent('show') || this.isIdent('hide')) {
-                const showTok = this.next();
-                const on = showTok.value === 'show';
-                let any = false;
-                while (this.is('ident') && FLAGS[this.peek().value]) {
-                    view[FLAGS[this.next().value]] = on;
-                    any = true;
-                }
-                if (!any) throw this.error('Expected one of: seeds, labels, axes', showTok);
-            } else break;
-        }
-        this.ctx.ops.push({op: 'view'});
+        return v.value;
+      }
+      throw this.error(`Unknown identifier '${tok.value}'`);
     }
+    throw this.error(`Expected an expression, got ${describe(tok)}`);
+  }
 
-    parseCommand() {
+  /**
+   * Space-provided literal such as `oklch(70% 0.14 262)` or `rgb(59 91 219)`.
+   * Components may be separated by spaces or commas and carry a `%`; an
+   * optional `/ alpha` tail is accepted and ignored.
+   */
+  parseLiteralCall() {
+    const nameTok = this.next();
+    this.expect('punct', '(');
+    const args = [];
+    let alpha = false;
+    while (!this.is('punct', ')')) {
+      if (this.atEnd()) throw this.error(`Unterminated ${nameTok.value}(...) literal`, nameTok);
+      if (this.accept('punct', ',')) continue;
+      if (this.accept('punct', '/')) {
+        alpha = true;
+        continue;
+      }
+      let sign = 1;
+      if (this.accept('punct', '-')) sign = -1;
+      else this.accept('punct', '+');
+      const numTok = this.expect('number', undefined, `${nameTok.value}() component`);
+      const percent = !!this.accept('punct', '%');
+      if (!alpha) args.push({ value: sign * Number(numTok.value), percent });
+    }
+    this.expect('punct', ')');
+    return this.literal(nameTok.value, args, nameTok);
+  }
+
+  literal(name, args, tok) {
+    const space = this.space();
+    if (typeof space?.parseLiteral !== 'function')
+      throw this.error(`Space '${this.ctx.sketch.space}' has no ${name} literals`, tok);
+    let coords;
+    try {
+      coords = space.parseLiteral(name, args);
+    } catch (e) {
+      console.error(
+        `Failed to parse literal '${name}' in space '${this.ctx.sketch.space}' at line ${tok.line}, col ${tok.col}: ${e.message}`,
+        e
+      );
+      throw this.error(e.message, tok);
+    }
+    if (!Array.isArray(coords)) throw this.error(`Invalid ${name} literal`, tok);
+    return coords;
+  }
+
+  applyOp(op, a, b) {
+    const na = typeof a === 'number';
+    const nb = typeof b === 'number';
+    if (na && nb) return op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+    if (!na && !nb && (op === '+' || op === '-')) {
+      if (a.length !== b.length)
+        throw this.error(`Vector dimension mismatch: ${a.length} vs ${b.length}`);
+      return a.map((x, i) => (op === '+' ? x + b[i] : x - b[i]));
+    }
+    if (!na && nb && (op === '*' || op === '/')) return a.map((x) => (op === '*' ? x * b : x / b));
+    if (na && !nb && op === '*') return b.map((x) => x * a);
+    throw this.error(
+      `Cannot apply '${op}' to ${na ? 'number' : 'vector'} and ${nb ? 'number' : 'vector'}`
+    );
+  }
+
+  parseNumber(what) {
+    const tok = this.peek();
+    const v = this.parseExpr();
+    if (typeof v !== 'number' || !Number.isFinite(v))
+      throw this.error(`Expected a number for ${what}`, tok);
+    return v;
+  }
+
+  parseVector(what, dim) {
+    const tok = this.peek();
+    const v = this.parseExpr();
+    if (!Array.isArray(v) || v.length !== dim)
+      throw this.error(`Expected a ${dim}-component vector for ${what}`, tok);
+    return v;
+  }
+
+  parseName(what) {
+    const tok = this.expect('ident', undefined, what);
+    const reg = this.ctx.registry;
+    const kindReserved =
+      reg.hasConstraintKind(tok.value) &&
+      reg.kindSupportsSpace(reg.getConstraintKind(tok.value), this.ctx.sketch.space);
+    if (
+      RESERVED.has(tok.value) ||
+      kindReserved ||
+      reg.hasStatement(tok.value) ||
+      reg.pointRoles.has(tok.value)
+    ) {
+      throw this.error(`'${tok.value}' is a reserved word and cannot be used as a ${what}`, tok);
+    }
+    return tok;
+  }
+
+  // ---- statements ------------------------------------------------------
+  parseSpace() {
+    this.next();
+    const tok = this.expect('ident', undefined, 'space id');
+    if (!this.ctx.registry.hasSpace(tok.value))
+      throw this.error(`Unknown space '${tok.value}'`, tok);
+    this.ctx.sketch.space = tok.value;
+    this.ctx.ops.push({ op: 'space', id: tok.value });
+  }
+
+  parseUnits() {
+    this.next();
+    const len = this.expect('ident', undefined, 'length unit').value;
+    const ang = this.expect('ident', undefined, 'angle unit').value;
+    this.ctx.sketch.units = { length: len, angle: ang };
+    this.ctx.ops.push({ op: 'units', length: len, angle: ang });
+  }
+
+  parseVar() {
+    this.next();
+    const sk = this.ctx.sketch;
+    do {
+      const nameTok = this.parseName('variable name');
+      let value = null;
+      let locked = null;
+      let shared = null;
+      let explicitId = null;
+      if (this.accept('punct', '=')) value = this.parseNumber('variable value');
+      for (;;) {
+        if (this.acceptIdent('locked')) locked = true;
+        else if (this.acceptIdent('free')) locked = false;
+        else if (this.acceptIdent('shared')) shared = true;
+        else if (this.acceptIdent('id')) explicitId = this.expect('ident', undefined, 'id').value;
+        else break;
+      }
+      const existing =
+        (explicitId && sk.variables.find((v) => v.id === explicitId)) ||
+        M.findVariable(sk, nameTok.value);
+      if (existing) {
+        if (value !== null && existing.value !== value) {
+          existing.value = value;
+          delete existing.solved;
+        }
+        if (locked !== null) existing.locked = locked;
+        if (shared !== null) existing.shared = shared;
+        existing.name = nameTok.value;
+        this.ctx.ops.push({ op: 'var', id: existing.id, created: false });
+      } else {
+        const v = M.addVariable(sk, {
+          id: explicitId ?? undefined,
+          name: nameTok.value,
+          value: value ?? 0,
+          locked: locked ?? false,
+          shared: shared ?? false,
+          macro: this.ctx.macroInstance ?? undefined,
+        });
+        this.ctx.ops.push({ op: 'var', id: v.id, created: true });
+      }
+    } while (this.accept('punct', ','));
+  }
+
+  parsePoint() {
+    this.next();
+    const sk = this.ctx.sketch;
+    const reg = this.ctx.registry;
+    const dim = reg.getSpace(sk.space).dim;
+    const nameTok = this.parseName('point name');
+    this.expect('ident', 'at', "'at'");
+    const seed = this.parseVector('point seed', dim);
+    let fixed = null;
+    let label = null;
+    let explicitId = null;
+    let role = null;
+    for (;;) {
+      if (this.acceptIdent('fixed')) fixed = true;
+      else if (this.acceptIdent('free')) fixed = false;
+      else if (this.acceptIdent('label'))
+        label = this.expect('string', undefined, 'label string').value;
+      else if (this.acceptIdent('id')) explicitId = this.expect('ident', undefined, 'id').value;
+      else if (this.is('ident') && reg.pointRoles.has(this.peek().value)) role = this.next().value;
+      else break;
+    }
+    const roleDef = role ? reg.pointRoles.get(role) : null;
+    const existing =
+      (explicitId && sk.points.find((p) => p.id === explicitId)) || M.findPoint(sk, nameTok.value);
+    if (existing) {
+      if (!M.sameCoords(existing.seed, seed)) {
+        existing.seed = seed;
+        delete existing.solved;
+      }
+      if (roleDef) {
+        existing.role = role;
+        if (roleDef.export === false) existing.export = false;
+        else delete existing.export;
+      }
+      if (fixed !== null) existing.fixed = fixed;
+      else if (roleDef) existing.fixed = !!roleDef.fixed;
+      if (label !== null) existing.label = label;
+      else if (existing.id !== nameTok.value) existing.label = nameTok.value;
+      this.ctx.ops.push({ op: 'point', id: existing.id, created: false });
+    } else {
+      let id = explicitId ?? undefined;
+      if (!id && label !== null && !sk.points.some((p) => p.id === nameTok.value))
+        id = nameTok.value;
+      const p = M.addPoint(sk, {
+        id,
+        label: label ?? nameTok.value,
+        seed,
+        fixed: fixed ?? roleDef?.fixed ?? false,
+        role: role ?? undefined,
+        export: roleDef ? roleDef.export !== false : undefined,
+        macro: this.ctx.macroInstance ?? undefined,
+      });
+      this.ctx.ops.push({ op: 'point', id: p.id, created: true });
+    }
+  }
+
+  /**
+   * `KIND params… points… target meta…`. Points beyond the kind's minimum
+   * are consumed while the next word is a point (variadic kinds); the
+   * target may be `=`, `>=`, `<=` (number or variable) or `->` min/max, and
+   * may be omitted when the kind declares a `defaultTarget`.
+   */
+  parseConstraint() {
+    const sk = this.ctx.sketch;
+    const reg = this.ctx.registry;
+    const kindTok = this.next();
+    const kind = reg.getConstraintKind(kindTok.value);
+    if (!reg.kindSupportsSpace(kind, sk.space)) {
+      const why = kind.requires?.length ? ` (needs ${kind.requires.join(', ')})` : '';
+      throw this.error(`'${kind.id}' is not available in space '${sk.space}'${why}`, kindTok);
+    }
+    const params = {};
+    for (const prm of kind.params ?? []) {
+      if (prm.type === 'number') params[prm.name] = this.parseNumber(prm.name);
+      else {
+        const t = this.expect('ident', undefined, `${prm.name} (${kind.syntax})`);
+        if (Array.isArray(prm.values) && !prm.values.includes(t.value)) {
+          throw this.error(
+            `Expected one of ${prm.values.join(', ')} for ${prm.name}, got '${t.value}'`,
+            t
+          );
+        }
+        params[prm.name] = t.value;
+      }
+    }
+    const range = arityRange(kind);
+    const points = [];
+    while (points.length < range.max) {
+      if (points.length >= range.min && (!this.is('ident') || META_WORDS.has(this.peek().value)))
+        break;
+      const tok = this.expect(
+        'ident',
+        undefined,
+        `point ${points.length + 1} of ${arityText(kind)} (${kind.syntax})`
+      );
+      const p = M.findPoint(sk, tok.value);
+      if (!p) throw this.error(`Unknown point '${tok.value}'`, tok);
+      points.push(p.id);
+    }
+    const bound = (targetKind) => {
+      if (this.is('ident')) {
         const tok = this.next();
-        const sk = this.ctx.sketch;
-        let cmd;
-        switch (tok.value) {
-            case 'solve':
-                cmd = {op: 'solve'};
-                if (this.acceptIdent('scenarios')) cmd.scenarios = true;
-                else if (this.acceptIdent('scenario')) {
-                    const t = this.expect('ident', undefined, 'scenario name');
-                    if (!M.findScenario(sk, t.value)) throw this.error(`Unknown scenario '${t.value}'`, t);
-                    cmd.scenario = t.value;
-                }
-                break;
-            case 'reset':
-            case 'adopt':
-            case 'center':
-                cmd = {op: tok.value};
-                break;
-            case 'delete':
-                cmd = {op: 'delete', ref: this.expect('ident', undefined, 'entity to delete').value};
-                break;
-            case 'set': {
-                const ref = this.expect('ident', undefined, 'variable name').value;
-                this.expect('punct', '=');
-                cmd = {op: 'set', ref, value: this.parseNumber('value')};
-                break;
-            }
-            case 'move': {
-                const ref = this.expect('ident', undefined, 'point name').value;
-                this.expect('ident', 'to', "'to'");
-                cmd = {
-                    op: 'move',
-                    ref,
-                    seed: this.parseVector('position', this.ctx.registry.getSpace(sk.space).dim),
-                };
-                break;
-            }
-            default:
-                throw this.error(`Unknown command '${tok.value}'`, tok);
-        }
-        try {
-            if (!applyCommand(sk, cmd, this.ctx.registry)) this.ctx.commands.push(cmd);
-        } catch (e) {
-            console.error(`Failed applying command '${tok.value}' at line ${tok.line}, col ${tok.col}: ${e.message}`, e);
-            throw this.error(e.message, tok);
-        }
-        this.ctx.ops.push({op: 'command', command: cmd});
+        const v = M.findVariable(sk, tok.value);
+        if (!v) throw this.error(`Unknown variable '${tok.value}'`, tok);
+        return { kind: targetKind === 'value' ? 'variable' : targetKind, ref: v.id };
+      }
+      return { kind: targetKind, value: this.parseNumber('target value') };
+    };
+    let target;
+    if (this.accept('punct', '=')) target = bound('value');
+    else if (this.accept('punct', '>=')) target = bound('atLeast');
+    else if (this.accept('punct', '<=')) target = bound('atMost');
+    else if (this.accept('punct', '->')) {
+      const tok = this.expect('ident', undefined, "'min' or 'max'");
+      if (tok.value === 'min' || tok.value === 'minimize') target = { kind: 'minimize' };
+      else if (tok.value === 'max' || tok.value === 'maximize') target = { kind: 'maximize' };
+      else throw this.error(`Expected 'min' or 'max', got ${describe(tok)}`, tok);
+    } else if (kind.defaultTarget) target = { ...kind.defaultTarget };
+    else
+      throw this.error(
+        `Expected '=', '>=', '<=' or '->' after ${kind.id} points, got ${describe(this.peek())}`
+      );
+
+    const meta = { weight: null, note: null, enabled: null, id: null };
+    for (;;) {
+      if (this.acceptIdent('weight')) meta.weight = this.parseNumber('weight');
+      else if (this.acceptIdent('note'))
+        meta.note = this.expect('string', undefined, 'note string').value;
+      else if (this.acceptIdent('disabled')) meta.enabled = false;
+      else if (this.acceptIdent('enabled')) meta.enabled = true;
+      else if (this.acceptIdent('id')) meta.id = this.expect('ident', undefined, 'id').value;
+      else break;
     }
+    const existing = meta.id
+      ? M.findConstraint(sk, meta.id)
+      : sk.constraints.find(
+          (c) =>
+            c.type === kind.id &&
+            c.points.length === points.length &&
+            c.points.every((id, i) => id === points[i]) &&
+            sameJSON(c.params, params)
+        );
+    if (existing) {
+      existing.type = kind.id;
+      existing.points = points;
+      existing.target = target;
+      if (Object.keys(params).length) existing.params = params;
+      else delete existing.params;
+      if (meta.weight !== null) existing.weight = meta.weight;
+      if (meta.enabled !== null) existing.enabled = meta.enabled;
+      if (meta.note !== null) existing.note = meta.note;
+      this.ctx.ops.push({ op: 'constraint', id: existing.id, created: false });
+    } else {
+      const c = M.addConstraint(sk, {
+        id: meta.id ?? undefined,
+        type: kind.id,
+        points,
+        params,
+        target,
+        weight: meta.weight ?? 1,
+        enabled: meta.enabled ?? true,
+        note: meta.note ?? undefined,
+        macro: this.ctx.macroInstance ?? undefined,
+      });
+      this.ctx.ops.push({ op: 'constraint', id: c.id, created: true });
+    }
+  }
+
+  parseDef() {
+    const defTok = this.next();
+    if (this.ctx.macroInstance)
+      throw this.error('Nested macro definitions are not allowed', defTok);
+    const name = this.parseName('macro name').value;
+    this.expect('punct', '(');
+    const params = [];
+    if (!this.is('punct', ')')) {
+      do params.push(this.parseName('parameter name').value);
+      while (this.accept('punct', ','));
+    }
+    this.expect('punct', ')');
+    this.skipNewlines();
+    const open = this.expect('punct', '{');
+    const bodyStart = open.end;
+    let depth = 1;
+    let close = null;
+    for (;;) {
+      const tk = this.next();
+      if (tk.type === 'eof') throw this.error(`Unterminated macro '${name}': missing '}'`, defTok);
+      if (tk.type === 'punct' && tk.value === '{') depth++;
+      if (tk.type === 'punct' && tk.value === '}' && --depth === 0) {
+        close = tk;
+        break;
+      }
+    }
+    const body = this.ctx.text ? this.ctx.text.slice(bodyStart, close.start) : '';
+    defineMacro(this.ctx.sketch, { name, params, body });
+    this.ctx.ops.push({ op: 'def', id: name });
+  }
+
+  parseMacroCall() {
+    const sk = this.ctx.sketch;
+    const nameTok = this.next();
+    const def = findMacro(sk, nameTok.value);
+    if (this.ctx.depth > 16) throw this.error('Macro expansion too deep', nameTok);
+    const args = [];
+    for (let k = 0; k < def.params.length; k++) {
+      if (!(this.is('ident') || this.is('number') || this.is('hex'))) {
+        throw this.error(
+          `Macro '${def.name}' expects ${def.params.length} arguments (${def.params.join(', ')}), got ${k}`,
+          nameTok
+        );
+      }
+      args.push(this.next());
+    }
+    const argValues = args.map((a) => a.value);
+    if (
+      sk.macroCalls.some(
+        (c) =>
+          c.name === def.name &&
+          c.args.length === argValues.length &&
+          c.args.every((a, i) => a === argValues[i])
+      )
+    ) {
+      return; // structural diff: identical call already applied
+    }
+    const instance = nextMacroInstance(sk, def.name);
+    sk.macroCalls.push({ id: instance, name: def.name, args: argValues });
+    let tokens;
+    try {
+      tokens = expandMacroTokens(def, args, instance);
+    } catch (e) {
+      console.error(
+        `Failed to expand macro '${def.name}' at line ${nameTok.line}, col ${nameTok.col}: ${e.message}`,
+        e
+      );
+      throw this.error(e.message, nameTok);
+    }
+    const sub = new Parser(tokens, {
+      ...this.ctx,
+      macroInstance: instance,
+      depth: this.ctx.depth + 1,
+    });
+    const before = this.ctx.errors.length;
+    sub.parseAll();
+    for (let k = before; k < this.ctx.errors.length; k++) {
+      this.ctx.errors[k].line = nameTok.line;
+      this.ctx.errors[k].col = nameTok.col;
+    }
+    this.ctx.ops.push({ op: 'macro', id: instance, name: def.name, args: argValues });
+  }
+
+  /**
+   * `scenario NAME { [point] P at vec …  var V = number … }` — a named set of
+   * overrides solved as its own block of a stacked problem (§6.3 of the
+   * theme notes). Extensions may register aliases such as `theme`.
+   */
+  parseScenario() {
+    const sk = this.ctx.sketch;
+    const kwTok = this.next();
+    const idTok = this.parseName(`${kwTok.value} name`);
+    const dim = this.ctx.registry.getSpace(sk.space).dim;
+    const points = {};
+    const variables = {};
+    this.skipNewlines();
+    this.expect('punct', '{');
+    try {
+      for (;;) {
+        this.skipNewlines();
+        if (this.accept('punct', '}')) break;
+        if (this.is('eof'))
+          throw this.error(`Unterminated ${kwTok.value} '${idTok.value}': missing '}'`, kwTok);
+        if (this.acceptIdent('var')) {
+          const nameTok = this.expect('ident', undefined, 'variable name');
+          const v = M.findVariable(sk, nameTok.value);
+          if (!v) throw this.error(`Unknown variable '${nameTok.value}'`, nameTok);
+          this.expect('punct', '=');
+          variables[v.id] = this.parseNumber('variable value');
+        } else {
+          this.acceptIdent('point');
+          const nameTok = this.expect('ident', undefined, 'point name');
+          const p = M.findPoint(sk, nameTok.value);
+          if (!p) throw this.error(`Unknown point '${nameTok.value}'`, nameTok);
+          this.expect('ident', 'at', "'at'");
+          points[p.id] = this.parseVector(`position of '${nameTok.value}'`, dim);
+          // A scenario override only moves coordinates, but its lines are
+          // usually copied from the model, so a trailing role word
+          // (`derived`, `anchor`, …) or `label "…"` is accepted and ignored.
+          for (;;) {
+            if (this.is('ident') && this.ctx.registry.pointRoles.has(this.peek().value))
+              this.next();
+            else if (this.acceptIdent('label')) this.expect('string', undefined, 'label string');
+            else break;
+          }
+        }
+        if (!this.atEnd() && !this.is('punct', '}'))
+          throw this.error(`Unexpected ${describe(this.peek())} in ${kwTok.value} block`);
+      }
+    } catch (e) {
+      console.error(
+        `Failed parsing scenario block '${idTok.value}' at line ${kwTok.line}, col ${kwTok.col}: ${e.message}`,
+        e
+      );
+      this.skipBlock();
+      throw e;
+    }
+    M.defineScenario(sk, { id: idTok.value, points, variables });
+    this.ctx.ops.push({ op: 'scenario', id: idTok.value });
+  }
+
+  /**
+   * `path NAME S0 -> S1 [-> S2 ...] [closed] [tolerance N] [var-tolerance N]
+   * [residual-tolerance N] [max-depth N] [max-keyframes N]
+   * [shared lock|interpolate|free]`
+   */
+  parsePath() {
+    const sk = this.ctx.sketch;
+    this.next(); // consume 'path'
+    const idTok = this.parseName('path name');
+    const scenarios = [];
+    const firstTok = this.expect('ident', undefined, 'scenario name');
+    scenarios.push(firstTok.value);
+    while (this.accept('punct', '->')) {
+      const nextTok = this.expect('ident', undefined, 'scenario name');
+      scenarios.push(nextTok.value);
+    }
+    if (scenarios.length < 2) {
+      throw this.error(`Path '${idTok.value}' needs at least 2 scenarios separated by '->'`, firstTok);
+    }
+
+    const spec = { id: idTok.value, scenarios };
+    const readOptKey = () => {
+      let key = this.next().value;
+      while (this.accept('punct', '-')) {
+        key += '-' + this.expect('ident', undefined, 'path option').value;
+      }
+      return key;
+    };
+
+    while (this.is('ident')) {
+      const optTok = this.peek();
+      const key = readOptKey();
+      if (key === 'closed') {
+        spec.closed = true;
+      } else if (key === 'tolerance') {
+        spec.tolerance = this.parseNumber('path tolerance');
+      } else if (key === 'var-tolerance' || key === 'var_tolerance') {
+        spec.variableTolerance = this.parseNumber('path variable tolerance');
+      } else if (key === 'residual-tolerance' || key === 'residual_tolerance') {
+        spec.residualTolerance = this.parseNumber('path residual tolerance');
+      } else if (key === 'max-depth' || key === 'max_depth') {
+        spec.maxDepth = Math.max(1, Math.round(this.parseNumber('path max-depth')));
+      } else if (key === 'max-keyframes' || key === 'max_keyframes') {
+        spec.maxKeyframes = Math.max(2, Math.round(this.parseNumber('path max-keyframes')));
+      } else if (key === 'shared') {
+        const polTok = this.expect('ident', undefined, "'lock', 'interpolate', or 'free'");
+        if (!['lock', 'interpolate', 'free'].includes(polTok.value)) {
+          throw this.error(
+            `Expected 'lock', 'interpolate', or 'free' after 'shared', got ${describe(polTok)}`,
+            polTok
+          );
+        }
+        spec.sharedPolicy = polTok.value;
+      } else {
+        throw this.error(`Unknown path option '${key}'`, optTok);
+      }
+    }
+
+    M.definePath(sk, spec);
+    this.ctx.ops.push({ op: 'path', id: idTok.value });
+  }
+
+  parseSolver() {
+    this.next();
+    const s = this.ctx.sketch.solver;
+    const OPTS = new Set(['iterations', 'tolerance', 'objective', 'method', 'frame']);
+    const methodName = () => {
+      let name = this.expect('ident', undefined, 'solver method').value;
+      while (this.accept('punct', '-'))
+        name += '-' + this.expect('ident', undefined, 'solver method').value;
+      return name;
+    };
+    if (this.is('ident') && !OPTS.has(this.peek().value)) s.method = methodName();
+    while (this.is('ident') && OPTS.has(this.peek().value)) {
+      const w = this.next().value;
+      if (w === 'iterations')
+        s.maxIterations = Math.max(1, Math.round(this.parseNumber('iterations')));
+      else if (w === 'tolerance') s.tolerance = this.parseNumber('tolerance');
+      else if (w === 'objective') s.objectiveScale = this.parseNumber('objective scale');
+      else if (w === 'frame') {
+        const tok = this.expect('ident', undefined, "'auto' or 'none'");
+        if (tok.value !== 'auto' && tok.value !== 'none') {
+          throw this.error(`Expected 'auto' or 'none' after 'frame', got ${describe(tok)}`, tok);
+        }
+        s.frame = tok.value;
+      } else s.method = methodName();
+    }
+    this.ctx.ops.push({ op: 'solver' });
+  }
+
+  parseView() {
+    this.next();
+    const view = this.ctx.sketch.view;
+    const FLAGS = { seeds: 'showSeeds', labels: 'showLabels', axes: 'showAxes' };
+    for (;;) {
+      if (this.acceptIdent('camera')) view.camera.position = this.parseVector('camera position', 3);
+      else if (this.acceptIdent('target'))
+        view.camera.target = this.parseVector('camera target', 3);
+      else if (this.acceptIdent('up')) view.camera.up = this.parseVector('camera up', 3);
+      else if (this.acceptIdent('perspective')) view.camera.projection = 'perspective';
+      else if (this.acceptIdent('orthographic')) view.camera.projection = 'orthographic';
+      else if (this.acceptIdent('fov')) view.camera.fov = this.parseNumber('fov');
+      else if (this.acceptIdent('grid')) {
+        const gTok = this.expect('ident', undefined, 'grid plane (xy, xz, yz or none)');
+        const g = gTok.value;
+        if (!['xy', 'xz', 'yz', 'none'].includes(g))
+          throw this.error(`Unknown grid plane '${g}'`, gTok);
+        view.grid = g;
+      } else if (this.isIdent('show') || this.isIdent('hide')) {
+        const showTok = this.next();
+        const on = showTok.value === 'show';
+        let any = false;
+        while (this.is('ident') && FLAGS[this.peek().value]) {
+          view[FLAGS[this.next().value]] = on;
+          any = true;
+        }
+        if (!any) throw this.error('Expected one of: seeds, labels, axes', showTok);
+      } else break;
+    }
+    this.ctx.ops.push({ op: 'view' });
+  }
+
+  parseCommand() {
+    const tok = this.next();
+    const sk = this.ctx.sketch;
+    let cmd;
+    switch (tok.value) {
+      case 'solve':
+        cmd = { op: 'solve' };
+        if (this.acceptIdent('scenarios')) cmd.scenarios = true;
+        else if (this.acceptIdent('scenario')) {
+          const t = this.expect('ident', undefined, 'scenario name');
+          if (!M.findScenario(sk, t.value)) throw this.error(`Unknown scenario '${t.value}'`, t);
+          cmd.scenario = t.value;
+        }
+        break;
+      case 'reset':
+      case 'adopt':
+      case 'center':
+        cmd = { op: tok.value };
+        break;
+      case 'delete':
+        cmd = { op: 'delete', ref: this.expect('ident', undefined, 'entity to delete').value };
+        break;
+      case 'set': {
+        const ref = this.expect('ident', undefined, 'variable name').value;
+        this.expect('punct', '=');
+        cmd = { op: 'set', ref, value: this.parseNumber('value') };
+        break;
+      }
+      case 'move': {
+        const ref = this.expect('ident', undefined, 'point name').value;
+        this.expect('ident', 'to', "'to'");
+        cmd = {
+          op: 'move',
+          ref,
+          seed: this.parseVector('position', this.ctx.registry.getSpace(sk.space).dim),
+        };
+        break;
+      }
+      default:
+        throw this.error(`Unknown command '${tok.value}'`, tok);
+    }
+    try {
+      if (!applyCommand(sk, cmd, this.ctx.registry)) this.ctx.commands.push(cmd);
+    } catch (e) {
+      console.error(
+        `Failed applying command '${tok.value}' at line ${tok.line}, col ${tok.col}: ${e.message}`,
+        e
+      );
+      throw this.error(e.message, tok);
+    }
+    this.ctx.ops.push({ op: 'command', command: cmd });
+  }
 }
+
 __exp["parse"] = parse;
 __exp["Parser"] = Parser;
 __exp["STATEMENT_WORDS"] = STATEMENT_WORDS;
@@ -4229,7 +5855,15 @@ __exp["RESERVED"] = RESERVED;
 const M = __req("core/model.js");
 const {alignSketchFrame} = __req("core/problem.js");
 
-const COMMANDS = Object.freeze(['solve', 'reset', 'adopt', 'center', 'delete', 'set', 'move']);
+const COMMANDS = Object.freeze([
+  'solve',
+  'reset',
+  'adopt',
+  'center',
+  'delete',
+  'set',
+  'move',
+]);
 
 /**
  * Apply a command to a sketch. Returns true when handled here, false when
@@ -4243,75 +5877,76 @@ const COMMANDS = Object.freeze(['solve', 'reset', 'adopt', 'center', 'delete', '
  * @throws {Error} If sketch or cmd is invalid, referenced entities do not exist, or cmd is unrecognized.
  */
 function applyCommand(sketch, cmd, registry) {
-    if (!sketch) {
-        console.error('applyCommand failed: Missing sketch object');
-        throw new Error('Sketch object is required');
-    }
-    if (!cmd || typeof cmd !== 'object' || typeof cmd.op !== 'string') {
-        console.error('applyCommand failed: Invalid command object', cmd);
-        throw new Error("Invalid command: Expected an object with a string 'op' property");
-    }
-    console.debug(`Applying command '${cmd.op}'`, cmd);
+  if (!sketch) {
+    console.error('applyCommand failed: Missing sketch object');
+    throw new Error('Sketch object is required');
+  }
+  if (!cmd || typeof cmd !== 'object' || typeof cmd.op !== 'string') {
+    console.error('applyCommand failed: Invalid command object', cmd);
+    throw new Error("Invalid command: Expected an object with a string 'op' property");
+  }
+  console.debug(`Applying command '${cmd.op}'`, cmd);
 
-    switch (cmd.op) {
-        case 'reset':
-            console.debug('Resetting sketch solution');
-            M.resetSolution(sketch);
-            return true;
-        case 'adopt':
-            console.debug('Adopting sketch solution into base state');
-            M.adoptSolution(sketch);
-            return true;
-        case 'center':
-            if (!registry) {
-                console.warn("Executing 'center' command without registry; alignment may be limited");
-            }
-            console.debug('Aligning sketch frame');
-            alignSketchFrame(sketch, registry);
-            return true;
-        case 'delete':
-            if (!cmd.ref) {
-                console.error("applyCommand failed: 'delete' command missing 'ref' property", cmd);
-                throw new Error("Command 'delete' requires 'ref' property");
-            }
-            console.debug(`Deleting entity '${cmd.ref}' from sketch`);
-            if (!M.removeEntity(sketch, cmd.ref)) {
-                console.error(`applyCommand failed: Unknown entity '${cmd.ref}' cannot be deleted`);
-                throw new Error(`Unknown entity '${cmd.ref}'`);
-            }
-            return true;
-        case 'set':
-            if (!cmd.ref) {
-                console.error("applyCommand failed: 'set' command missing 'ref' property", cmd);
-                throw new Error("Command 'set' requires 'ref' property");
-            }
-            if (cmd.value === undefined) {
-                console.error("applyCommand failed: 'set' command missing 'value' property", cmd);
-                throw new Error("Command 'set' requires 'value' property");
-            }
-            console.debug(`Setting variable '${cmd.ref}' to ${cmd.value}`);
-            M.setVariable(sketch, cmd.ref, cmd.value);
-            return true;
-        case 'move':
-            if (!cmd.ref) {
-                console.error("applyCommand failed: 'move' command missing 'ref' property", cmd);
-                throw new Error("Command 'move' requires 'ref' property");
-            }
-            if (cmd.seed === undefined) {
-                console.error("applyCommand failed: 'move' command missing 'seed' property", cmd);
-                throw new Error("Command 'move' requires 'seed' property");
-            }
-            console.debug(`Moving point '${cmd.ref}' to seed position`, cmd.seed);
-            M.movePoint(sketch, cmd.ref, cmd.seed);
-            return true;
-        case 'solve':
-            console.debug("Command 'solve' delegated to host");
-            return false;
-        default:
-            console.error(`applyCommand failed: Unknown command '${cmd.op}'`, cmd);
-            throw new Error(`Unknown command '${cmd.op}'`);
-    }
+  switch (cmd.op) {
+    case 'reset':
+      console.debug('Resetting sketch solution');
+      M.resetSolution(sketch);
+      return true;
+    case 'adopt':
+      console.debug('Adopting sketch solution into base state');
+      M.adoptSolution(sketch);
+      return true;
+    case 'center':
+      if (!registry) {
+        console.warn("Executing 'center' command without registry; alignment may be limited");
+      }
+      console.debug('Aligning sketch frame');
+      alignSketchFrame(sketch, registry);
+      return true;
+    case 'delete':
+      if (!cmd.ref) {
+        console.error("applyCommand failed: 'delete' command missing 'ref' property", cmd);
+        throw new Error("Command 'delete' requires 'ref' property");
+      }
+      console.debug(`Deleting entity '${cmd.ref}' from sketch`);
+      if (!M.removeEntity(sketch, cmd.ref)) {
+        console.error(`applyCommand failed: Unknown entity '${cmd.ref}' cannot be deleted`);
+        throw new Error(`Unknown entity '${cmd.ref}'`);
+      }
+      return true;
+    case 'set':
+      if (!cmd.ref) {
+        console.error("applyCommand failed: 'set' command missing 'ref' property", cmd);
+        throw new Error("Command 'set' requires 'ref' property");
+      }
+      if (cmd.value === undefined) {
+        console.error("applyCommand failed: 'set' command missing 'value' property", cmd);
+        throw new Error("Command 'set' requires 'value' property");
+      }
+      console.debug(`Setting variable '${cmd.ref}' to ${cmd.value}`);
+      M.setVariable(sketch, cmd.ref, cmd.value);
+      return true;
+    case 'move':
+      if (!cmd.ref) {
+        console.error("applyCommand failed: 'move' command missing 'ref' property", cmd);
+        throw new Error("Command 'move' requires 'ref' property");
+      }
+      if (cmd.seed === undefined) {
+        console.error("applyCommand failed: 'move' command missing 'seed' property", cmd);
+        throw new Error("Command 'move' requires 'seed' property");
+      }
+      console.debug(`Moving point '${cmd.ref}' to seed position`, cmd.seed);
+      M.movePoint(sketch, cmd.ref, cmd.seed);
+      return true;
+    case 'solve':
+      console.debug("Command 'solve' delegated to host");
+      return false;
+    default:
+      console.error(`applyCommand failed: Unknown command '${cmd.op}'`, cmd);
+      throw new Error(`Unknown command '${cmd.op}'`);
+  }
 }
+
 __exp["applyCommand"] = applyCommand;
 __exp["COMMANDS"] = COMMANDS;
 
@@ -4321,96 +5956,99 @@ __exp["COMMANDS"] = COMMANDS;
 const {tokenize} = __req("lang/lexer.js");
 
 function findMacro(sketch, name) {
-    if (!sketch || !Array.isArray(sketch.macros)) {
-        console.warn('findMacro: sketch or sketch.macros is undefined or invalid');
-        return null;
-    }
-    if (!name || typeof name !== 'string') {
-        console.warn('findMacro: macro name must be a non-empty string, received:', name);
-        return null;
-    }
-    return sketch.macros.find((m) => m.name === name) ?? null;
+  if (!sketch || !Array.isArray(sketch.macros)) {
+    console.warn('findMacro: sketch or sketch.macros is undefined or invalid');
+    return null;
+  }
+  if (!name || typeof name !== 'string') {
+    console.warn('findMacro: macro name must be a non-empty string, received:', name);
+    return null;
+  }
+  return sketch.macros.find((m) => m.name === name) ?? null;
 }
 
 function defineMacro(sketch, def) {
-    if (!sketch) {
-        console.error('defineMacro: sketch object is required');
-        throw new TypeError('defineMacro: sketch object is required');
-    }
-    if (!sketch.macros) {
-        sketch.macros = [];
-    } else if (!Array.isArray(sketch.macros)) {
-        console.error('defineMacro: sketch.macros must be an array');
-        throw new TypeError('defineMacro: sketch.macros must be an array');
-    }
-    if (!def || typeof def !== 'object') {
-        console.error('defineMacro: def must be a macro definition object, received:', def);
-        throw new TypeError('defineMacro: def must be a macro definition object');
-    }
-    if (typeof def.name !== 'string' || def.name.trim() === '') {
-        console.error('defineMacro: macro name must be a non-empty string, received:', def.name);
-        throw new Error('defineMacro: macro name must be a non-empty string');
-    }
-    if (!Array.isArray(def.params)) {
-        console.error(`defineMacro: macro '${def.name}' params must be an array, received:`, def.params);
-        throw new TypeError(`defineMacro: macro '${def.name}' params must be an array`);
-    }
-    if (typeof def.body !== 'string') {
-        console.error(`defineMacro: macro '${def.name}' body must be a string, received:`, def.body);
-        throw new TypeError(`defineMacro: macro '${def.name}' body must be a string`);
-    }
+  if (!sketch) {
+    console.error('defineMacro: sketch object is required');
+    throw new TypeError('defineMacro: sketch object is required');
+  }
+  if (!sketch.macros) {
+    sketch.macros = [];
+  } else if (!Array.isArray(sketch.macros)) {
+    console.error('defineMacro: sketch.macros must be an array');
+    throw new TypeError('defineMacro: sketch.macros must be an array');
+  }
+  if (!def || typeof def !== 'object') {
+    console.error('defineMacro: def must be a macro definition object, received:', def);
+    throw new TypeError('defineMacro: def must be a macro definition object');
+  }
+  if (typeof def.name !== 'string' || def.name.trim() === '') {
+    console.error('defineMacro: macro name must be a non-empty string, received:', def.name);
+    throw new Error('defineMacro: macro name must be a non-empty string');
+  }
+  if (!Array.isArray(def.params)) {
+    console.error(
+      `defineMacro: macro '${def.name}' params must be an array, received:`,
+      def.params
+    );
+    throw new TypeError(`defineMacro: macro '${def.name}' params must be an array`);
+  }
+  if (typeof def.body !== 'string') {
+    console.error(`defineMacro: macro '${def.name}' body must be a string, received:`, def.body);
+    throw new TypeError(`defineMacro: macro '${def.name}' body must be a string`);
+  }
 
-    const i = sketch.macros.findIndex((m) => m.name === def.name);
-    const record = {name: def.name, params: def.params.slice(), body: def.body};
-    if (i >= 0) {
-        console.warn(`defineMacro: Overwriting existing macro definition '${def.name}'`);
-        sketch.macros[i] = record;
-    } else {
-        sketch.macros.push(record);
-    }
-    return record;
+  const i = sketch.macros.findIndex((m) => m.name === def.name);
+  const record = { name: def.name, params: def.params.slice(), body: def.body };
+  if (i >= 0) {
+    console.warn(`defineMacro: Overwriting existing macro definition '${def.name}'`);
+    sketch.macros[i] = record;
+  } else {
+    sketch.macros.push(record);
+  }
+  return record;
 }
 
 function nextMacroInstance(sketch, name) {
-    if (!sketch) {
-        console.error('nextMacroInstance: sketch object is required');
-        throw new TypeError('nextMacroInstance: sketch object is required');
-    }
-    if (!sketch.macroCalls) {
-        sketch.macroCalls = [];
-    } else if (!Array.isArray(sketch.macroCalls)) {
-        console.error('nextMacroInstance: sketch.macroCalls must be an array');
-        throw new TypeError('nextMacroInstance: sketch.macroCalls must be an array');
-    }
-    if (typeof name !== 'string' || name.trim() === '') {
-        console.error('nextMacroInstance: macro name must be a non-empty string, received:', name);
-        throw new Error('nextMacroInstance: macro name must be a non-empty string');
-    }
+  if (!sketch) {
+    console.error('nextMacroInstance: sketch object is required');
+    throw new TypeError('nextMacroInstance: sketch object is required');
+  }
+  if (!sketch.macroCalls) {
+    sketch.macroCalls = [];
+  } else if (!Array.isArray(sketch.macroCalls)) {
+    console.error('nextMacroInstance: sketch.macroCalls must be an array');
+    throw new TypeError('nextMacroInstance: sketch.macroCalls must be an array');
+  }
+  if (typeof name !== 'string' || name.trim() === '') {
+    console.error('nextMacroInstance: macro name must be a non-empty string, received:', name);
+    throw new Error('nextMacroInstance: macro name must be a non-empty string');
+  }
 
-    let n = 1;
-    while (sketch.macroCalls.some((c) => c && c.id === name + n)) n++;
-    return name + n;
+  let n = 1;
+  while (sketch.macroCalls.some((c) => c && c.id === name + n)) n++;
+  return name + n;
 }
 
 /**
  * Tag entities generated by a macro call with their macro instance ID.
  */
 function tagHelperEntities(entities, instance) {
-    if (!Array.isArray(entities)) {
-        console.error('tagHelperEntities: entities must be an array, received:', entities);
-        throw new TypeError('tagHelperEntities: entities must be an array');
+  if (!Array.isArray(entities)) {
+    console.error('tagHelperEntities: entities must be an array, received:', entities);
+    throw new TypeError('tagHelperEntities: entities must be an array');
+  }
+  if (typeof instance !== 'string' || instance.trim() === '') {
+    console.error('tagHelperEntities: instance must be a non-empty string, received:', instance);
+    throw new Error('tagHelperEntities: instance must be a non-empty string');
+  }
+  for (const entity of entities) {
+    if (entity && typeof entity === 'object') {
+      entity.macroInstance = instance;
+      entity.isHelper = true;
     }
-    if (typeof instance !== 'string' || instance.trim() === '') {
-        console.error('tagHelperEntities: instance must be a non-empty string, received:', instance);
-        throw new Error('tagHelperEntities: instance must be a non-empty string');
-    }
-    for (const entity of entities) {
-        if (entity && typeof entity === 'object') {
-            entity.macroInstance = instance;
-            entity.isHelper = true;
-        }
-    }
-    return entities;
+  }
+  return entities;
 }
 
 /**
@@ -4418,41 +6056,41 @@ function tagHelperEntities(entities, instance) {
  * are not parameters. They are renamed per instance so helpers don't clash.
  */
 function collectLocals(tokens, params) {
-    if (!Array.isArray(tokens)) {
-        console.error('collectLocals: tokens must be an array, received:', tokens);
-        throw new TypeError('collectLocals: tokens must be an array');
-    }
-    const paramSet = params instanceof Set ? params : new Set(Array.isArray(params) ? params : []);
-    const locals = new Set();
-    for (let i = 0; i < tokens.length; i++) {
-        const t = tokens[i];
-        if (t?.type !== 'ident') continue;
-        if (t.value === 'point') {
-            const n = tokens[i + 1];
-            if (n?.type === 'ident' && !paramSet.has(n.value)) locals.add(n.value);
-        } else if (t.value === 'var') {
-            let j = i + 1;
-            for (; ;) {
-                const n = tokens[j];
-                if (n?.type !== 'ident') break;
-                if (!paramSet.has(n.value)) locals.add(n.value);
-                j++;
-                while (
-                    tokens[j] &&
-                    !(tokens[j].type === 'punct' && tokens[j].value === ',') &&
-                    tokens[j].type !== 'newline' &&
-                    tokens[j].type !== 'eof'
-                    )
-                    j++;
-                if (tokens[j]?.type === 'punct' && tokens[j].value === ',') {
-                    j++;
-                    continue;
-                }
-                break;
-            }
+  if (!Array.isArray(tokens)) {
+    console.error('collectLocals: tokens must be an array, received:', tokens);
+    throw new TypeError('collectLocals: tokens must be an array');
+  }
+  const paramSet = params instanceof Set ? params : new Set(Array.isArray(params) ? params : []);
+  const locals = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t?.type !== 'ident') continue;
+    if (t.value === 'point') {
+      const n = tokens[i + 1];
+      if (n?.type === 'ident' && !paramSet.has(n.value)) locals.add(n.value);
+    } else if (t.value === 'var') {
+      let j = i + 1;
+      for (;;) {
+        const n = tokens[j];
+        if (n?.type !== 'ident') break;
+        if (!paramSet.has(n.value)) locals.add(n.value);
+        j++;
+        while (
+          tokens[j] &&
+          !(tokens[j].type === 'punct' && tokens[j].value === ',') &&
+          tokens[j].type !== 'newline' &&
+          tokens[j].type !== 'eof'
+        )
+          j++;
+        if (tokens[j]?.type === 'punct' && tokens[j].value === ',') {
+          j++;
+          continue;
         }
+        break;
+      }
     }
-    return locals;
+  }
+  return locals;
 }
 
 /**
@@ -4460,63 +6098,78 @@ function collectLocals(tokens, params) {
  * call's argument tokens and locals renamed `<instance>_<local>`.
  */
 function expandMacroTokens(def, argTokens, instance) {
-    if (!def || typeof def !== 'object') {
-        console.error('expandMacroTokens: macro definition must be an object, received:', def);
-        throw new TypeError('expandMacroTokens: macro definition must be an object');
-    }
-    if (typeof def.name !== 'string') {
-        console.error('expandMacroTokens: macro definition missing valid name property:', def);
-        throw new TypeError('expandMacroTokens: macro definition missing valid name property');
-    }
-    if (!Array.isArray(def.params)) {
-        console.error(`expandMacroTokens: macro '${def.name}' params must be an array, received:`, def.params);
-        throw new TypeError(`expandMacroTokens: macro '${def.name}' params must be an array`);
-    }
-    if (typeof def.body !== 'string') {
-        console.error(`expandMacroTokens: macro '${def.name}' body must be a string, received:`, def.body);
-        throw new TypeError(`expandMacroTokens: macro '${def.name}' body must be a string`);
-    }
-    if (!Array.isArray(argTokens)) {
-        console.error(`expandMacroTokens: argTokens must be an array for macro '${def.name}', received:`, argTokens);
-        throw new TypeError('expandMacroTokens: argTokens must be an array');
-    }
-    if (typeof instance !== 'string' || instance.trim() === '') {
-        console.error(`expandMacroTokens: instance must be a non-empty string for macro '${def.name}', received:`, instance);
-        throw new Error('expandMacroTokens: instance must be a non-empty string');
-    }
-    if (argTokens.length !== def.params.length) {
-        const msg = `Macro '${def.name}' expects ${def.params.length} argument(s), but received ${argTokens.length}`;
-        console.error(`expandMacroTokens: ${msg}`);
-        throw new Error(`expandMacroTokens: ${msg}`);
-    }
+  if (!def || typeof def !== 'object') {
+    console.error('expandMacroTokens: macro definition must be an object, received:', def);
+    throw new TypeError('expandMacroTokens: macro definition must be an object');
+  }
+  if (typeof def.name !== 'string') {
+    console.error('expandMacroTokens: macro definition missing valid name property:', def);
+    throw new TypeError('expandMacroTokens: macro definition missing valid name property');
+  }
+  if (!Array.isArray(def.params)) {
+    console.error(
+      `expandMacroTokens: macro '${def.name}' params must be an array, received:`,
+      def.params
+    );
+    throw new TypeError(`expandMacroTokens: macro '${def.name}' params must be an array`);
+  }
+  if (typeof def.body !== 'string') {
+    console.error(
+      `expandMacroTokens: macro '${def.name}' body must be a string, received:`,
+      def.body
+    );
+    throw new TypeError(`expandMacroTokens: macro '${def.name}' body must be a string`);
+  }
+  if (!Array.isArray(argTokens)) {
+    console.error(
+      `expandMacroTokens: argTokens must be an array for macro '${def.name}', received:`,
+      argTokens
+    );
+    throw new TypeError('expandMacroTokens: argTokens must be an array');
+  }
+  if (typeof instance !== 'string' || instance.trim() === '') {
+    console.error(
+      `expandMacroTokens: instance must be a non-empty string for macro '${def.name}', received:`,
+      instance
+    );
+    throw new Error('expandMacroTokens: instance must be a non-empty string');
+  }
+  if (argTokens.length !== def.params.length) {
+    const msg = `Macro '${def.name}' expects ${def.params.length} argument(s), but received ${argTokens.length}`;
+    console.error(`expandMacroTokens: ${msg}`);
+    throw new Error(`expandMacroTokens: ${msg}`);
+  }
 
-    let tokens;
-    try {
-        tokens = tokenize(def.body);
-    } catch (err) {
-        console.error(`expandMacroTokens: Failed to tokenize macro body for '${def.name}':`, err);
-        throw new Error(`expandMacroTokens: Failed to tokenize macro body for '${def.name}': ${err.message}`);
-    }
+  let tokens;
+  try {
+    tokens = tokenize(def.body);
+  } catch (err) {
+    console.error(`expandMacroTokens: Failed to tokenize macro body for '${def.name}':`, err);
+    throw new Error(
+      `expandMacroTokens: Failed to tokenize macro body for '${def.name}': ${err.message}`
+    );
+  }
 
-    const paramMap = new Map(def.params.map((p, i) => [p, argTokens[i]]));
-    const locals = collectLocals(tokens, new Set(def.params));
-    return tokens.map((t) => {
-        if (t.type !== 'ident') return t;
-        if (paramMap.has(t.value)) {
-            const arg = paramMap.get(t.value);
-            if (arg && typeof arg === 'object' && 'value' in arg) {
-                return {
-                    ...t,
-                    type: arg.type !== undefined ? arg.type : t.type,
-                    value: arg.value
-                };
-            }
-            return {...t, value: String(arg)};
-        }
-        if (locals.has(t.value)) return {...t, value: `${instance}_${t.value}`};
-        return t;
-    });
+  const paramMap = new Map(def.params.map((p, i) => [p, argTokens[i]]));
+  const locals = collectLocals(tokens, new Set(def.params));
+  return tokens.map((t) => {
+    if (t.type !== 'ident') return t;
+    if (paramMap.has(t.value)) {
+      const arg = paramMap.get(t.value);
+      if (arg && typeof arg === 'object' && 'value' in arg) {
+        return {
+          ...t,
+          type: arg.type !== undefined ? arg.type : t.type,
+          value: arg.value,
+        };
+      }
+      return { ...t, value: String(arg) };
+    }
+    if (locals.has(t.value)) return { ...t, value: `${instance}_${t.value}` };
+    return t;
+  });
 }
+
 __exp["findMacro"] = findMacro;
 __exp["defineMacro"] = defineMacro;
 __exp["nextMacroInstance"] = nextMacroInstance;
@@ -4531,75 +6184,75 @@ const {findPoint, findVariable, IDENT_RE} = __req("core/model.js");
 const {RESERVED} = __req("lang/parser.js");
 
 function fmtNum(n) {
-    if (typeof n !== 'number' || !Number.isFinite(n)) {
-        if (n !== undefined && n !== null) {
-            console.warn('fmtNum: non-finite or non-numeric value received:', n);
-        }
-        return '0';
+  if (typeof n !== 'number' || !Number.isFinite(n)) {
+    if (n !== undefined && n !== null) {
+      console.warn('fmtNum: non-finite or non-numeric value received:', n);
     }
-    const a = Math.abs(n);
-    if (a !== 0 && a < 1e-4) return String(Number(n.toPrecision(6)));
-    return String(Math.round(n * 1e6) / 1e6);
+    return '0';
+  }
+  const a = Math.abs(n);
+  if (a !== 0 && a < 1e-4) return String(Number(n.toPrecision(6)));
+  return String(Math.round(n * 1e6) / 1e6);
 }
 
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 const tuple = (v) => {
-    if (!Array.isArray(v)) {
-        console.warn('tuple: expected an array of numbers, received:', v);
-        return '()';
-    }
-    return `(${v.map(fmtNum).join(', ')})`;
+  if (!Array.isArray(v)) {
+    console.warn('tuple: expected an array of numbers, received:', v);
+    return '()';
+  }
+  return `(${v.map(fmtNum).join(', ')})`;
 };
 const sameTarget = (a, b) =>
-    JSON.stringify([a?.kind, a?.value ?? null, a?.ref ?? null]) ===
-    JSON.stringify([b?.kind, b?.value ?? null, b?.ref ?? null]);
+  JSON.stringify([a?.kind, a?.value ?? null, a?.ref ?? null]) ===
+  JSON.stringify([b?.kind, b?.value ?? null, b?.ref ?? null]);
 
 function identMap(items, field, reservedExtra) {
-    if (!Array.isArray(items)) {
-        console.warn('identMap: items is not an array:', items);
-        return new Map();
-    }
-    const counts = new Map();
-    for (const it of items) {
-        if (it && it[field] !== undefined) counts.set(it[field], (counts.get(it[field]) ?? 0) + 1);
-    }
-    const ids = new Set(items.map((i) => i?.id).filter(Boolean));
-    const map = new Map();
-    for (const it of items) {
-        if (!it || !it.id) continue;
-        const name = it[field];
-        const ok =
-            typeof name === 'string' &&
-            IDENT_RE.test(name) &&
-            counts.get(name) === 1 &&
-            !RESERVED.has(name) &&
-            !reservedExtra.has(name) &&
-            (!ids.has(name) || name === it.id);
-        map.set(it.id, ok ? name : it.id);
-    }
-    return map;
+  if (!Array.isArray(items)) {
+    console.warn('identMap: items is not an array:', items);
+    return new Map();
+  }
+  const counts = new Map();
+  for (const it of items) {
+    if (it && it[field] !== undefined) counts.set(it[field], (counts.get(it[field]) ?? 0) + 1);
+  }
+  const ids = new Set(items.map((i) => i?.id).filter(Boolean));
+  const map = new Map();
+  for (const it of items) {
+    if (!it || !it.id) continue;
+    const name = it[field];
+    const ok =
+      typeof name === 'string' &&
+      IDENT_RE.test(name) &&
+      counts.get(name) === 1 &&
+      !RESERVED.has(name) &&
+      !reservedExtra.has(name) &&
+      (!ids.has(name) || name === it.id);
+    map.set(it.id, ok ? name : it.id);
+  }
+  return map;
 }
 
 function targetText(c, kind, varIdent) {
-    const t = c.target ?? kind?.defaultTarget ?? {kind: 'value', value: 0};
-    if (kind?.defaultTarget && sameTarget(t, kind.defaultTarget)) return '';
-    const rhs = t.ref != null ? (varIdent.get(t.ref) ?? t.ref) : fmtNum(t.value ?? 0);
-    switch (t.kind) {
-        case 'value':
-        case 'variable':
-            return `= ${rhs}`;
-        case 'atLeast':
-            return `>= ${rhs}`;
-        case 'atMost':
-            return `<= ${rhs}`;
-        case 'minimize':
-            return '-> min';
-        case 'maximize':
-            return '-> max';
-        default:
-            console.warn(`targetText: unknown target kind '${t.kind}', falling back to '= 0'`);
-            return '= 0';
-    }
+  const t = c.target ?? kind?.defaultTarget ?? { kind: 'value', value: 0 };
+  if (kind?.defaultTarget && sameTarget(t, kind.defaultTarget)) return '';
+  const rhs = t.ref != null ? (varIdent.get(t.ref) ?? t.ref) : fmtNum(t.value ?? 0);
+  switch (t.kind) {
+    case 'value':
+    case 'variable':
+      return `= ${rhs}`;
+    case 'atLeast':
+      return `>= ${rhs}`;
+    case 'atMost':
+      return `<= ${rhs}`;
+    case 'minimize':
+      return '-> min';
+    case 'maximize':
+      return '-> max';
+    default:
+      console.warn(`targetText: unknown target kind '${t.kind}', falling back to '= 0'`);
+      return '= 0';
+  }
 }
 
 /**
@@ -4609,206 +6262,226 @@ function targetText(c, kind, varIdent) {
  * provides `formatLiteral` (colour spaces write `oklch(...)`).
  */
 function emitWithMap(
-    sketch,
-    {adoptSolution = false, header = true, registry = null} = {}
+  sketch,
+  { adoptSolution = false, header = true, registry = null } = {}
 ) {
-    if (!sketch || typeof sketch !== 'object') {
-        console.error('emitWithMap: invalid sketch object provided:', sketch);
-        throw new TypeError('Invalid sketch: expected an object');
+  if (!sketch || typeof sketch !== 'object') {
+    console.error('emitWithMap: invalid sketch object provided:', sketch);
+    throw new TypeError('Invalid sketch: expected an object');
+  }
+  const lines = [];
+  const map = new Map();
+  const add = (text, id) => {
+    if (id) map.set(id, lines.length + 1);
+    lines.push(text);
+  };
+  const spaceName = sketch.space ?? '2d';
+  const space = registry && registry.hasSpace(spaceName) ? registry.getSpace(spaceName) : null;
+  const vec = (v) => {
+    if (!v) {
+      console.warn('emitWithMap: invalid coordinate vector encountered:', v);
+      return tuple([0, 0]);
     }
-    const lines = [];
-    const map = new Map();
-    const add = (text, id) => {
-        if (id) map.set(id, lines.length + 1);
-        lines.push(text);
-    };
-    const spaceName = sketch.space ?? '2d';
-    const space =
-        registry && registry.hasSpace(spaceName) ? registry.getSpace(spaceName) : null;
-    const vec = (v) => {
-        if (!v) {
-            console.warn('emitWithMap: invalid coordinate vector encountered:', v);
-            return tuple([0, 0]);
-        }
-        if (space && typeof space.formatLiteral === 'function') {
-            try {
-                return space.formatLiteral(v);
-            } catch (err) {
-                console.error('emitWithMap: space.formatLiteral failed:', err);
-                return tuple(v);
-            }
-        }
+    if (space && typeof space.formatLiteral === 'function') {
+      try {
+        return space.formatLiteral(v);
+      } catch (err) {
+        console.error('emitWithMap: space.formatLiteral failed:', err);
         return tuple(v);
-    };
-    let kindNamesList = [];
-    if (registry && typeof registry.constraintKindsFor === 'function') {
+      }
+    }
+    return tuple(v);
+  };
+  let kindNamesList = [];
+  if (registry && typeof registry.constraintKindsFor === 'function') {
+    try {
+      kindNamesList = registry.constraintKindsFor(spaceName).map((k) => k.id);
+    } catch (err) {
+      console.error(
+        `emitWithMap: error retrieving constraint kinds for space '${spaceName}':`,
+        err
+      );
+    }
+  } else {
+    kindNamesList = (sketch.constraints ?? []).map((c) => c.type);
+  }
+  const kindNames = new Set(kindNamesList);
+  const extraReserved = new Set([
+    ...kindNames,
+    ...(registry?.statements ? [...registry.statements.keys()] : []),
+    ...(registry?.pointRoles ? [...registry.pointRoles.keys()] : []),
+  ]);
+  const pointsList = Array.isArray(sketch.points) ? sketch.points : [];
+  const varsList = Array.isArray(sketch.variables) ? sketch.variables : [];
+  const constraintsList = Array.isArray(sketch.constraints) ? sketch.constraints : [];
+  const macrosList = Array.isArray(sketch.macros) ? sketch.macros : [];
+  const macroCallsList = Array.isArray(sketch.macroCalls) ? sketch.macroCalls : [];
+  const scenariosList = Array.isArray(sketch.scenarios) ? sketch.scenarios : [];
+  const pathsList = Array.isArray(sketch.paths) ? sketch.paths : [];
+  const pointIdent = identMap(pointsList, 'label', extraReserved);
+  const varIdent = identMap(varsList, 'name', extraReserved);
+  const kindOf = (type) =>
+    registry && typeof registry.hasConstraintKind === 'function' && registry.hasConstraintKind(type)
+      ? registry.getConstraintKind(type)
+      : null;
+  const helpers = { pointIdent, varIdent, vec, tuple, fmtNum, space, kindOf };
+
+  if (header) add(`# Point-CAD sketch (PCS v${sketch.version ?? 1})`);
+  add(`space ${spaceName}`);
+  add(`units ${sketch.units?.length ?? 'mm'} ${sketch.units?.angle ?? 'deg'}`);
+
+  // statements registered by extensions (e.g. `gamut srgb`)
+  const extLines = [];
+  if (registry && registry.statements) {
+    for (const st of registry.statements.values()) {
+      if (typeof st.emit === 'function') {
         try {
-            kindNamesList = registry.constraintKindsFor(spaceName).map((k) => k.id);
+          const emitted = st.emit(sketch, helpers);
+          if (Array.isArray(emitted)) extLines.push(...emitted);
         } catch (err) {
-            console.error(`emitWithMap: error retrieving constraint kinds for space '${spaceName}':`, err);
+          console.error(`emitWithMap: error emitting statement '${st.id ?? 'unknown'}':`, err);
         }
-    } else {
-        kindNamesList = (sketch.constraints ?? []).map((c) => c.type);
+      }
     }
-    const kindNames = new Set(kindNamesList);
-    const extraReserved = new Set([
-        ...kindNames,
-        ...(registry?.statements ? [...registry.statements.keys()] : []),
-        ...(registry?.pointRoles ? [...registry.pointRoles.keys()] : []),
-    ]);
-    const pointsList = Array.isArray(sketch.points) ? sketch.points : [];
-    const varsList = Array.isArray(sketch.variables) ? sketch.variables : [];
-    const constraintsList = Array.isArray(sketch.constraints) ? sketch.constraints : [];
-    const macrosList = Array.isArray(sketch.macros) ? sketch.macros : [];
-    const macroCallsList = Array.isArray(sketch.macroCalls) ? sketch.macroCalls : [];
-    const scenariosList = Array.isArray(sketch.scenarios) ? sketch.scenarios : [];
-    const pointIdent = identMap(pointsList, 'label', extraReserved);
-    const varIdent = identMap(varsList, 'name', extraReserved);
-    const kindOf = (type) =>
-        registry && typeof registry.hasConstraintKind === 'function' && registry.hasConstraintKind(type)
-            ? registry.getConstraintKind(type)
-            : null;
-    const helpers = {pointIdent, varIdent, vec, tuple, fmtNum, space, kindOf};
+  }
+  for (const l of extLines) add(l);
 
-    if (header) add(`# Point-CAD sketch (PCS v${sketch.version ?? 1})`);
-    add(`space ${spaceName}`);
-    add(`units ${sketch.units?.length ?? 'mm'} ${sketch.units?.angle ?? 'deg'}`);
+  const vars = varsList.filter((v) => !v.macro);
+  if (vars.length) add('');
+  for (const v of vars) {
+    const value = adoptSolution && v.solved != null ? v.solved : v.value;
+    add(
+      `var ${varIdent.get(v.id) ?? v.id} = ${fmtNum(value)}${v.locked ? ' locked' : ''}${v.shared ? ' shared' : ''}`,
+      v.id
+    );
+  }
 
-    // statements registered by extensions (e.g. `gamut srgb`)
-    const extLines = [];
-    if (registry && registry.statements) {
-        for (const st of registry.statements.values()) {
-            if (typeof st.emit === 'function') {
-                try {
-                    const emitted = st.emit(sketch, helpers);
-                    if (Array.isArray(emitted)) extLines.push(...emitted);
-                } catch (err) {
-                    console.error(`emitWithMap: error emitting statement '${st.id ?? 'unknown'}':`, err);
-                }
-            }
-        }
-    }
-    for (const l of extLines) add(l);
+  const points = pointsList.filter((p) => !p.macro);
+  if (points.length) add('');
+  for (const p of points) {
+    const ident = pointIdent.get(p.id) ?? p.id;
+    const pos = adoptSolution && p.solved ? p.solved : p.seed;
+    const roleDef = p.role && registry?.pointRoles ? registry.pointRoles.get(p.role) : null;
+    let line = `point ${ident} at ${vec(pos)}`;
+    if (p.role) line += ` ${p.role}`;
+    if (roleDef ? !!p.fixed !== !!roleDef.fixed : p.fixed) line += p.fixed ? ' fixed' : ' free';
+    if (p.label != null && p.label !== '' && ident !== p.label) line += ` label "${esc(p.label)}"`;
+    add(line, p.id);
+  }
 
-    const vars = varsList.filter((v) => !v.macro);
-    if (vars.length) add('');
-    for (const v of vars) {
-        const value = adoptSolution && v.solved != null ? v.solved : v.value;
-        add(
-            `var ${varIdent.get(v.id) ?? v.id} = ${fmtNum(value)}${v.locked ? ' locked' : ''}${v.shared ? ' shared' : ''}`,
-            v.id
-        );
-    }
+  const constraints = constraintsList.filter((c) => !c.macro);
+  if (constraints.length) add('');
+  const keyCount = new Map();
+  const keyOf = (c) => `${c.type}|${JSON.stringify(c.params ?? {})}|${(c.points ?? []).join(',')}`;
+  for (const c of constraints) keyCount.set(keyOf(c), (keyCount.get(keyOf(c)) ?? 0) + 1);
+  for (const c of constraints) {
+    const kind = kindOf(c.type);
+    const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
+    const parts = [
+      c.type,
+      ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
+      ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
+    ];
+    const tt = targetText(c, kind, varIdent);
+    if (tt) parts.push(tt);
+    let line = parts.join(' ');
+    if (c.weight !== undefined && c.weight !== 1) line += ` weight ${fmtNum(c.weight)}`;
+    if (c.enabled === false) line += ' disabled';
+    if (c.note) line += ` note "${esc(c.note)}"`;
+    if (keyCount.get(keyOf(c)) > 1) line += ` id ${c.id}`;
+    add(line, c.id);
+  }
 
-    const points = pointsList.filter((p) => !p.macro);
-    if (points.length) add('');
-    for (const p of points) {
-        const ident = pointIdent.get(p.id) ?? p.id;
-        const pos = adoptSolution && p.solved ? p.solved : p.seed;
-        const roleDef = p.role && registry?.pointRoles ? registry.pointRoles.get(p.role) : null;
-        let line = `point ${ident} at ${vec(pos)}`;
-        if (p.role) line += ` ${p.role}`;
-        if (roleDef ? !!p.fixed !== !!roleDef.fixed : p.fixed) line += p.fixed ? ' fixed' : ' free';
-        if (p.label != null && p.label !== '' && ident !== p.label) line += ` label "${esc(p.label)}"`;
-        add(line, p.id);
-    }
-
-    const constraints = constraintsList.filter((c) => !c.macro);
-    if (constraints.length) add('');
-    const keyCount = new Map();
-    const keyOf = (c) => `${c.type}|${JSON.stringify(c.params ?? {})}|${(c.points ?? []).join(',')}`;
-    for (const c of constraints) keyCount.set(keyOf(c), (keyCount.get(keyOf(c)) ?? 0) + 1);
-    for (const c of constraints) {
-        const kind = kindOf(c.type);
-        const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
-        const parts = [
-            c.type,
-            ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
-            ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
-        ];
-        const tt = targetText(c, kind, varIdent);
-        if (tt) parts.push(tt);
-        let line = parts.join(' ');
-        if (c.weight !== undefined && c.weight !== 1) line += ` weight ${fmtNum(c.weight)}`;
-        if (c.enabled === false) line += ' disabled';
-        if (c.note) line += ` note "${esc(c.note)}"`;
-        if (keyCount.get(keyOf(c)) > 1) line += ` id ${c.id}`;
-        add(line, c.id);
-    }
-
-    for (const def of macrosList) {
-        add('');
-        add(`def ${def.name}(${(def.params ?? []).join(', ')}) {`, `def:${def.name}`);
-        for (const l of String(def.body)
-            .split('\n')
-            .map((s) => s.trim())
-            .filter(Boolean))
-            add(`  ${l}`);
-        add('}');
-    }
-    if (macroCallsList.length) add('');
-    for (const call of macroCallsList) {
-        const args = (call.args ?? []).map((a) => {
-            const p = findPoint(sketch, a);
-            return p ? pointIdent.get(p.id) : a;
-        });
-        add(`${call.name} ${args.join(' ')}`, call.id);
-    }
-
-    const scenarioWord =
-        (registry?.statements && [...registry.statements.values()].find((s) => s.scenarioKeyword)?.id) ??
-        'scenario';
-    for (const s of scenariosList) {
-        add('');
-        add(`${scenarioWord} ${s.id} {`, `scenario:${s.id}`);
-        for (const [ref, coords] of Object.entries(s.points ?? {})) {
-            const p = findPoint(sketch, ref);
-            if (!p) {
-                console.warn(`emitWithMap: scenario '${s.id}' references unknown point '${ref}'`);
-            }
-            add(`  point ${p ? pointIdent.get(p.id) : ref} at ${vec(coords)}`);
-        }
-        for (const [ref, value] of Object.entries(s.variables ?? {})) {
-            const v = findVariable(sketch, ref);
-            if (!v) {
-                console.warn(`emitWithMap: scenario '${s.id}' references unknown variable '${ref}'`);
-            }
-            add(`  var ${v ? varIdent.get(v.id) : ref} = ${fmtNum(value)}`);
-        }
-        add('}');
-    }
-
+  for (const def of macrosList) {
     add('');
-    const s = sketch.solver ?? {};
-    add(
-        `solver ${s.method ?? 'lm'} iterations ${s.maxIterations ?? 50} tolerance ${s.tolerance ?? 1e-6} objective ${fmtNum(s.objectiveScale ?? 0.001)} frame ${s.frame ?? 'auto'}`,
-        'solver'
-    );
-    const view = sketch.view ?? {};
-    const cam = view.camera ?? {};
-    add(
-        `view camera ${tuple(cam.position ?? [0, 0, 100])} target ${tuple(cam.target ?? [0, 0, 0])} up ${tuple(cam.up ?? [0, 1, 0])} ${cam.projection ?? 'perspective'} fov ${fmtNum(cam.fov ?? 45)}`,
-        'view'
-    );
-    const shown = ['seeds', 'labels', 'axes'].filter(
-        (f, i) => Boolean(view[['showSeeds', 'showLabels', 'showAxes'][i]])
-    );
-    const hidden = ['seeds', 'labels', 'axes'].filter((f) => !shown.includes(f));
-    add(
-        `view grid ${['xy', 'xz', 'yz', 'none'].includes(view.grid) ? view.grid : 'xy'}${shown.length ? ` show ${shown.join(' ')}` : ''}${hidden.length ? ` hide ${hidden.join(' ')}` : ''}`
-    );
+    add(`def ${def.name}(${(def.params ?? []).join(', ')}) {`, `def:${def.name}`);
+    for (const l of String(def.body)
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean))
+      add(`  ${l}`);
+    add('}');
+  }
+  if (macroCallsList.length) add('');
+  for (const call of macroCallsList) {
+    const args = (call.args ?? []).map((a) => {
+      const p = findPoint(sketch, a);
+      return p ? pointIdent.get(p.id) : a;
+    });
+    add(`${call.name} ${args.join(' ')}`, call.id);
+  }
 
-    return {text: lines.join('\n') + '\n', map};
+  const scenarioWord =
+    (registry?.statements &&
+      [...registry.statements.values()].find((s) => s.scenarioKeyword)?.id) ??
+    'scenario';
+  for (const s of scenariosList) {
+    add('');
+    add(`${scenarioWord} ${s.id} {`, `scenario:${s.id}`);
+    for (const [ref, coords] of Object.entries(s.points ?? {})) {
+      const p = findPoint(sketch, ref);
+      if (!p) {
+        console.warn(`emitWithMap: scenario '${s.id}' references unknown point '${ref}'`);
+      }
+      add(`  point ${p ? pointIdent.get(p.id) : ref} at ${vec(coords)}`);
+    }
+    for (const [ref, value] of Object.entries(s.variables ?? {})) {
+      const v = findVariable(sketch, ref);
+      if (!v) {
+        console.warn(`emitWithMap: scenario '${s.id}' references unknown variable '${ref}'`);
+      }
+      add(`  var ${v ? varIdent.get(v.id) : ref} = ${fmtNum(value)}`);
+    }
+    add('}');
+  }
+
+  if (pathsList.length) add('');
+  for (const pathRec of pathsList) {
+    const parts = ['path', pathRec.id, (pathRec.scenarios ?? []).join(' -> ')];
+    if (pathRec.closed) parts.push('closed');
+    if (pathRec.tolerance != null) parts.push(`tolerance ${fmtNum(pathRec.tolerance)}`);
+    if (pathRec.variableTolerance != null)
+      parts.push(`var-tolerance ${fmtNum(pathRec.variableTolerance)}`);
+    if (pathRec.residualTolerance != null)
+      parts.push(`residual-tolerance ${fmtNum(pathRec.residualTolerance)}`);
+    if (pathRec.maxDepth != null) parts.push(`max-depth ${pathRec.maxDepth}`);
+    if (pathRec.maxKeyframes != null) parts.push(`max-keyframes ${pathRec.maxKeyframes}`);
+    if (pathRec.sharedPolicy) parts.push(`shared ${pathRec.sharedPolicy}`);
+    add(parts.join(' '), `path:${pathRec.id}`);
+  }
+
+  add('');
+  const s = sketch.solver ?? {};
+  add(
+    `solver ${s.method ?? 'lm'} iterations ${s.maxIterations ?? 50} tolerance ${s.tolerance ?? 1e-6} objective ${fmtNum(s.objectiveScale ?? 0.001)} frame ${s.frame ?? 'auto'}`,
+    'solver'
+  );
+  const view = sketch.view ?? {};
+  const cam = view.camera ?? {};
+  add(
+    `view camera ${tuple(cam.position ?? [0, 0, 100])} target ${tuple(cam.target ?? [0, 0, 0])} up ${tuple(cam.up ?? [0, 1, 0])} ${cam.projection ?? 'perspective'} fov ${fmtNum(cam.fov ?? 45)}`,
+    'view'
+  );
+  const shown = ['seeds', 'labels', 'axes'].filter((f, i) =>
+    Boolean(view[['showSeeds', 'showLabels', 'showAxes'][i]])
+  );
+  const hidden = ['seeds', 'labels', 'axes'].filter((f) => !shown.includes(f));
+  add(
+    `view grid ${['xy', 'xz', 'yz', 'none'].includes(view.grid) ? view.grid : 'xy'}${shown.length ? ` show ${shown.join(' ')}` : ''}${hidden.length ? ` hide ${hidden.join(' ')}` : ''}`
+  );
+
+  return { text: lines.join('\n') + '\n', map };
 }
 
 function emit(sketch, options) {
-    try {
-        return emitWithMap(sketch, options).text;
-    } catch (err) {
-        console.error('emit: failed to emit PCS script from sketch:', err);
-        throw err;
-    }
+  try {
+    return emitWithMap(sketch, options).text;
+  } catch (err) {
+    console.error('emit: failed to emit PCS script from sketch:', err);
+    throw err;
+  }
 }
+
 __exp["fmtNum"] = fmtNum;
 __exp["emitWithMap"] = emitWithMap;
 __exp["emit"] = emit;
@@ -4823,110 +6496,123 @@ const {oklab} = __req("extensions/theme/space-oklab.js");
 const {colorConstraintKinds} = __req("extensions/theme/constraints-color.js");
 const {implicitGamutConstraints, POINT_ROLES, THEME_STATEMENTS} = __req("extensions/theme/themes.js");
 
-
 function registerTheme(reg = defaultRegistry) {
-    if (!reg || typeof reg !== 'object') {
-        console.error('[theme-extension] Cannot register theme: provided registry is null or not an object', reg);
-        throw new TypeError('Cannot register theme: invalid registry');
-    }
+  if (!reg || typeof reg !== 'object') {
+    console.error(
+      '[theme-extension] Cannot register theme: provided registry is null or not an object',
+      reg
+    );
+    throw new TypeError('Cannot register theme: invalid registry');
+  }
 
+  try {
+    const hasSpace = typeof reg.hasSpace === 'function' ? reg.hasSpace(oklab.id) : false;
+    if (!hasSpace) {
+      if (typeof reg.registerSpace === 'function') {
+        reg.registerSpace(oklab);
+      } else {
+        console.warn(
+          `[theme-extension] Registry does not support registerSpace for space "${oklab?.id}".`
+        );
+      }
+    }
+  } catch (err) {
+    console.error(`[theme-extension] Error registering color space "${oklab?.id}":`, err);
+    throw err;
+  }
+
+  for (const k of colorConstraintKinds) {
     try {
-        const hasSpace = typeof reg.hasSpace === 'function' ? reg.hasSpace(oklab.id) : false;
-        if (!hasSpace) {
-            if (typeof reg.registerSpace === 'function') {
-                reg.registerSpace(oklab);
-            } else {
-                console.warn(`[theme-extension] Registry does not support registerSpace for space "${oklab?.id}".`);
-            }
+      const hasKind =
+        typeof reg.hasConstraintKind === 'function' ? reg.hasConstraintKind(k.id) : false;
+      if (!hasKind) {
+        if (typeof reg.registerConstraintKind === 'function') {
+          reg.registerConstraintKind(k);
+        } else {
+          console.warn(
+            `[theme-extension] Registry does not support registerConstraintKind for "${k?.id}".`
+          );
         }
+      }
     } catch (err) {
-        console.error(`[theme-extension] Error registering color space "${oklab?.id}":`, err);
-        throw err;
+      console.error(`[theme-extension] Error registering constraint kind "${k?.id}":`, err);
+      throw err;
     }
+  }
 
-    for (const k of colorConstraintKinds) {
-        try {
-            const hasKind = typeof reg.hasConstraintKind === 'function' ? reg.hasConstraintKind(k.id) : false;
-            if (!hasKind) {
-                if (typeof reg.registerConstraintKind === 'function') {
-                    reg.registerConstraintKind(k);
-                } else {
-                    console.warn(`[theme-extension] Registry does not support registerConstraintKind for "${k?.id}".`);
-                }
-            }
-        } catch (err) {
-            console.error(`[theme-extension] Error registering constraint kind "${k?.id}":`, err);
-            throw err;
-        }
-    }
-
-     for (const st of THEME_STATEMENTS) {
-        try {
-            const hasSt = typeof reg.hasStatement === 'function' ? reg.hasStatement(st.id) : false;
-            if (!hasSt) {
-                if (typeof reg.registerStatement === 'function') {
-                    reg.registerStatement(st);
-                } else {
-                    console.warn(`[theme-extension] Registry does not support registerStatement for "${st?.id}".`);
-                }
-            }
-        } catch (err) {
-            console.error(`[theme-extension] Error registering statement "${st?.id}":`, err);
-            throw err;
-        }
-    }
-
-    for (const r of POINT_ROLES) {
-        try {
-            const hasRole = typeof reg.hasPointRole === 'function'
-                ? reg.hasPointRole(r.id)
-                : Boolean(reg.pointRoles?.has(r.id));
-            if (!hasRole) {
-                if (typeof reg.registerPointRole === 'function') {
-                    reg.registerPointRole(r);
-                } else {
-                    console.warn(`[theme-extension] Registry does not support registerPointRole for "${r?.id}".`);
-                }
-            }
-        } catch (err) {
-            console.error(`[theme-extension] Error registering point role "${r?.id}":`, err);
-            throw err;
-        }
-    }
-
+  for (const st of THEME_STATEMENTS) {
     try {
-        const hasImplicit = Array.isArray(reg.implicitConstraints)
-            ? reg.implicitConstraints.includes(implicitGamutConstraints)
-            : false;
-        if (!hasImplicit) {
-            if (typeof reg.registerImplicitConstraints === 'function') {
-                reg.registerImplicitConstraints(implicitGamutConstraints);
-            } else {
-                console.warn('[theme-extension] Registry does not support registerImplicitConstraints.');
-            }
+      const hasSt = typeof reg.hasStatement === 'function' ? reg.hasStatement(st.id) : false;
+      if (!hasSt) {
+        if (typeof reg.registerStatement === 'function') {
+          reg.registerStatement(st);
+        } else {
+          console.warn(
+            `[theme-extension] Registry does not support registerStatement for "${st?.id}".`
+          );
         }
+      }
     } catch (err) {
-        console.error('[theme-extension] Error registering implicit gamut constraints:', err);
-        throw err;
+      console.error(`[theme-extension] Error registering statement "${st?.id}":`, err);
+      throw err;
     }
+  }
 
-    return reg;
+  for (const r of POINT_ROLES) {
+    try {
+      const hasRole =
+        typeof reg.hasPointRole === 'function'
+          ? reg.hasPointRole(r.id)
+          : Boolean(reg.pointRoles?.has(r.id));
+      if (!hasRole) {
+        if (typeof reg.registerPointRole === 'function') {
+          reg.registerPointRole(r);
+        } else {
+          console.warn(
+            `[theme-extension] Registry does not support registerPointRole for "${r?.id}".`
+          );
+        }
+      }
+    } catch (err) {
+      console.error(`[theme-extension] Error registering point role "${r?.id}":`, err);
+      throw err;
+    }
+  }
+
+  try {
+    const hasImplicit = Array.isArray(reg.implicitConstraints)
+      ? reg.implicitConstraints.includes(implicitGamutConstraints)
+      : false;
+    if (!hasImplicit) {
+      if (typeof reg.registerImplicitConstraints === 'function') {
+        reg.registerImplicitConstraints(implicitGamutConstraints);
+      } else {
+        console.warn('[theme-extension] Registry does not support registerImplicitConstraints.');
+      }
+    }
+  } catch (err) {
+    console.error('[theme-extension] Error registering implicit gamut constraints:', err);
+    throw err;
+  }
+
+  return reg;
 }
 
 try {
-    registerTheme();
+  registerTheme();
 } catch (err) {
-    console.error('[theme-extension] Automatic registration with default registry failed:', err);
+  console.error('[theme-extension] Automatic registration with default registry failed:', err);
 }
-const __re_wilva6 = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_wilva6["oklab"];
+const __re_p6xogs = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_p6xogs["oklab"];
 Object.assign(__exp, __req("extensions/theme/measures-color.js"));
 Object.assign(__exp, __req("extensions/theme/constraints-color.js"));
 Object.assign(__exp, __req("extensions/theme/themes.js"));
-const __re_rzfzr8 = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_rzfzr8["emitCSS"];
-const __re_7xalfw = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_7xalfw["emitTokens"]; __exp["emitTokensString"] = __re_7xalfw["emitTokensString"];
-const __re_4inmj7 = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_4inmj7["emitGuide"]; __exp["resolveCssOptions"] = __re_4inmj7["resolveCssOptions"];
-const __re_im86m1 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_im86m1["emitManifest"]; __exp["emitManifestJS"] = __re_im86m1["emitManifestJS"]; __exp["humanizeThemeId"] = __re_im86m1["humanizeThemeId"];
-const __re_1nz97l = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_1nz97l["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_1nz97l["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_1nz97l["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_1nz97l["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_1nz97l["formatThemeModule"];
+const __re_6b9xap = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_6b9xap["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_6b9xap["emitPathKeyframesCSS"];
+const __re_yreaa8 = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_yreaa8["emitTokens"]; __exp["emitTokensString"] = __re_yreaa8["emitTokensString"];
+const __re_ugeoga = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_ugeoga["emitGuide"]; __exp["resolveCssOptions"] = __re_ugeoga["resolveCssOptions"];
+const __re_s1hte0 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_s1hte0["emitManifest"]; __exp["emitManifestJS"] = __re_s1hte0["emitManifestJS"]; __exp["humanizeThemeId"] = __re_s1hte0["humanizeThemeId"];
+const __re_hqa0gr = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_hqa0gr["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_hqa0gr["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_hqa0gr["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_hqa0gr["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_hqa0gr["formatThemeModule"];
+
 __exp["registerTheme"] = registerTheme;
 
   },
@@ -4942,9 +6628,9 @@ const clamp01 = (v) => clamp(v, 0, 1);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
 ];
 const norm = (a) => Math.sqrt(dot(a, a));
 const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
@@ -4952,328 +6638,348 @@ const pct = (v, d = 3) => `${round(v * 100, d)}%`;
 
 // ---- OKLab <-> linear sRGB (Björn Ottosson) ---------------------------
 function linearToOklab(rgb) {
-    if (!Array.isArray(rgb) || rgb.length < 3 || rgb.some((v) => typeof v !== 'number' || Number.isNaN(v))) {
-        console.error('linearToOklab: invalid linear sRGB colour components', rgb);
-        throw new Error(`Invalid linear sRGB colour components: ${JSON.stringify(rgb)}`);
-    }
-    const [r, g, b] = rgb;
-    const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
-    const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
-    const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
-    const l_ = Math.cbrt(l);
-    const m_ = Math.cbrt(m);
-    const s_ = Math.cbrt(s);
-    return [
-        0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_,
-        1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_,
-        0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_,
-    ];
+  if (
+    !Array.isArray(rgb) ||
+    rgb.length < 3 ||
+    rgb.some((v) => typeof v !== 'number' || Number.isNaN(v))
+  ) {
+    console.error('linearToOklab: invalid linear sRGB colour components', rgb);
+    throw new Error(`Invalid linear sRGB colour components: ${JSON.stringify(rgb)}`);
+  }
+  const [r, g, b] = rgb;
+  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+  const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+  const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+  const l_ = Math.cbrt(l);
+  const m_ = Math.cbrt(m);
+  const s_ = Math.cbrt(s);
+  return [
+    0.2104542553 * l_ + 0.793617785 * m_ - 0.0040720468 * s_,
+    1.9779984951 * l_ - 2.428592205 * m_ + 0.4505937099 * s_,
+    0.0259040371 * l_ + 0.7827717662 * m_ - 0.808675766 * s_,
+  ];
 }
 
 function oklabToLinear(lab) {
-    if (!Array.isArray(lab) || lab.length < 3 || lab.some((v) => typeof v !== 'number' || Number.isNaN(v))) {
-        console.error('oklabToLinear: invalid OKLab colour components', lab);
-        throw new Error(`Invalid OKLab colour components: ${JSON.stringify(lab)}`);
-    }
-    const [L, a, b] = lab;
-    const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-    const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-    const s_ = L - 0.0894841775 * a - 1.291485548 * b;
-    const l = l_ * l_ * l_;
-    const m = m_ * m_ * m_;
-    const s = s_ * s_ * s_;
-    return [
-        4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-    ];
+  if (
+    !Array.isArray(lab) ||
+    lab.length < 3 ||
+    lab.some((v) => typeof v !== 'number' || Number.isNaN(v))
+  ) {
+    console.error('oklabToLinear: invalid OKLab colour components', lab);
+    throw new Error(`Invalid OKLab colour components: ${JSON.stringify(lab)}`);
+  }
+  const [L, a, b] = lab;
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.291485548 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
 }
 
 // ---- sRGB transfer function (sign-preserving for out-of-gamut values) --
 function srgbEncode(v) {
-    if (typeof v !== 'number' || Number.isNaN(v)) {
-        console.error('srgbEncode: expected number input, received:', v);
-        throw new Error(`srgbEncode expects a number, received ${v}`);
-    }
-    const s = Math.sign(v);
-    const a = Math.abs(v);
-    return s * (a <= 0.0031308 ? 12.92 * a : 1.055 * a ** (1 / 2.4) - 0.055);
+  if (typeof v !== 'number' || Number.isNaN(v)) {
+    console.error('srgbEncode: expected number input, received:', v);
+    throw new Error(`srgbEncode expects a number, received ${v}`);
+  }
+  const s = Math.sign(v);
+  const a = Math.abs(v);
+  return s * (a <= 0.0031308 ? 12.92 * a : 1.055 * a ** (1 / 2.4) - 0.055);
 }
 
 function srgbDecode(v) {
-    if (typeof v !== 'number' || Number.isNaN(v)) {
-        console.error('srgbDecode: expected number input, received:', v);
-        throw new Error(`srgbDecode expects a number, received ${v}`);
-    }
-    const s = Math.sign(v);
-    const a = Math.abs(v);
-    return s * (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4);
+  if (typeof v !== 'number' || Number.isNaN(v)) {
+    console.error('srgbDecode: expected number input, received:', v);
+    throw new Error(`srgbDecode expects a number, received ${v}`);
+  }
+  const s = Math.sign(v);
+  const a = Math.abs(v);
+  return s * (a <= 0.04045 ? a / 12.92 : ((a + 0.055) / 1.055) ** 2.4);
 }
 
 function hslToSrgb(h, s, l) {
-    if (
-        typeof h !== 'number' ||
-        typeof s !== 'number' ||
-        typeof l !== 'number' ||
-        Number.isNaN(h) ||
-        Number.isNaN(s) ||
-        Number.isNaN(l)
-    ) {
-        console.error('hslToSrgb: invalid HSL components', {h, s, l});
-        throw new Error(`Invalid HSL components: h=${h}, s=${s}, l=${l}`);
-    }
-    const hue = ((h % 360) + 360) % 360;
-    const c = (1 - Math.abs(2 * l - 1)) * s;
-    const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-    const m = l - c / 2;
-    let rgb;
-    if (hue < 60) rgb = [c, x, 0];
-    else if (hue < 120) rgb = [x, c, 0];
-    else if (hue < 180) rgb = [0, c, x];
-    else if (hue < 240) rgb = [0, x, c];
-    else if (hue < 300) rgb = [x, 0, c];
-    else rgb = [c, 0, x];
-    return rgb.map((v) => v + m);
+  if (
+    typeof h !== 'number' ||
+    typeof s !== 'number' ||
+    typeof l !== 'number' ||
+    Number.isNaN(h) ||
+    Number.isNaN(s) ||
+    Number.isNaN(l)
+  ) {
+    console.error('hslToSrgb: invalid HSL components', { h, s, l });
+    throw new Error(`Invalid HSL components: h=${h}, s=${s}, l=${l}`);
+  }
+  const hue = ((h % 360) + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+  const m = l - c / 2;
+  let rgb;
+  if (hue < 60) rgb = [c, x, 0];
+  else if (hue < 120) rgb = [x, c, 0];
+  else if (hue < 180) rgb = [0, c, x];
+  else if (hue < 240) rgb = [0, x, c];
+  else if (hue < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
+  return rgb.map((v) => v + m);
 }
 
 function hexToSrgb(hex) {
-    if (hex == null || (typeof hex !== 'string' && typeof hex !== 'number')) {
-        console.error('hexToSrgb: missing or non-string hex colour input:', hex);
-        throw new Error(`Invalid hex colour '${hex}'`);
-    }
-    let h = String(hex).replace(/^#/, '');
-    if (h.length === 3 || h.length === 4)
-        h = h
-            .split('')
-            .map((ch) => ch + ch)
-            .join('');
-    if (!(h.length === 6 || h.length === 8) || !/^[0-9a-fA-F]+$/.test(h)) {
-        console.error(`hexToSrgb: malformed hex colour string '${hex}'`);
-        throw new Error(`Invalid hex colour '${hex}'`);
-    }
-    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  if (hex == null || (typeof hex !== 'string' && typeof hex !== 'number')) {
+    console.error('hexToSrgb: missing or non-string hex colour input:', hex);
+    throw new Error(`Invalid hex colour '${hex}'`);
+  }
+  let h = String(hex).replace(/^#/, '');
+  if (h.length === 3 || h.length === 4)
+    h = h
+      .split('')
+      .map((ch) => ch + ch)
+      .join('');
+  if (!(h.length === 6 || h.length === 8) || !/^[0-9a-fA-F]+$/.test(h)) {
+    console.error(`hexToSrgb: malformed hex colour string '${hex}'`);
+    throw new Error(`Invalid hex colour '${hex}'`);
+  }
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 }
 
 function srgbToHex(rgb) {
-    if (!Array.isArray(rgb) || rgb.length < 3) {
-        console.error('srgbToHex: expected 3-element RGB array, received:', rgb);
-        throw new Error('srgbToHex requires an [r, g, b] colour array');
-    }
-    return (
-        '#' +
-        rgb
-            .map((v) =>
-                Math.round(clamp01(v) * 255)
-                    .toString(16)
-                    .padStart(2, '0')
-            )
-            .join('')
-    );
+  if (!Array.isArray(rgb) || rgb.length < 3) {
+    console.error('srgbToHex: expected 3-element RGB array, received:', rgb);
+    throw new Error('srgbToHex requires an [r, g, b] colour array');
+  }
+  return (
+    '#' +
+    rgb
+      .map((v) =>
+        Math.round(clamp01(v) * 255)
+          .toString(16)
+          .padStart(2, '0')
+      )
+      .join('')
+  );
 }
 
 function toPolar(lab) {
-    if (!Array.isArray(lab) || lab.length < 3 || lab.some((v) => typeof v !== 'number' || Number.isNaN(v))) {
-        console.error('toPolar: invalid OKLab coordinates', lab);
-        throw new Error(`Invalid OKLab components for polar conversion: ${JSON.stringify(lab)}`);
-    }
-    const [L, a, b] = lab;
-    const C = Math.hypot(a, b);
-    let h = Math.atan2(b, a) * RAD2DEG;
-    if (h < 0) h += 360;
-    return [L, C, h];
+  if (
+    !Array.isArray(lab) ||
+    lab.length < 3 ||
+    lab.some((v) => typeof v !== 'number' || Number.isNaN(v))
+  ) {
+    console.error('toPolar: invalid OKLab coordinates', lab);
+    throw new Error(`Invalid OKLab components for polar conversion: ${JSON.stringify(lab)}`);
+  }
+  const [L, a, b] = lab;
+  const C = Math.hypot(a, b);
+  let h = Math.atan2(b, a) * RAD2DEG;
+  if (h < 0) h += 360;
+  return [L, C, h];
 }
 
 function fromPolar(polar) {
-    if (!Array.isArray(polar) || polar.length < 3 || polar.some((v) => typeof v !== 'number' || Number.isNaN(v))) {
-        console.error('fromPolar: invalid polar coordinates', polar);
-        throw new Error(`Invalid polar components for OKLab conversion: ${JSON.stringify(polar)}`);
-    }
-    const [L, C, h] = polar;
-    const r = h / RAD2DEG;
-    return [L, C * Math.cos(r), C * Math.sin(r)];
+  if (
+    !Array.isArray(polar) ||
+    polar.length < 3 ||
+    polar.some((v) => typeof v !== 'number' || Number.isNaN(v))
+  ) {
+    console.error('fromPolar: invalid polar coordinates', polar);
+    throw new Error(`Invalid polar components for OKLab conversion: ${JSON.stringify(polar)}`);
+  }
+  const [L, C, h] = polar;
+  const r = h / RAD2DEG;
+  return [L, C * Math.cos(r), C * Math.sin(r)];
 }
 
 /** Encoded (gamma) sRGB from OKLab; may fall outside [0, 1]. */
 function toSrgb(c) {
-    if (!Array.isArray(c) || c.length < 3) {
-        console.error('toSrgb: invalid OKLab coordinate array', c);
-        throw new Error('toSrgb requires an [L, a, b] colour array');
-    }
-    return oklabToLinear(c).map(srgbEncode);
+  if (!Array.isArray(c) || c.length < 3) {
+    console.error('toSrgb: invalid OKLab coordinate array', c);
+    throw new Error('toSrgb requires an [L, a, b] colour array');
+  }
+  return oklabToLinear(c).map(srgbEncode);
 }
 
 function fromSrgb(rgb) {
-    if (!Array.isArray(rgb) || rgb.length < 3) {
-        console.error('fromSrgb: invalid sRGB coordinate array', rgb);
-        throw new Error('fromSrgb requires an [r, g, b] colour array');
-    }
-    return linearToOklab(rgb.map(srgbDecode));
+  if (!Array.isArray(rgb) || rgb.length < 3) {
+    console.error('fromSrgb: invalid sRGB coordinate array', rgb);
+    throw new Error('fromSrgb requires an [r, g, b] colour array');
+  }
+  return linearToOklab(rgb.map(srgbDecode));
 }
 
 function needComponents(name, args, count) {
-    if (!Array.isArray(args)) {
-        console.error(`needComponents: expected args to be an Array for '${name}', received:`, args);
-        throw new Error(`${name}() expects an array of arguments`);
-    }
-    const vals = args.filter((a) => a && typeof a.value === 'number' && !Number.isNaN(a.value));
-    if (vals.length < count) {
-        console.error(`needComponents: '${name}' requires ${count} numeric components, received ${vals.length}:`, args);
-        throw new Error(`${name}() needs ${count} components`);
-    }
-    return vals;
+  if (!Array.isArray(args)) {
+    console.error(`needComponents: expected args to be an Array for '${name}', received:`, args);
+    throw new Error(`${name}() expects an array of arguments`);
+  }
+  const vals = args.filter((a) => a && typeof a.value === 'number' && !Number.isNaN(a.value));
+  if (vals.length < count) {
+    console.error(
+      `needComponents: '${name}' requires ${count} numeric components, received ${vals.length}:`,
+      args
+    );
+    throw new Error(`${name}() needs ${count} components`);
+  }
+  return vals;
 }
 
 const oklab = {
-    id: 'oklab',
-    name: 'OKLab (perceptual colour)',
-    dim: 3,
-    axes: ['L', 'a', 'b'],
-    polarAxes: ['L', 'C', 'h'],
-    literalFunctions: ['oklch', 'oklab', 'rgb', 'rgba', 'hsl', 'hsla'],
-    preferredLiteral: 'oklch',
+  id: 'oklab',
+  name: 'OKLab (perceptual colour)',
+  dim: 3,
+  axes: ['L', 'a', 'b'],
+  polarAxes: ['L', 'C', 'h'],
+  literalFunctions: ['oklch', 'oklab', 'rgb', 'rgba', 'hsl', 'hsla'],
+  preferredLiteral: 'oklch',
 
-    // ---- core Space interface ------------------------------------------
-    /** ΔE_ok: OKLab is Euclidean in its Cartesian form. */
-    distance(p, q) {
-        if (!p || !q || p.length < 3 || q.length < 3) {
-            console.error('oklab.distance: invalid point arguments', {p, q});
-            throw new Error('distance requires two 3D points');
-        }
-        return norm(sub(q, p));
-    },
-    angle(p, q, r) {
-        if (!p || !q || !r || p.length < 3 || q.length < 3 || r.length < 3) {
-            console.error('oklab.angle: invalid point arguments', {p, q, r});
-            throw new Error('angle requires three 3D points');
-        }
-        const u = sub(p, q);
-        const v = sub(r, q);
-        const uNorm = norm(u);
-        const vNorm = norm(v);
-        if (uNorm === 0 || vNorm === 0) {
-            console.warn('oklab.angle: degenerate angle with zero-length leg', {p, q, r});
-            return 0;
-        }
-        return Math.atan2(norm(cross(u, v)), dot(u, v)) * RAD2DEG;
-    },
-    interpolate(p, q, t) {
-        if (!p || !q || p.length < 3 || q.length < 3 || typeof t !== 'number' || Number.isNaN(t)) {
-            console.error('oklab.interpolate: invalid arguments', {p, q, t});
-            throw new Error('interpolate requires two 3D points and numeric parameter t');
-        }
-        return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-    },
-    normalize(c) {
-        return c;
-    },
-    /** Lab cube for the viewport: a, b horizontal, L up, scaled to ~400 units. */
-    toDisplay(c) {
-        return [(c[1] ?? 0) * 400, (c[2] ?? 0) * 400, (c[0] ?? 0) * 400];
-    },
-    fromDisplay(d) {
-        return [d[2] / 400, d[0] / 400, d[1] / 400];
-    },
-    origin() {
-        return [0.5, 0, 0];
-    },
-    /** Lightness is absolute: there is no rigid-body gauge freedom to fix. */
-    rigidDof() {
-        return 0;
-    },
+  // ---- core Space interface ------------------------------------------
+  /** ΔE_ok: OKLab is Euclidean in its Cartesian form. */
+  distance(p, q) {
+    if (!p || !q || p.length < 3 || q.length < 3) {
+      console.error('oklab.distance: invalid point arguments', { p, q });
+      throw new Error('distance requires two 3D points');
+    }
+    return norm(sub(q, p));
+  },
+  angle(p, q, r) {
+    if (!p || !q || !r || p.length < 3 || q.length < 3 || r.length < 3) {
+      console.error('oklab.angle: invalid point arguments', { p, q, r });
+      throw new Error('angle requires three 3D points');
+    }
+    const u = sub(p, q);
+    const v = sub(r, q);
+    const uNorm = norm(u);
+    const vNorm = norm(v);
+    if (uNorm === 0 || vNorm === 0) {
+      console.warn('oklab.angle: degenerate angle with zero-length leg', { p, q, r });
+      return 0;
+    }
+    return Math.atan2(norm(cross(u, v)), dot(u, v)) * RAD2DEG;
+  },
+  interpolate(p, q, t) {
+    if (!p || !q || p.length < 3 || q.length < 3 || typeof t !== 'number' || Number.isNaN(t)) {
+      console.error('oklab.interpolate: invalid arguments', { p, q, t });
+      throw new Error('interpolate requires two 3D points and numeric parameter t');
+    }
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+  },
+  normalize(c) {
+    return c;
+  },
+  /** Lab cube for the viewport: a, b horizontal, L up, scaled to ~400 units. */
+  toDisplay(c) {
+    return [(c[1] ?? 0) * 400, (c[2] ?? 0) * 400, (c[0] ?? 0) * 400];
+  },
+  fromDisplay(d) {
+    return [d[2] / 400, d[0] / 400, d[1] / 400];
+  },
+  origin() {
+    return [0.5, 0, 0];
+  },
+  /** Lightness is absolute: there is no rigid-body gauge freedom to fix. */
+  rigidDof() {
+    return 0;
+  },
 
-    // ---- colour capabilities (discovered by name via `requires`) --------
-    toLinearSRGB(c) {
-        return oklabToLinear(c);
-    },
-    fromLinearSRGB(rgb) {
-        return linearToOklab(rgb);
-    },
-    toSRGB: toSrgb,
-    fromSRGB: fromSrgb,
-    toPolar,
-    fromPolar,
+  // ---- colour capabilities (discovered by name via `requires`) --------
+  toLinearSRGB(c) {
+    return oklabToLinear(c);
+  },
+  fromLinearSRGB(rgb) {
+    return linearToOklab(rgb);
+  },
+  toSRGB: toSrgb,
+  fromSRGB: fromSrgb,
+  toPolar,
+  fromPolar,
 
-    /** Parse `hex` / `rgb` / `hsl` / `oklch` / `oklab` literals into [L, a, b]. */
-    parseLiteral(name, args) {
-        if (typeof name !== 'string') {
-            console.error('oklab.parseLiteral: invalid literal function name', name);
-            throw new Error(`Invalid literal name '${name}'`);
-        }
-        switch (name) {
-            case 'hex':
-                return fromSrgb(
-                    hexToSrgb(
-                        args && typeof args[0] === 'object' && args[0] !== null && 'value' in args[0]
-                            ? args[0].value
-                            : Array.isArray(args)
-                                ? args[0]
-                                : args
-                    )
-                );
-            case 'rgb':
-            case 'rgba': {
-                const v = needComponents(name, args, 3);
-                return fromSrgb(v.slice(0, 3).map((a) => (a.percent ? a.value / 100 : a.value / 255)));
-            }
-            case 'hsl':
-            case 'hsla': {
-                const v = needComponents(name, args, 3);
-                const p = (a) => (a.percent ? a.value / 100 : a.value);
-                return fromSrgb(hslToSrgb(v[0].value, p(v[1]), p(v[2])));
-            }
-            case 'oklch': {
-                const v = needComponents(name, args, 3);
-                const L = v[0].percent ? v[0].value / 100 : v[0].value;
-                const C = v[1].percent ? (v[1].value * 0.4) / 100 : v[1].value;
-                return fromPolar([L, C, v[2].value]);
-            }
-            case 'oklab': {
-                const v = needComponents(name, args, 3);
-                const L = v[0].percent ? v[0].value / 100 : v[0].value;
-                const ab = (a) => (a.percent ? (a.value * 0.4) / 100 : a.value);
-                return [L, ab(v[1]), ab(v[2])];
-            }
-            default:
-                console.error(`oklab.parseLiteral: unknown colour literal '${name}' with args:`, args);
-                throw new Error(`Unknown colour literal '${name}'`);
-        }
-    },
+  /** Parse `hex` / `rgb` / `hsl` / `oklch` / `oklab` literals into [L, a, b]. */
+  parseLiteral(name, args) {
+    if (typeof name !== 'string') {
+      console.error('oklab.parseLiteral: invalid literal function name', name);
+      throw new Error(`Invalid literal name '${name}'`);
+    }
+    switch (name) {
+      case 'hex':
+        return fromSrgb(
+          hexToSrgb(
+            args && typeof args[0] === 'object' && args[0] !== null && 'value' in args[0]
+              ? args[0].value
+              : Array.isArray(args)
+                ? args[0]
+                : args
+          )
+        );
+      case 'rgb':
+      case 'rgba': {
+        const v = needComponents(name, args, 3);
+        return fromSrgb(v.slice(0, 3).map((a) => (a.percent ? a.value / 100 : a.value / 255)));
+      }
+      case 'hsl':
+      case 'hsla': {
+        const v = needComponents(name, args, 3);
+        const p = (a) => (a.percent ? a.value / 100 : a.value);
+        return fromSrgb(hslToSrgb(v[0].value, p(v[1]), p(v[2])));
+      }
+      case 'oklch': {
+        const v = needComponents(name, args, 3);
+        const L = v[0].percent ? v[0].value / 100 : v[0].value;
+        const C = v[1].percent ? (v[1].value * 0.4) / 100 : v[1].value;
+        return fromPolar([L, C, v[2].value]);
+      }
+      case 'oklab': {
+        const v = needComponents(name, args, 3);
+        const L = v[0].percent ? v[0].value / 100 : v[0].value;
+        const ab = (a) => (a.percent ? (a.value * 0.4) / 100 : a.value);
+        return [L, ab(v[1]), ab(v[2])];
+      }
+      default:
+        console.error(`oklab.parseLiteral: unknown colour literal '${name}' with args:`, args);
+        throw new Error(`Unknown colour literal '${name}'`);
+    }
+  },
 
-    /** CSS text for a colour: `oklch` (default, exact), `oklab`, `rgb` or `hex` (the latter two gamut-clipped). */
-    formatLiteral(c, format = 'oklch') {
-        if (!Array.isArray(c) || c.length < 3) {
-            console.error('oklab.formatLiteral: invalid OKLab coordinate array', c);
-            throw new Error('formatLiteral expects an [L, a, b] colour array');
-        }
-        switch (format) {
-            case 'hex':
-                return srgbToHex(toSrgb(c));
-            case 'rgb': {
-                const [r, g, b] = toSrgb(c).map((v) => Math.round(clamp01(v) * 255));
-                return `rgb(${r} ${g} ${b})`;
-            }
-            case 'oklab':
-                return `oklab(${pct(c[0])} ${round(c[1], 5)} ${round(c[2], 5)})`;
-            case 'tuple':
-                return `(${c.map((v) => round(v, 6)).join(', ')})`;
-            case 'oklch': {
-                const [L, C, h] = toPolar(c);
-                return `oklch(${pct(L)} ${round(C, 5)} ${round(h, 2)})`;
-            }
-            default: {
-                console.warn(`oklab.formatLiteral: unknown format '${format}', defaulting to 'oklch'`);
-                const [L, C, h] = toPolar(c);
-                return `oklch(${pct(L)} ${round(C, 5)} ${round(h, 2)})`;
-            }
-        }
-    },
-
-    /** Browser-safe colour for markers and swatches (clipped hex). */
-    toCSS(c) {
+  /** CSS text for a colour: `oklch` (default, exact), `oklab`, `rgb` or `hex` (the latter two gamut-clipped). */
+  formatLiteral(c, format = 'oklch') {
+    if (!Array.isArray(c) || c.length < 3) {
+      console.error('oklab.formatLiteral: invalid OKLab coordinate array', c);
+      throw new Error('formatLiteral expects an [L, a, b] colour array');
+    }
+    switch (format) {
+      case 'hex':
         return srgbToHex(toSrgb(c));
-    },
+      case 'rgb': {
+        const [r, g, b] = toSrgb(c).map((v) => Math.round(clamp01(v) * 255));
+        return `rgb(${r} ${g} ${b})`;
+      }
+      case 'oklab':
+        return `oklab(${pct(c[0])} ${round(c[1], 5)} ${round(c[2], 5)})`;
+      case 'tuple':
+        return `(${c.map((v) => round(v, 6)).join(', ')})`;
+      case 'oklch': {
+        const [L, C, h] = toPolar(c);
+        return `oklch(${pct(L)} ${round(C, 5)} ${round(h, 2)})`;
+      }
+      default: {
+        console.warn(`oklab.formatLiteral: unknown format '${format}', defaulting to 'oklch'`);
+        const [L, C, h] = toPolar(c);
+        return `oklch(${pct(L)} ${round(C, 5)} ${round(h, 2)})`;
+      }
+    }
+  },
+
+  /** Browser-safe colour for markers and swatches (clipped hex). */
+  toCSS(c) {
+    return srgbToHex(toSrgb(c));
+  },
 };
 __exp.default = oklab;
+
 __exp["linearToOklab"] = linearToOklab;
 __exp["oklabToLinear"] = oklabToLinear;
 __exp["srgbEncode"] = srgbEncode;
@@ -5297,53 +7003,59 @@ const {apcaContrast, axisDelta, axisValue, gamutExcess, wcagContrast} = __req("e
 const AXES = ['L', 'C', 'H'];
 
 const delta = (axis, unit, description) => ({
-    id: `d${axis}`,
-    arity: {points: 2},
-    requires: [axis === 'L' ? 'axes' : 'toPolar'],
-    unit,
-    syntax: `d${axis} <A> <B>`,
-    description,
-    measure(coords, space) {
-        if (!coords || !Array.isArray(coords) || coords.length < 2 || coords[0] === undefined || coords[1] === undefined) {
-            console.error(`[d${axis}] Expected at least 2 coordinate points, received:`, coords);
-            throw new Error(`[d${axis}] Constraint requires at least 2 coordinate points`);
-        }
-        if (!space) {
-            console.error(`[d${axis}] Color space instance is required`);
-            throw new Error(`[d${axis}] Color space instance is required`);
-        }
-        try {
-            return axisDelta(space, axis, coords[0], coords[1]);
-        } catch (err) {
-            console.error(`[d${axis}] Error measuring delta on axis "${axis}":`, err, {coords});
-            throw err;
-        }
-    },
+  id: `d${axis}`,
+  arity: { points: 2 },
+  requires: [axis === 'L' ? 'axes' : 'toPolar'],
+  unit,
+  syntax: `d${axis} <A> <B>`,
+  description,
+  measure(coords, space) {
+    if (
+      !coords ||
+      !Array.isArray(coords) ||
+      coords.length < 2 ||
+      coords[0] === undefined ||
+      coords[1] === undefined
+    ) {
+      console.error(`[d${axis}] Expected at least 2 coordinate points, received:`, coords);
+      throw new Error(`[d${axis}] Constraint requires at least 2 coordinate points`);
+    }
+    if (!space) {
+      console.error(`[d${axis}] Color space instance is required`);
+      throw new Error(`[d${axis}] Color space instance is required`);
+    }
+    try {
+      return axisDelta(space, axis, coords[0], coords[1]);
+    } catch (err) {
+      console.error(`[d${axis}] Error measuring delta on axis "${axis}":`, err, { coords });
+      throw err;
+    }
+  },
 });
 
 const absolute = (axis, unit, description) => ({
-    id: axis,
-    arity: {points: 1},
-    requires: [axis === 'L' ? 'axes' : 'toPolar'],
-    unit,
-    syntax: `${axis} <A>`,
-    description,
-    measure(coords, space) {
-        if (!coords || !Array.isArray(coords) || coords.length < 1 || coords[0] === undefined) {
-            console.error(`[${axis}] Expected at least 1 coordinate point, received:`, coords);
-            throw new Error(`[${axis}] Constraint requires at least 1 coordinate point`);
-        }
-        if (!space) {
-            console.error(`[${axis}] Color space instance is required`);
-            throw new Error(`[${axis}] Color space instance is required`);
-        }
-        try {
-            return axisValue(space, axis, coords[0]);
-        } catch (err) {
-            console.error(`[${axis}] Error measuring absolute value on axis "${axis}":`, err, {coords});
-            throw err;
-        }
-    },
+  id: axis,
+  arity: { points: 1 },
+  requires: [axis === 'L' ? 'axes' : 'toPolar'],
+  unit,
+  syntax: `${axis} <A>`,
+  description,
+  measure(coords, space) {
+    if (!coords || !Array.isArray(coords) || coords.length < 1 || coords[0] === undefined) {
+      console.error(`[${axis}] Expected at least 1 coordinate point, received:`, coords);
+      throw new Error(`[${axis}] Constraint requires at least 1 coordinate point`);
+    }
+    if (!space) {
+      console.error(`[${axis}] Color space instance is required`);
+      throw new Error(`[${axis}] Color space instance is required`);
+    }
+    try {
+      return axisValue(space, axis, coords[0]);
+    } catch (err) {
+      console.error(`[${axis}] Error measuring absolute value on axis "${axis}":`, err, { coords });
+      throw err;
+    }
+  },
 });
 
 const dLKind = delta('L', 'lightness', 'Lightness difference L(B) − L(A)');
@@ -5354,79 +7066,94 @@ const CKind = absolute('C', 'chroma', 'Chroma of a colour');
 const HKind = absolute('H', 'angle', 'Hue of a colour, degrees');
 
 const contrastKind = {
-    id: 'contrast',
-    arity: {points: 2},
-    requires: ['toLinearSRGB'],
-    unit: 'ratio',
-    syntax: 'contrast <text> <background>',
-    description: 'WCAG 2.x contrast ratio (symmetric, ≥ 1)',
-    measure(coords, space) {
-        if (!coords || !Array.isArray(coords) || coords.length < 2 || coords[0] === undefined || coords[1] === undefined) {
-            console.error('[contrast] Expected 2 coordinate points (text, background), received:', coords);
-            throw new Error('[contrast] Constraint requires 2 coordinate points (text, background)');
-        }
-        if (!space) {
-            console.error('[contrast] Color space instance is required');
-            throw new Error('[contrast] Color space instance is required');
-        }
-        try {
-            return wcagContrast(space, coords[0], coords[1]);
-        } catch (err) {
-            console.error('[contrast] Error calculating WCAG contrast ratio:', err, {coords});
-            throw err;
-        }
-    },
+  id: 'contrast',
+  arity: { points: 2 },
+  requires: ['toLinearSRGB'],
+  unit: 'ratio',
+  syntax: 'contrast <text> <background>',
+  description: 'WCAG 2.x contrast ratio (symmetric, ≥ 1)',
+  measure(coords, space) {
+    if (
+      !coords ||
+      !Array.isArray(coords) ||
+      coords.length < 2 ||
+      coords[0] === undefined ||
+      coords[1] === undefined
+    ) {
+      console.error(
+        '[contrast] Expected 2 coordinate points (text, background), received:',
+        coords
+      );
+      throw new Error('[contrast] Constraint requires 2 coordinate points (text, background)');
+    }
+    if (!space) {
+      console.error('[contrast] Color space instance is required');
+      throw new Error('[contrast] Color space instance is required');
+    }
+    try {
+      return wcagContrast(space, coords[0], coords[1]);
+    } catch (err) {
+      console.error('[contrast] Error calculating WCAG contrast ratio:', err, { coords });
+      throw err;
+    }
+  },
 };
 
 const apcaKind = {
-    id: 'apca',
-    arity: {points: 2},
-    requires: ['toLinearSRGB'],
-    unit: 'Lc',
-    syntax: 'apca <text> <background>',
-    description: 'APCA lightness contrast Lc of text on background (negative for light-on-dark)',
-    measure(coords, space) {
-        if (!coords || !Array.isArray(coords) || coords.length < 2 || coords[0] === undefined || coords[1] === undefined) {
-            console.error('[apca] Expected 2 coordinate points (text, background), received:', coords);
-            throw new Error('[apca] Constraint requires 2 coordinate points (text, background)');
-        }
-        if (!space) {
-            console.error('[apca] Color space instance is required');
-            throw new Error('[apca] Color space instance is required');
-        }
-        try {
-            return apcaContrast(space, coords[0], coords[1]);
-        } catch (err) {
-            console.error('[apca] Error calculating APCA contrast:', err, {coords});
-            throw err;
-        }
-    },
+  id: 'apca',
+  arity: { points: 2 },
+  requires: ['toLinearSRGB'],
+  unit: 'Lc',
+  syntax: 'apca <text> <background>',
+  description: 'APCA lightness contrast Lc of text on background (negative for light-on-dark)',
+  measure(coords, space) {
+    if (
+      !coords ||
+      !Array.isArray(coords) ||
+      coords.length < 2 ||
+      coords[0] === undefined ||
+      coords[1] === undefined
+    ) {
+      console.error('[apca] Expected 2 coordinate points (text, background), received:', coords);
+      throw new Error('[apca] Constraint requires 2 coordinate points (text, background)');
+    }
+    if (!space) {
+      console.error('[apca] Color space instance is required');
+      throw new Error('[apca] Color space instance is required');
+    }
+    try {
+      return apcaContrast(space, coords[0], coords[1]);
+    } catch (err) {
+      console.error('[apca] Error calculating APCA contrast:', err, { coords });
+      throw err;
+    }
+  },
 };
 
 const gamutKind = {
-    id: 'gamut',
-    arity: {points: 1},
-    requires: ['toLinearSRGB'],
-    unit: 'linear',
-    syntax: 'gamut <A> <= 0',
-    description: 'Excess beyond the sRGB gamut (0 inside)',
-    defaultTarget: {kind: 'atMost', value: 0},
-    measure(coords, space) {
-        if (!coords || !Array.isArray(coords) || coords.length < 1 || coords[0] === undefined) {
-            console.error('[gamut] Expected at least 1 coordinate point, received:', coords);
-            throw new Error('[gamut] Constraint requires at least 1 coordinate point');
-        }
-        if (!space) {
-            console.error('[gamut] Color space instance is required');
-            throw new Error('[gamut] Color space instance is required');
-        }
-        try {
-            return gamutExcess(space, coords[0]);
-        } catch (err) {
-            console.error('[gamut] Error calculating gamut excess:', err, {coords});
-            throw err;
-        }
-    },
+  id: 'gamut',
+  arity: { points: 1 },
+  requires: ['toLinearSRGB'],
+  unit: 'linear',
+  syntax: 'gamut <A> <= 0',
+  description: 'Excess beyond the sRGB gamut (0 inside)',
+  defaultTarget: { kind: 'atMost', value: 0 },
+  measure(coords, space) {
+    if (!coords || !Array.isArray(coords) || coords.length < 1 || coords[0] === undefined) {
+      console.error('[gamut] Expected at least 1 coordinate point, received:', coords);
+      throw new Error('[gamut] Constraint requires at least 1 coordinate point');
+    }
+    if (!space) {
+      console.error('[gamut] Color space instance is required');
+      throw new Error('[gamut] Color space instance is required');
+    }
+    try {
+      return gamutExcess(space, coords[0]);
+    } catch (err) {
+      console.error('[gamut] Error calculating gamut excess:', err, { coords });
+      throw err;
+    }
+  },
 };
 
 /**
@@ -5434,91 +7161,98 @@ const gamutKind = {
  * Returns one residual per additional point.
  */
 const lockKind = {
-    id: 'lock',
-    arity: {points: '2+'},
-    requires: ['toPolar'],
-    unit: 'mixed',
-    params: [{name: 'axis', type: 'ident', values: AXES}],
-    syntax: 'lock <L|C|H> <A> <B> …',
-    description: 'All points share one axis (lightness, chroma or hue) with the first',
-    defaultTarget: {kind: 'value', value: 0},
-    measure(coords, space, params = {}) {
-        if (!coords || !Array.isArray(coords) || coords.length < 2) {
-            console.error('[lock] Expected at least 2 coordinate points, received:', coords);
-            throw new Error('[lock] Constraint requires at least 2 coordinate points');
+  id: 'lock',
+  arity: { points: '2+' },
+  requires: ['toPolar'],
+  unit: 'mixed',
+  params: [{ name: 'axis', type: 'ident', values: AXES }],
+  syntax: 'lock <L|C|H> <A> <B> …',
+  description: 'All points share one axis (lightness, chroma or hue) with the first',
+  defaultTarget: { kind: 'value', value: 0 },
+  measure(coords, space, params = {}) {
+    if (!coords || !Array.isArray(coords) || coords.length < 2) {
+      console.error('[lock] Expected at least 2 coordinate points, received:', coords);
+      throw new Error('[lock] Constraint requires at least 2 coordinate points');
+    }
+    if (!space) {
+      console.error('[lock] Color space instance is required');
+      throw new Error('[lock] Color space instance is required');
+    }
+    let axis = params?.axis;
+    if (!AXES.includes(axis)) {
+      if (axis !== undefined && axis !== null) {
+        console.warn(
+          `[lock] Unrecognized axis "${axis}". Defaulting to "L". Valid axes are: ${AXES.join(', ')}`
+        );
+      }
+      axis = 'L';
+    }
+    const out = [];
+    for (let i = 1; i < coords.length; i++) {
+      try {
+        out.push(axisDelta(space, axis, coords[0], coords[i]));
+      } catch (err) {
+        console.error(
+          `[lock] Error calculating delta for axis "${axis}" between point 0 and point ${i}:`,
+          err,
+          {
+            p0: coords[0],
+            pi: coords[i],
+          }
+        );
+        throw err;
+      }
+    }
+    return out;
+  },
+  glyph({ g, coords, viewport, frame, svgEl, cls }) {
+    if (!g || !coords || !Array.isArray(coords) || !viewport || typeof svgEl !== 'function') {
+      console.warn('[lock:glyph] Missing or invalid rendering arguments', {
+        hasG: Boolean(g),
+        hasCoords: Boolean(coords),
+        hasViewport: Boolean(viewport),
+        hasSvgEl: typeof svgEl === 'function',
+      });
+      return;
+    }
+    if (coords.length < 2) {
+      return;
+    }
+    for (let i = 1; i < coords.length; i++) {
+      try {
+        const seg = viewport.segment(coords[0], coords[i], frame);
+        if (seg && seg.length >= 2) {
+          g.append(
+            svgEl('line', {
+              x1: seg[0].x,
+              y1: seg[0].y,
+              x2: seg[1].x,
+              y2: seg[1].y,
+              class: `pc-glyph pc-lock ${cls || ''}`.trim(),
+            })
+          );
         }
-        if (!space) {
-            console.error('[lock] Color space instance is required');
-            throw new Error('[lock] Color space instance is required');
-        }
-        let axis = params?.axis;
-        if (!AXES.includes(axis)) {
-            if (axis !== undefined && axis !== null) {
-                console.warn(`[lock] Unrecognized axis "${axis}". Defaulting to "L". Valid axes are: ${AXES.join(', ')}`);
-            }
-            axis = 'L';
-        }
-        const out = [];
-        for (let i = 1; i < coords.length; i++) {
-            try {
-                out.push(axisDelta(space, axis, coords[0], coords[i]));
-            } catch (err) {
-                console.error(`[lock] Error calculating delta for axis "${axis}" between point 0 and point ${i}:`, err, {
-                    p0: coords[0],
-                    pi: coords[i],
-                });
-                throw err;
-            }
-        }
-        return out;
-    },
-    glyph({g, coords, viewport, frame, svgEl, cls}) {
-        if (!g || !coords || !Array.isArray(coords) || !viewport || typeof svgEl !== 'function') {
-            console.warn('[lock:glyph] Missing or invalid rendering arguments', {
-                hasG: Boolean(g),
-                hasCoords: Boolean(coords),
-                hasViewport: Boolean(viewport),
-                hasSvgEl: typeof svgEl === 'function',
-            });
-            return;
-        }
-        if (coords.length < 2) {
-            return;
-        }
-        for (let i = 1; i < coords.length; i++) {
-            try {
-                const seg = viewport.segment(coords[0], coords[i], frame);
-                if (seg && seg.length >= 2) {
-                    g.append(
-                        svgEl('line', {
-                            x1: seg[0].x,
-                            y1: seg[0].y,
-                            x2: seg[1].x,
-                            y2: seg[1].y,
-                            class: `pc-glyph pc-lock ${cls || ''}`.trim(),
-                        })
-                    );
-                }
-            } catch (err) {
-                console.error(`[lock:glyph] Error rendering segment from point 0 to point ${i}:`, err);
-            }
-        }
-    },
+      } catch (err) {
+        console.error(`[lock:glyph] Error rendering segment from point 0 to point ${i}:`, err);
+      }
+    }
+  },
 };
 
 const colorConstraintKinds = [
-    dLKind,
-    dCKind,
-    dHKind,
-    LKind,
-    CKind,
-    HKind,
-    contrastKind,
-    apcaKind,
-    gamutKind,
-    lockKind,
+  dLKind,
+  dCKind,
+  dHKind,
+  LKind,
+  CKind,
+  HKind,
+  contrastKind,
+  apcaKind,
+  gamutKind,
+  lockKind,
 ];
 __exp.default = colorConstraintKinds;
+
 __exp["dLKind"] = dLKind;
 __exp["dCKind"] = dCKind;
 __exp["dHKind"] = dHKind;
@@ -5541,138 +7275,149 @@ const RAD2DEG = 180 / Math.PI;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 const polar = (space, c) => {
-    if (!space) {
-        console.error('polar: Color space must be provided', {space, color: c});
-        throw new TypeError('Color space must be provided');
-    }
-    if (!c || c.length < 3) {
-        console.error('polar: Color coordinates must have at least 3 components [L, a, b]', {color: c});
-        throw new TypeError('Color coordinates must have at least 3 components');
-    }
-    if (typeof space.toPolar === 'function') return space.toPolar(c);
-    let h = Math.atan2(c[2], c[1]) * RAD2DEG;
-    if (h < 0) h += 360;
-    return [c[0], Math.hypot(c[1], c[2]), h];
+  if (!space) {
+    console.error('polar: Color space must be provided', { space, color: c });
+    throw new TypeError('Color space must be provided');
+  }
+  if (!c || c.length < 3) {
+    console.error('polar: Color coordinates must have at least 3 components [L, a, b]', {
+      color: c,
+    });
+    throw new TypeError('Color coordinates must have at least 3 components');
+  }
+  if (typeof space.toPolar === 'function') return space.toPolar(c);
+  let h = Math.atan2(c[2], c[1]) * RAD2DEG;
+  if (h < 0) h += 360;
+  return [c[0], Math.hypot(c[1], c[2]), h];
 };
 const lightness = (space, c) => {
-    if (!c || c.length === 0) {
-        console.error('lightness: Color coordinates must have at least 1 component', {color: c});
-        throw new TypeError('Color coordinates must have at least 1 component');
-    }
-    return c[0];
+  if (!c || c.length === 0) {
+    console.error('lightness: Color coordinates must have at least 1 component', { color: c });
+    throw new TypeError('Color coordinates must have at least 1 component');
+  }
+  return c[0];
 };
 const chroma = (space, c) => polar(space, c)[1];
 const hue = (space, c) => polar(space, c)[2];
 
 /** Shortest signed hue arc from `from` to `to`, in (-180, 180]. */
 function hueArc(from, to) {
-    if (typeof from !== 'number' || Number.isNaN(from) || typeof to !== 'number' || Number.isNaN(to)) {
-        console.error('hueArc: Hue angles must be valid numbers', {from, to});
-        throw new TypeError('Hue angles must be valid numbers');
-    }
-    let d = (((to - from) % 360) + 360) % 360;
-    if (d > 180) d -= 360;
-    return d;
+  if (
+    typeof from !== 'number' ||
+    Number.isNaN(from) ||
+    typeof to !== 'number' ||
+    Number.isNaN(to)
+  ) {
+    console.error('hueArc: Hue angles must be valid numbers', { from, to });
+    throw new TypeError('Hue angles must be valid numbers');
+  }
+  let d = (((to - from) % 360) + 360) % 360;
+  if (d > 180) d -= 360;
+  return d;
 }
 
 function axisValue(space, axis, c) {
-    switch (axis) {
-        case 'L':
-            return lightness(space, c);
-        case 'C':
-            return chroma(space, c);
-        case 'H':
-            return hue(space, c);
-        default:
-            console.error(`axisValue: Unknown colour axis '${axis}'. Expected 'L', 'C', or 'H'.`, {
-                space,
-                axis,
-                color: c
-            });
-            throw new Error(`Unknown colour axis '${axis}'`);
-    }
+  switch (axis) {
+    case 'L':
+      return lightness(space, c);
+    case 'C':
+      return chroma(space, c);
+    case 'H':
+      return hue(space, c);
+    default:
+      console.error(`axisValue: Unknown colour axis '${axis}'. Expected 'L', 'C', or 'H'.`, {
+        space,
+        axis,
+        color: c,
+      });
+      throw new Error(`Unknown colour axis '${axis}'`);
+  }
 }
 
 /** Axis difference B − A (hue as the shortest arc). */
 function axisDelta(space, axis, a, b) {
-    if (axis === 'H') return hueArc(hue(space, a), hue(space, b));
-    return axisValue(space, axis, b) - axisValue(space, axis, a);
+  if (axis === 'H') return hueArc(hue(space, a), hue(space, b));
+  return axisValue(space, axis, b) - axisValue(space, axis, a);
 }
 
 /** WCAG relative luminance from linear sRGB (clamped at 0 for out-of-gamut colours). */
 function relativeLuminance(space, c) {
-    if (!space || typeof space.toLinearSRGB !== 'function') {
-        console.error('relativeLuminance: Color space must implement toLinearSRGB', {space, color: c});
-        throw new TypeError('Color space must implement toLinearSRGB');
-    }
-    const [r, g, b] = space.toLinearSRGB(c);
-    return Math.max(0, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+  if (!space || typeof space.toLinearSRGB !== 'function') {
+    console.error('relativeLuminance: Color space must implement toLinearSRGB', {
+      space,
+      color: c,
+    });
+    throw new TypeError('Color space must implement toLinearSRGB');
+  }
+  const [r, g, b] = space.toLinearSRGB(c);
+  return Math.max(0, 0.2126 * r + 0.7152 * g + 0.0722 * b);
 }
 
 /** WCAG 2.x contrast ratio, symmetric, ≥ 1. */
 function wcagContrast(space, a, b) {
-    const ya = relativeLuminance(space, a);
-    const yb = relativeLuminance(space, b);
-    return (Math.max(ya, yb) + 0.05) / (Math.min(ya, yb) + 0.05);
+  const ya = relativeLuminance(space, a);
+  const yb = relativeLuminance(space, b);
+  return (Math.max(ya, yb) + 0.05) / (Math.min(ya, yb) + 0.05);
 }
 
 // APCA-W3 0.1.9 (0.98G-4g) constants.
 const APCA = {
-    normBG: 0.56,
-    normTXT: 0.57,
-    revTXT: 0.62,
-    revBG: 0.65,
-    blkThrs: 0.022,
-    blkClmp: 1.414,
-    scale: 1.14,
-    loOffset: 0.027,
-    loClip: 0.1,
-    deltaYmin: 0.0005,
+  normBG: 0.56,
+  normTXT: 0.57,
+  revTXT: 0.62,
+  revBG: 0.65,
+  blkThrs: 0.022,
+  blkClmp: 1.414,
+  scale: 1.14,
+  loOffset: 0.027,
+  loClip: 0.1,
+  deltaYmin: 0.0005,
 };
 
 function apcaY(space, c) {
-    let enc;
-    if (typeof space?.toSRGB === 'function') {
-        enc = space.toSRGB(c).map(clamp01);
-    } else if (typeof space?.toLinearSRGB === 'function') {
-        // APCA defines Y on gamma-encoded sRGB with a plain 2.4 exponent.
-        enc = space.toLinearSRGB(c).map((v) => clamp01(v) ** (1 / 2.4));
-    } else {
-        console.error('apcaY: Color space must implement toSRGB or toLinearSRGB', {space, color: c});
-        throw new TypeError('Color space must implement toSRGB or toLinearSRGB');
-    }
-    return 0.2126729 * enc[0] ** 2.4 + 0.7151522 * enc[1] ** 2.4 + 0.072175 * enc[2] ** 2.4;
+  let enc;
+  if (typeof space?.toSRGB === 'function') {
+    enc = space.toSRGB(c).map(clamp01);
+  } else if (typeof space?.toLinearSRGB === 'function') {
+    // APCA defines Y on gamma-encoded sRGB with a plain 2.4 exponent.
+    enc = space.toLinearSRGB(c).map((v) => clamp01(v) ** (1 / 2.4));
+  } else {
+    console.error('apcaY: Color space must implement toSRGB or toLinearSRGB', { space, color: c });
+    throw new TypeError('Color space must implement toSRGB or toLinearSRGB');
+  }
+  return 0.2126729 * enc[0] ** 2.4 + 0.7151522 * enc[1] ** 2.4 + 0.072175 * enc[2] ** 2.4;
 }
 
 /** APCA lightness contrast Lc of text on background; negative for light-on-dark. */
 function apcaContrast(space, text, bg) {
-    let txtY = apcaY(space, text);
-    let bgY = apcaY(space, bg);
-    const soft = (y) => (y > APCA.blkThrs ? y : y + (APCA.blkThrs - y) ** APCA.blkClmp);
-    txtY = soft(txtY);
-    bgY = soft(bgY);
-    if (Math.abs(bgY - txtY) < APCA.deltaYmin) return 0;
-    let out;
-    if (bgY > txtY) {
-        const sapc = (bgY ** APCA.normBG - txtY ** APCA.normTXT) * APCA.scale;
-        out = sapc < APCA.loClip ? 0 : sapc - APCA.loOffset;
-    } else {
-        const sapc = (bgY ** APCA.revBG - txtY ** APCA.revTXT) * APCA.scale;
-        out = sapc > -APCA.loClip ? 0 : sapc + APCA.loOffset;
-    }
-    return out * 100;
+  let txtY = apcaY(space, text);
+  let bgY = apcaY(space, bg);
+  const soft = (y) => (y > APCA.blkThrs ? y : y + (APCA.blkThrs - y) ** APCA.blkClmp);
+  txtY = soft(txtY);
+  bgY = soft(bgY);
+  if (Math.abs(bgY - txtY) < APCA.deltaYmin) return 0;
+  let out;
+  if (bgY > txtY) {
+    const sapc = (bgY ** APCA.normBG - txtY ** APCA.normTXT) * APCA.scale;
+    out = sapc < APCA.loClip ? 0 : sapc - APCA.loOffset;
+  } else {
+    const sapc = (bgY ** APCA.revBG - txtY ** APCA.revTXT) * APCA.scale;
+    out = sapc > -APCA.loClip ? 0 : sapc + APCA.loOffset;
+  }
+  return out * 100;
 }
 
 /** 0 inside the linear-sRGB gamut, otherwise the largest excess beyond [0, 1]. */
 function gamutExcess(space, c) {
-    if (!space || typeof space.toLinearSRGB !== 'function') {
-        console.error('gamutExcess: Color space must implement toLinearSRGB', {space, color: c});
-        throw new TypeError('Color space must implement toLinearSRGB');
-    }
-    let e = 0;
-    for (const v of space.toLinearSRGB(c)) e = Math.max(e, v - 1, -v);
-    return e;
+  if (!space || typeof space.toLinearSRGB !== 'function') {
+    console.error('gamutExcess: Color space must implement toLinearSRGB', { space, color: c });
+    throw new TypeError('Color space must implement toLinearSRGB');
+  }
+  let e = 0;
+  for (const v of space.toLinearSRGB(c)) e = Math.max(e, v - 1, -v);
+  return e;
 }
+
 __exp["hueArc"] = hueArc;
 __exp["axisValue"] = axisValue;
 __exp["axisDelta"] = axisDelta;
@@ -5696,46 +7441,46 @@ const POINTCAD_MIME = 'application/vnd.pointcad';
 const THEMECAD_MIME = 'application/vnd.themecad';
 const PCAD_TEXT_MIME = 'text/x-pcad';
 const POINTCAD_MIMES = Object.freeze([
-     POINTCAD_MIME,
-     THEMECAD_MIME,
-     PCAD_TEXT_MIME,
-     'application/x-pointcad',
-     'application/x-themecad',
+  POINTCAD_MIME,
+  THEMECAD_MIME,
+  PCAD_TEXT_MIME,
+  'application/x-pointcad',
+  'application/x-themecad',
 ]);
 const POINTCAD_EXTENSIONS = Object.freeze(['.pcad', '.tcad', '.pointcad', '.themecad']);
 
 /** Roles a colour point can take (§3.1). `fixed` feeds the solver, `export` the emitters. */
 const POINT_ROLES = [
-    {
-        id: 'anchor',
-        fixed: true,
-        export: true,
-        description: 'Theme input that is also a token (brand colour, canvas)',
-    },
-    {
-        id: 'orientation',
-        fixed: true,
-        export: false,
-        description: 'Theme input that steers derived colours but is not a token',
-    },
-    {id: 'derived', fixed: false, export: true, description: 'Solver output, exported as a token'},
-    {id: 'helper', fixed: false, export: false, description: 'Solver scaffolding, never exported'},
+  {
+    id: 'anchor',
+    fixed: true,
+    export: true,
+    description: 'Theme input that is also a token (brand colour, canvas)',
+  },
+  {
+    id: 'orientation',
+    fixed: true,
+    export: false,
+    description: 'Theme input that steers derived colours but is not a token',
+  },
+  { id: 'derived', fixed: false, export: true, description: 'Solver output, exported as a token' },
+  { id: 'helper', fixed: false, export: false, description: 'Solver scaffolding, never exported' },
 ];
 
 /** `theme NAME { … }` is sugar for the core `scenario` statement. */
 const themeStatement = {
-    id: 'theme',
-    scenarioKeyword: true,
-    description: 'theme NAME { [point] P at colour …  var V = number … }',
-    parse(parser) {
-        return parser.parseScenario();
-    },
+  id: 'theme',
+  scenarioKeyword: true,
+  description: 'theme NAME { [point] P at colour …  var V = number … }',
+  parse(parser) {
+    return parser.parseScenario();
+  },
 };
 
 const GAMUT_MODES = ['srgb', 'off'];
 
 function gamutMode(sketch) {
-    return sketch?.extensions?.theme?.gamut ?? 'off';
+  return sketch?.extensions?.theme?.gamut ?? 'off';
 }
 
 /**
@@ -5743,276 +7488,286 @@ function gamutMode(sketch) {
  * points; `gamut P <= 0` is the ordinary constraint statement.
  */
 const gamutStatement = {
-    id: 'gamut',
-    description: 'gamut srgb|off — auto-add `gamut P <= 0` for every exported point',
-    parse(parser) {
-        const next = parser.peek(1);
-        if (next && next.type === 'ident' && GAMUT_MODES.includes(next.value)) {
-            parser.next();
-            parser.next();
-            const sk = parser.ctx.sketch;
-            if (!sk.extensions || typeof sk.extensions !== 'object') sk.extensions = {};
-            sk.extensions.theme = {...(sk.extensions.theme ?? {}), gamut: next.value};
-            parser.ctx.ops.push({op: 'gamut', id: next.value});
-            return;
-        }
-        return parser.parseConstraint();
-    },
-    emit(sketch) {
-        const mode = sketch.extensions?.theme?.gamut;
-        return mode ? [`gamut ${mode}`] : [];
-    },
+  id: 'gamut',
+  description: 'gamut srgb|off — auto-add `gamut P <= 0` for every exported point',
+  parse(parser) {
+    const next = parser.peek(1);
+    if (next && next.type === 'ident' && GAMUT_MODES.includes(next.value)) {
+      parser.next();
+      parser.next();
+      const sk = parser.ctx.sketch;
+      if (!sk.extensions || typeof sk.extensions !== 'object') sk.extensions = {};
+      sk.extensions.theme = { ...(sk.extensions.theme ?? {}), gamut: next.value };
+      parser.ctx.ops.push({ op: 'gamut', id: next.value });
+      return;
+    }
+    return parser.parseConstraint();
+  },
+  emit(sketch) {
+    const mode = sketch.extensions?.theme?.gamut;
+    return mode ? [`gamut ${mode}`] : [];
+  },
 };
-const escStr = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+const escStr = (s) =>
+  String(s ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\n/g, '\\n');
 function ensureThemeExt(sketch) {
-     if (!sketch.extensions || typeof sketch.extensions !== 'object') sketch.extensions = {};
-     if (!sketch.extensions.theme || typeof sketch.extensions.theme !== 'object') {
-         sketch.extensions.theme = {};
-     }
-     return sketch.extensions.theme;
+  if (!sketch.extensions || typeof sketch.extensions !== 'object') sketch.extensions = {};
+  if (!sketch.extensions.theme || typeof sketch.extensions.theme !== 'object') {
+    sketch.extensions.theme = {};
+  }
+  return sketch.extensions.theme;
 }
 function acceptStringOrIdent(parser, what) {
-     if (parser.is('string') || parser.is('ident')) return parser.next().value;
-     return parser.expect('string', undefined, what).value;
+  if (parser.is('string') || parser.is('ident')) return parser.next().value;
+  return parser.expect('string', undefined, what).value;
 }
 /**
-  * `project "Name"` — sets the project title in the sketch's theme metadata.
-  */
+ * `project "Name"` — sets the project title in the sketch's theme metadata.
+ */
 const projectStatement = {
-     id: 'project',
-     description: 'project "<name>" — project name for emitted theme artifacts',
-     parse(parser) {
-         parser.next(); // consume 'project'
-         const name = acceptStringOrIdent(parser, 'project name string');
-         const ext = ensureThemeExt(parser.ctx.sketch);
-         ext.project = name;
-         parser.ctx.ops.push({op: 'project', name});
-     },
-     emit(sketch) {
-         const name = sketch.extensions?.theme?.project;
-         return name ? [`project "${escStr(name)}"`] : [];
-     },
+  id: 'project',
+  description: 'project "<name>" — project name for emitted theme artifacts',
+  parse(parser) {
+    parser.next(); // consume 'project'
+    const name = acceptStringOrIdent(parser, 'project name string');
+    const ext = ensureThemeExt(parser.ctx.sketch);
+    ext.project = name;
+    parser.ctx.ops.push({ op: 'project', name });
+  },
+  emit(sketch) {
+    const name = sketch.extensions?.theme?.project;
+    return name ? [`project "${escStr(name)}"`] : [];
+  },
 };
 /**
-  * `template "preview.html" [css "preview.css"]` or
-  * `template html "preview.html"` / `template css "preview.css"`
-  * References external HTML/CSS template files from the PCS script.
-  */
+ * `template "preview.html" [css "preview.css"]` or
+ * `template html "preview.html"` / `template css "preview.css"`
+ * References external HTML/CSS template files from the PCS script.
+ */
 const templateStatement = {
-     id: 'template',
-     description: 'template [html|css] "<path>" — reference external preview HTML and CSS files',
-     parse(parser) {
-         parser.next(); // consume 'template'
-         const ext = ensureThemeExt(parser.ctx.sketch);
-         if (!ext.template || typeof ext.template !== 'object') ext.template = {};
-         if (parser.is('string')) {
-             ext.template.html = parser.next().value;
-         }
-         while (!parser.atEnd()) {
-             if (parser.acceptIdent('html')) {
-                 ext.template.html = acceptStringOrIdent(parser, 'HTML template path');
-             } else if (parser.acceptIdent('css')) {
-                 ext.template.css = acceptStringOrIdent(parser, 'CSS template path');
-             } else {
-                 break;
-             }
-         }
-         parser.ctx.ops.push({op: 'template', template: {...ext.template}});
-     },
-     emit(sketch) {
-         const tpl = sketch.extensions?.theme?.template;
-         if (!tpl || typeof tpl !== 'object') return [];
-         const lines = [];
-         if (tpl.html) lines.push(`template html "${escStr(tpl.html)}"`);
-         if (tpl.css) lines.push(`template css "${escStr(tpl.css)}"`);
-         return lines;
-     },
+  id: 'template',
+  description: 'template [html|css] "<path>" — reference external preview HTML and CSS files',
+  parse(parser) {
+    parser.next(); // consume 'template'
+    const ext = ensureThemeExt(parser.ctx.sketch);
+    if (!ext.template || typeof ext.template !== 'object') ext.template = {};
+    if (parser.is('string')) {
+      ext.template.html = parser.next().value;
+    }
+    while (!parser.atEnd()) {
+      if (parser.acceptIdent('html')) {
+        ext.template.html = acceptStringOrIdent(parser, 'HTML template path');
+      } else if (parser.acceptIdent('css')) {
+        ext.template.css = acceptStringOrIdent(parser, 'CSS template path');
+      } else {
+        break;
+      }
+    }
+    parser.ctx.ops.push({ op: 'template', template: { ...ext.template } });
+  },
+  emit(sketch) {
+    const tpl = sketch.extensions?.theme?.template;
+    if (!tpl || typeof tpl !== 'object') return [];
+    const lines = [];
+    if (tpl.html) lines.push(`template html "${escStr(tpl.html)}"`);
+    if (tpl.css) lines.push(`template css "${escStr(tpl.css)}"`);
+    return lines;
+  },
 };
 /**
-  * `output [css] "<path>" [tokens "<path>"] [guide "<path>"] [prefix "color-"]
-  *  [format oklch|oklab|rgb|hex] [scope ":root"] [switching "media,attribute"]
-  *  [default <theme>] [fallback]`
-  * Declares output file paths and emitter options directly in PCS syntax.
-  */
+ * `output [css] "<path>" [tokens "<path>"] [guide "<path>"] [prefix "color-"]
+ *  [format oklch|oklab|rgb|hex] [scope ":root"] [switching "media,attribute"]
+ *  [default <theme>] [fallback]`
+ * Declares output file paths and emitter options directly in PCS syntax.
+ */
 const outputStatement = {
-     id: 'output',
-     description: 'output [css|tokens|guide] "<path>" [prefix "…"] [format oklch|rgb|hex] [scope ":root"] [switching "…"] [default <theme>] [fallback]',
-     parse(parser) {
-         parser.next(); // consume 'output'
-         const ext = ensureThemeExt(parser.ctx.sketch);
-         if (!ext.output || typeof ext.output !== 'object') ext.output = {};
-         const out = ext.output;
-         if (parser.is('string')) {
-             out.css = parser.next().value;
-         }
-         while (!parser.atEnd()) {
-             if (parser.acceptIdent('css')) {
-                 out.css = acceptStringOrIdent(parser, 'CSS output path');
-             } else if (parser.acceptIdent('tokens')) {
-                 out.tokens = acceptStringOrIdent(parser, 'tokens JSON output path');
-             } else if (parser.acceptIdent('manifest')) {
-                 out.manifest = acceptStringOrIdent(parser, 'theme manifest JS output path');
-             } else if (parser.acceptIdent('guide') || parser.acceptIdent('md')) {
-                 out.guide = acceptStringOrIdent(parser, 'markdown guide output path');
-             } else if (parser.acceptIdent('prefix')) {
-                 out.prefix = acceptStringOrIdent(parser, 'custom property prefix');
-             } else if (parser.acceptIdent('format')) {
-                 out.format = acceptStringOrIdent(parser, 'color format (oklch, oklab, rgb, hex)');
-             } else if (parser.acceptIdent('scope')) {
-                 out.scope = acceptStringOrIdent(parser, 'CSS selector scope');
-             } else if (parser.acceptIdent('switching') || parser.acceptIdent('switch')) {
-                 const modes = [acceptStringOrIdent(parser, 'switch mode')];
-                 while (parser.accept('punct', ',')) {
-                     modes.push(acceptStringOrIdent(parser, 'switch mode'));
-                 }
-                 out.switchMode = modes.join(',');
-             } else if (parser.acceptIdent('default') || parser.acceptIdent('defaultTheme')) {
-                 out.defaultTheme = acceptStringOrIdent(parser, 'default theme id');
-             } else if (parser.acceptIdent('fallback')) {
-                 if (parser.acceptIdent('off') || parser.acceptIdent('false')) out.fallback = false;
-                 else {
-                     parser.acceptIdent('on') || parser.acceptIdent('true');
-                     out.fallback = true;
-                 }
-             } else {
-                 break;
-             }
-         }
-         parser.ctx.ops.push({op: 'output', output: {...out}});
-     },
-     emit(sketch) {
-         const out = sketch.extensions?.theme?.output;
-         if (!out || typeof out !== 'object') return [];
-         const lines = [];
-         const cssOpts = [];
-         if (out.css) cssOpts.push(`css "${escStr(out.css)}"`);
-         if (out.prefix !== undefined && out.prefix !== 'color-') cssOpts.push(`prefix "${escStr(out.prefix)}"`);
-         if (out.format && out.format !== 'oklch') cssOpts.push(`format ${out.format}`);
-         if (out.scope && out.scope !== ':root') cssOpts.push(`scope "${escStr(out.scope)}"`);
-         if (out.switchMode && out.switchMode !== 'media,attribute') cssOpts.push(`switching "${escStr(out.switchMode)}"`);
-         if (out.defaultTheme) cssOpts.push(`default ${out.defaultTheme}`);
-         if (out.fallback) cssOpts.push('fallback');
-         if (cssOpts.length) {
-             if (!out.css) cssOpts.unshift('css "tokens.css"');
-             lines.push(`output ${cssOpts.join(' ')}`);
-         }
-         if (out.tokens) lines.push(`output tokens "${escStr(out.tokens)}"`);
-         if (out.manifest) lines.push(`output manifest "${escStr(out.manifest)}"`);
-         if (out.guide) lines.push(`output guide "${escStr(out.guide)}"`);
-         return lines;
-     },
+  id: 'output',
+  description:
+    'output [css|tokens|guide] "<path>" [prefix "…"] [format oklch|rgb|hex] [scope ":root"] [switching "…"] [default <theme>] [fallback]',
+  parse(parser) {
+    parser.next(); // consume 'output'
+    const ext = ensureThemeExt(parser.ctx.sketch);
+    if (!ext.output || typeof ext.output !== 'object') ext.output = {};
+    const out = ext.output;
+    if (parser.is('string')) {
+      out.css = parser.next().value;
+    }
+    while (!parser.atEnd()) {
+      if (parser.acceptIdent('css')) {
+        out.css = acceptStringOrIdent(parser, 'CSS output path');
+      } else if (parser.acceptIdent('tokens')) {
+        out.tokens = acceptStringOrIdent(parser, 'tokens JSON output path');
+      } else if (parser.acceptIdent('manifest')) {
+        out.manifest = acceptStringOrIdent(parser, 'theme manifest JS output path');
+      } else if (parser.acceptIdent('guide') || parser.acceptIdent('md')) {
+        out.guide = acceptStringOrIdent(parser, 'markdown guide output path');
+      } else if (parser.acceptIdent('prefix')) {
+        out.prefix = acceptStringOrIdent(parser, 'custom property prefix');
+      } else if (parser.acceptIdent('format')) {
+        out.format = acceptStringOrIdent(parser, 'color format (oklch, oklab, rgb, hex)');
+      } else if (parser.acceptIdent('scope')) {
+        out.scope = acceptStringOrIdent(parser, 'CSS selector scope');
+      } else if (parser.acceptIdent('switching') || parser.acceptIdent('switch')) {
+        const modes = [acceptStringOrIdent(parser, 'switch mode')];
+        while (parser.accept('punct', ',')) {
+          modes.push(acceptStringOrIdent(parser, 'switch mode'));
+        }
+        out.switchMode = modes.join(',');
+      } else if (parser.acceptIdent('default') || parser.acceptIdent('defaultTheme')) {
+        out.defaultTheme = acceptStringOrIdent(parser, 'default theme id');
+      } else if (parser.acceptIdent('fallback')) {
+        if (parser.acceptIdent('off') || parser.acceptIdent('false')) out.fallback = false;
+        else {
+          parser.acceptIdent('on') || parser.acceptIdent('true');
+          out.fallback = true;
+        }
+      } else {
+        break;
+      }
+    }
+    parser.ctx.ops.push({ op: 'output', output: { ...out } });
+  },
+  emit(sketch) {
+    const out = sketch.extensions?.theme?.output;
+    if (!out || typeof out !== 'object') return [];
+    const lines = [];
+    const cssOpts = [];
+    if (out.css) cssOpts.push(`css "${escStr(out.css)}"`);
+    if (out.prefix !== undefined && out.prefix !== 'color-')
+      cssOpts.push(`prefix "${escStr(out.prefix)}"`);
+    if (out.format && out.format !== 'oklch') cssOpts.push(`format ${out.format}`);
+    if (out.scope && out.scope !== ':root') cssOpts.push(`scope "${escStr(out.scope)}"`);
+    if (out.switchMode && out.switchMode !== 'media,attribute')
+      cssOpts.push(`switching "${escStr(out.switchMode)}"`);
+    if (out.defaultTheme) cssOpts.push(`default ${out.defaultTheme}`);
+    if (out.fallback) cssOpts.push('fallback');
+    if (cssOpts.length) {
+      if (!out.css) cssOpts.unshift('css "tokens.css"');
+      lines.push(`output ${cssOpts.join(' ')}`);
+    }
+    if (out.tokens) lines.push(`output tokens "${escStr(out.tokens)}"`);
+    if (out.manifest) lines.push(`output manifest "${escStr(out.manifest)}"`);
+    if (out.guide) lines.push(`output guide "${escStr(out.guide)}"`);
+    return lines;
+  },
 };
 const THEME_STATEMENTS = [
-     themeStatement,
-     gamutStatement,
-     projectStatement,
-     templateStatement,
-     outputStatement,
+  themeStatement,
+  gamutStatement,
+  projectStatement,
+  templateStatement,
+  outputStatement,
 ];
 /** Read theme metadata (project, template, output) declared in the sketch. */
 function themeMetadata(sketch) {
-     const t = sketch?.extensions?.theme ?? {};
-     return {
-         project: t.project ?? null,
-         gamut: t.gamut ?? 'off',
-         template: {
-             html: t.template?.html ?? null,
-             css: t.template?.css ?? null,
-         },
-         output: {
-             css: t.output?.css ?? null,
-             manifest: t.output?.manifest ?? null,
-             tokens: t.output?.tokens ?? null,
-             guide: t.output?.guide ?? null,
-             prefix: t.output?.prefix,
-             format: t.output?.format,
-             scope: t.output?.scope,
-             switchMode: t.output?.switchMode,
-             defaultTheme: t.output?.defaultTheme,
-             fallback: t.output?.fallback,
-         },
-     };
+  const t = sketch?.extensions?.theme ?? {};
+  return {
+    project: t.project ?? null,
+    gamut: t.gamut ?? 'off',
+    template: {
+      html: t.template?.html ?? null,
+      css: t.template?.css ?? null,
+    },
+    output: {
+      css: t.output?.css ?? null,
+      manifest: t.output?.manifest ?? null,
+      tokens: t.output?.tokens ?? null,
+      guide: t.output?.guide ?? null,
+      prefix: t.output?.prefix,
+      format: t.output?.format,
+      scope: t.output?.scope,
+      switchMode: t.output?.switchMode,
+      defaultTheme: t.output?.defaultTheme,
+      fallback: t.output?.fallback,
+    },
+  };
 }
-
 
 const isExported = (p) => p && p.export !== false;
 const exportedPoints = (sketch) => (sketch?.points ? sketch.points.filter(isExported) : []);
 
 /** Implicit `gamut P <= 0` for every exported point without an explicit one. */
 function implicitGamutConstraints(sketch, reg) {
-    if (!sketch) {
-        console.error('implicitGamutConstraints: Missing sketch object');
-        return [];
-    }
-    if (!reg) {
-        console.error('implicitGamutConstraints: Missing registry object');
-        return [];
-    }
-    if (gamutMode(sketch) !== 'srgb') return [];
-    if (!reg.hasConstraintKind('gamut')) {
-        console.warn('implicitGamutConstraints: Gamut constraint kind "gamut" is not registered');
-        return [];
-    }
-    const gamutKind = reg.getConstraintKind('gamut');
-    if (!reg.kindSupportsSpace(gamutKind, sketch.space)) {
-        console.warn(`implicitGamutConstraints: Gamut constraint does not support color space "${sketch.space}"`);
-        return [];
-    }
-    const covered = new Set(
-        (sketch.constraints ?? []).filter((c) => c.type === 'gamut').flatMap((c) => c.points ?? [])
+  if (!sketch) {
+    console.error('implicitGamutConstraints: Missing sketch object');
+    return [];
+  }
+  if (!reg) {
+    console.error('implicitGamutConstraints: Missing registry object');
+    return [];
+  }
+  if (gamutMode(sketch) !== 'srgb') return [];
+  if (!reg.hasConstraintKind('gamut')) {
+    console.warn('implicitGamutConstraints: Gamut constraint kind "gamut" is not registered');
+    return [];
+  }
+  const gamutKind = reg.getConstraintKind('gamut');
+  if (!reg.kindSupportsSpace(gamutKind, sketch.space)) {
+    console.warn(
+      `implicitGamutConstraints: Gamut constraint does not support color space "${sketch.space}"`
     );
-    return exportedPoints(sketch)
-        .filter((p) => !covered.has(p.id))
-        .map((p) => ({
-            id: `gamut:${p.id}`,
-            type: 'gamut',
-            points: [p.id],
-            params: {},
-            target: {kind: 'atMost', value: 0},
-            weight: 1,
-            enabled: true,
-            implicit: true,
-        }));
+    return [];
+  }
+  const covered = new Set(
+    (sketch.constraints ?? []).filter((c) => c.type === 'gamut').flatMap((c) => c.points ?? [])
+  );
+  return exportedPoints(sketch)
+    .filter((p) => !covered.has(p.id))
+    .map((p) => ({
+      id: `gamut:${p.id}`,
+      type: 'gamut',
+      points: [p.id],
+      params: {},
+      target: { kind: 'atMost', value: 0 },
+      weight: 1,
+      enabled: true,
+      implicit: true,
+    }));
 }
 
 /** Solve a palette over all (or the given) themes; returns the SolveResult with `perScenario`. */
 function solveThemes(
-    sketch,
-    {registry: reg = defaultRegistry, scenarios = true, primary = null, ...solverOptions} = {}
+  sketch,
+  { registry: reg = defaultRegistry, scenarios = true, primary = null, ...solverOptions } = {}
 ) {
-    if (!sketch) {
-        console.error('solveThemes: Missing sketch argument');
-        throw new Error('solveThemes requires a valid sketch');
-    }
-    if (!reg) {
-        console.error('solveThemes: Missing registry');
-        throw new Error('solveThemes requires a valid registry');
-    }
-    const solverMethod = sketch.solver?.method;
-    let solver = null;
-    if (solverMethod && reg.solvers?.has(solverMethod)) {
-        solver = reg.getSolver(solverMethod);
-    } else if (reg.solvers?.size > 0) {
-        solver = [...reg.solvers.values()][0];
-    }
-    if (!solver) {
-        console.error(`solveThemes: No solver registered in registry (requested: "${solverMethod ?? 'default'}")`);
-        throw new Error('No solver registered');
-    }
-    try {
-        const problem = buildProblem(sketch, reg, {
-            scenarios: sketch.scenarios?.length ? scenarios : undefined,
-            primary,
-        });
-        return solver.solve(problem, {
-            maxIterations: sketch.solver?.maxIterations,
-            tolerance: sketch.solver?.tolerance,
-            ...solverOptions,
-        });
-    } catch (err) {
-        console.error(`solveThemes: Solving palette failed: ${err?.message ?? err}`);
-        throw err;
-    }
+  if (!sketch) {
+    console.error('solveThemes: Missing sketch argument');
+    throw new Error('solveThemes requires a valid sketch');
+  }
+  if (!reg) {
+    console.error('solveThemes: Missing registry');
+    throw new Error('solveThemes requires a valid registry');
+  }
+  const solverMethod = sketch.solver?.method;
+  let solver = null;
+  if (solverMethod && reg.solvers?.has(solverMethod)) {
+    solver = reg.getSolver(solverMethod);
+  } else if (reg.solvers?.size > 0) {
+    solver = [...reg.solvers.values()][0];
+  }
+  if (!solver) {
+    console.error(
+      `solveThemes: No solver registered in registry (requested: "${solverMethod ?? 'default'}")`
+    );
+    throw new Error('No solver registered');
+  }
+  try {
+    const problem = buildProblem(sketch, reg, {
+      scenarios: sketch.scenarios?.length ? scenarios : undefined,
+      primary,
+    });
+    return solver.solve(problem, {
+      maxIterations: sketch.solver?.maxIterations,
+      tolerance: sketch.solver?.tolerance,
+      ...solverOptions,
+    });
+  } catch (err) {
+    console.error(`solveThemes: Solving palette failed: ${err?.message ?? err}`);
+    throw err;
+  }
 }
 
 /**
@@ -6020,49 +7775,52 @@ function solveThemes(
  * else the theme's override, else the sketch's solved / seed position.
  */
 function scenarioColors(sketch, result = null, scenarioId = null) {
-    if (!sketch?.points) {
-        console.error('scenarioColors: Invalid or missing sketch points');
-        return new Map();
+  if (!sketch?.points) {
+    console.error('scenarioColors: Invalid or missing sketch points');
+    return new Map();
+  }
+  const sol = scenarioId != null ? result?.perScenario?.[scenarioId] : null;
+  const scen = scenarioId != null ? findScenario(sketch, scenarioId) : null;
+  if (scenarioId != null && !scen) {
+    console.warn(`scenarioColors: Scenario "${scenarioId}" not found in sketch`);
+  }
+  const out = new Map();
+  for (const p of sketch.points) {
+    const c =
+      sol?.points?.[p.id] ?? scen?.points?.[p.id] ?? scen?.points?.[p.label] ?? p.solved ?? p.seed;
+    if (!c) {
+      console.warn(
+        `scenarioColors: Point "${p.id}" (${p.label}) has no valid coordinates; fallback to [0, 0, 0]`
+      );
+      out.set(p.id, [0, 0, 0]);
+    } else {
+      out.set(p.id, c.slice());
     }
-    const sol = scenarioId != null ? result?.perScenario?.[scenarioId] : null;
-    const scen = scenarioId != null ? findScenario(sketch, scenarioId) : null;
-    if (scenarioId != null && !scen) {
-        console.warn(`scenarioColors: Scenario "${scenarioId}" not found in sketch`);
-    }
-    const out = new Map();
-    for (const p of sketch.points) {
-        const c =
-            sol?.points?.[p.id] ?? scen?.points?.[p.id] ?? scen?.points?.[p.label] ?? p.solved ?? p.seed;
-        if (!c) {
-            console.warn(`scenarioColors: Point "${p.id}" (${p.label}) has no valid coordinates; fallback to [0, 0, 0]`);
-            out.set(p.id, [0, 0, 0]);
-        } else {
-            out.set(p.id, c.slice());
-        }
-    }
-    return out;
+  }
+  return out;
 }
 
 /** `{ id, colors }` for each theme, or a single anonymous entry when the sketch has none. */
 function themeList(sketch, result = null) {
-    if (!sketch) {
-        console.error('themeList: Missing sketch argument');
-        return [];
-    }
-    const scen = sketch.scenarios ?? [];
-    if (!scen.length) return [{id: null, colors: scenarioColors(sketch, result, null)}];
-    return scen.map((s) => ({id: s.id, colors: scenarioColors(sketch, result, s.id)}));
+  if (!sketch) {
+    console.error('themeList: Missing sketch argument');
+    return [];
+  }
+  const scen = sketch.scenarios ?? [];
+  if (!scen.length) return [{ id: null, colors: scenarioColors(sketch, result, null) }];
+  return scen.map((s) => ({ id: s.id, colors: scenarioColors(sketch, result, s.id) }));
 }
 
 function kebab(label) {
-    if (label == null) return '';
-    return String(label)
-        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-        .replace(/([A-Za-z])(\d)/g, '$1-$2')
-        .replace(/[^A-Za-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .toLowerCase();
+  if (label == null) return '';
+  return String(label)
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .replace(/([A-Za-z])(\d)/g, '$1-$2')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
 }
+
 __exp["gamutMode"] = gamutMode;
 __exp["themeMetadata"] = themeMetadata;
 __exp["implicitGamutConstraints"] = implicitGamutConstraints;
@@ -6115,102 +7873,177 @@ const {exportedPoints, kebab, themeList} = __req("extensions/theme/themes.js");
  * @throws {Error} If color space is unknown or lacks formatLiteral capability.
  */
 function emitCSS(sketch, result = null, options = {}) {
-    if (!sketch || typeof sketch !== 'object') {
-        console.error('emitCSS: Invalid sketch provided (must be an object):', sketch);
-        throw new TypeError('Invalid sketch: must be a valid sketch object');
-    }
+  if (!sketch || typeof sketch !== 'object') {
+    console.error('emitCSS: Invalid sketch provided (must be an object):', sketch);
+    throw new TypeError('Invalid sketch: must be a valid sketch object');
+  }
 
-    const {
-        prefix = 'color-',
-        format = 'oklch',
-        switchMode = ['media', 'attribute'],
-        defaultTheme = null,
-        scope = ':root',
-        fallback = false,
-        header = true,
-        space = null,
-        registry = defaultRegistry,
-    } = options;
-    const sp = space ?? registry?.getSpace?.(sketch.space);
-    if (!sp) {
-        console.error(`emitCSS: Color space '${sketch.space}' not found in registry`);
-        throw new Error(`Space '${sketch.space}' not found in registry`);
-    }
-    if (typeof sp.formatLiteral !== 'function') {
-        console.error(`emitCSS: Space '${sketch.space}' cannot format colours (missing formatLiteral)`);
-        throw new Error(`Space '${sketch.space}' cannot format colours`);
-    }
+  const {
+    prefix = 'color-',
+    format = 'oklch',
+    switchMode = ['media', 'attribute'],
+    defaultTheme = null,
+    scope = ':root',
+    fallback = false,
+    header = true,
+    space = null,
+    registry = defaultRegistry,
+  } = options;
+  const sp = space ?? registry?.getSpace?.(sketch.space);
+  if (!sp) {
+    console.error(`emitCSS: Color space '${sketch.space}' not found in registry`);
+    throw new Error(`Space '${sketch.space}' not found in registry`);
+  }
+  if (typeof sp.formatLiteral !== 'function') {
+    console.error(`emitCSS: Space '${sketch.space}' cannot format colours (missing formatLiteral)`);
+    throw new Error(`Space '${sketch.space}' cannot format colours`);
+  }
 
-    const points = exportedPoints(sketch);
-    if (!points || points.length === 0) {
-        console.warn('emitCSS: Sketch has no exported points; CSS output will contain empty rule blocks');
-    }
+  const points = exportedPoints(sketch);
+  if (!points || points.length === 0) {
+    console.warn(
+      'emitCSS: Sketch has no exported points; CSS output will contain empty rule blocks'
+    );
+  }
 
-    const themes = themeList(sketch, result);
-    if (!themes || themes.length === 0) {
-        console.warn('emitCSS: No themes found for sketch; returning empty stylesheet');
-        return header ? `/* Point-CAD theme — 0 colours */\n` : '';
-    }
+  const themes = themeList(sketch, result);
+  if (!themes || themes.length === 0) {
+    console.warn('emitCSS: No themes found for sketch; returning empty stylesheet');
+    return header ? `/* Point-CAD theme — 0 colours */\n` : '';
+  }
 
-    let def = themes.find((t) => t.id === defaultTheme);
-    if (defaultTheme != null && !def) {
+  let def = themes.find((t) => t.id === defaultTheme);
+  if (defaultTheme != null && !def) {
+    console.warn(
+      `emitCSS: Default theme '${defaultTheme}' not found among themes: [${themes
+        .map((t) => t.id)
+        .filter(Boolean)
+        .join(', ')}]. Falling back to '${themes[0]?.id ?? 'first theme'}'.`
+    );
+    def = themes[0];
+  } else if (!def) {
+    def = themes[0];
+  }
+
+  const modes = new Set(
+    Array.isArray(switchMode) ? switchMode : switchMode != null ? [switchMode] : []
+  );
+
+  const decls = (colors, themeId) =>
+    points.map((p) => {
+      const c = colors?.get?.(p.id);
+      const name = `--${prefix}${kebab(p.label || String(p.id))}`;
+      if (c == null) {
         console.warn(
-            `emitCSS: Default theme '${defaultTheme}' not found among themes: [${themes.map((t) => t.id).filter(Boolean).join(', ')}]. Falling back to '${themes[0]?.id ?? 'first theme'}'.`
+          `emitCSS: Color missing for point '${p.label}' (id: ${p.id}) in theme '${themeId ?? 'default'}'`
         );
-        def = themes[0];
-    } else if (!def) {
-        def = themes[0];
-    }
-
-    const modes = new Set(Array.isArray(switchMode) ? switchMode : switchMode != null ? [switchMode] : []);
-
-    const decls = (colors, themeId) =>
-        points.map((p) => {
-            const c = colors?.get?.(p.id);
-            const name = `--${prefix}${kebab(p.label || String(p.id))}`;
-            if (c == null) {
-                console.warn(`emitCSS: Color missing for point '${p.label}' (id: ${p.id}) in theme '${themeId ?? 'default'}'`);
-                return `  ${name}: initial;`;
-            }
-            const lines = [];
-            try {
-                if (fallback && format !== 'rgb' && format !== 'hex')
-                    lines.push(`  ${name}: ${sp.formatLiteral(c, 'rgb')};`);
-                lines.push(`  ${name}: ${sp.formatLiteral(c, format)};`);
-            } catch (err) {
-                console.error(`emitCSS: Failed to format color for point '${p.label}' (${p.id}) using format '${format}':`, err);
-                throw err;
-            }
-            return lines.join('\n');
-        });
-    const block = (selector, colors, themeId) => `${selector} {\n${decls(colors, themeId).join('\n')}\n}`;
-    const themed = (id) => (scope === ':root' ? '' : scope);
-
-    const out = [];
-    if (header) {
-        const themeIds = themes.map((t) => t.id).filter(Boolean);
-        const themeSummary = themeIds.length > 0 ? `, themes: ${themeIds.join(', ')}` : '';
-        out.push(
-            `/* Point-CAD theme — ${points.length} colour${points.length === 1 ? '' : 's'}${themeSummary} */`
+        return `  ${name}: initial;`;
+      }
+      const lines = [];
+      try {
+        if (fallback && format !== 'rgb' && format !== 'hex')
+          lines.push(`  ${name}: ${sp.formatLiteral(c, 'rgb')};`);
+        lines.push(`  ${name}: ${sp.formatLiteral(c, format)};`);
+      } catch (err) {
+        console.error(
+          `emitCSS: Failed to format color for point '${p.label}' (${p.id}) using format '${format}':`,
+          err
         );
+        throw err;
+      }
+      return lines.join('\n');
+    });
+  const block = (selector, colors, themeId) =>
+    `${selector} {\n${decls(colors, themeId).join('\n')}\n}`;
+  const themed = (id) => (scope === ':root' ? '' : scope);
+
+  const out = [];
+  if (header) {
+    const themeIds = themes.map((t) => t.id).filter(Boolean);
+    const themeSummary = themeIds.length > 0 ? `, themes: ${themeIds.join(', ')}` : '';
+    out.push(
+      `/* Point-CAD theme — ${points.length} colour${points.length === 1 ? '' : 's'}${themeSummary} */`
+    );
+  }
+  out.push(block(scope, def.colors, def.id));
+  for (const t of themes) {
+    if (t.id == null || t === def) continue;
+    if (modes.has('media') && (t.id === 'dark' || t.id === 'light')) {
+      out.push(
+        `@media (prefers-color-scheme: ${t.id}) {\n${block(scope, t.colors, t.id).replace(/^/gm, '  ')}\n}`
+      );
     }
-    out.push(block(scope, def.colors, def.id));
-    for (const t of themes) {
-        if (t.id == null || t === def) continue;
-        if (modes.has('media') && (t.id === 'dark' || t.id === 'light')) {
-            out.push(
-                `@media (prefers-color-scheme: ${t.id}) {\n${block(scope, t.colors, t.id).replace(/^/gm, '  ')}\n}`
-            );
-        }
-    }
-    for (const t of themes) {
-        if (t.id == null) continue;
-        if (modes.has('attribute')) out.push(block(`${themed(t.id)}[data-theme="${t.id}"]`, t.colors, t.id));
-        if (modes.has('class')) out.push(block(`${themed(t.id)}.theme-${t.id}`, t.colors, t.id));
-    }
-    return out.join('\n') + '\n';
+  }
+  for (const t of themes) {
+    if (t.id == null) continue;
+    if (modes.has('attribute'))
+      out.push(block(`${themed(t.id)}[data-theme="${t.id}"]`, t.colors, t.id));
+    if (modes.has('class')) out.push(block(`${themed(t.id)}.theme-${t.id}`, t.colors, t.id));
+  }
+  return out.join('\n') + '\n';
 }
+
+/**
+ * Emit CSS `@keyframes` from a refined `PathResult`, placing percentage stops
+ * at every adaptive keyframe `u * 100%` so browser linear interpolation between
+ * adjacent stops remains within the solver's tolerance.
+ */
+function emitPathKeyframesCSS(sketch, pathResult, options = {}) {
+  if (!sketch || typeof sketch !== 'object') {
+    throw new TypeError('emitPathKeyframesCSS: sketch must be an object');
+  }
+  if (!pathResult || !Array.isArray(pathResult.keyframes) || pathResult.keyframes.length === 0) {
+    throw new TypeError('emitPathKeyframesCSS: pathResult must contain keyframes');
+  }
+  const {
+    name = pathResult.id || 'theme-transition',
+    prefix = 'color-',
+    format = 'oklch',
+    header = true,
+    registerProperties = true,
+    space = null,
+    registry = defaultRegistry,
+  } = options;
+  const sp = space ?? registry?.getSpace?.(sketch.space);
+  if (!sp || typeof sp.formatLiteral !== 'function') {
+    throw new Error(`Space '${sketch.space}' cannot format colours`);
+  }
+
+  const points = exportedPoints(sketch);
+  const out = [];
+  if (header) {
+    const seq = (pathResult.scenarios ?? []).join(' -> ');
+    out.push(
+      `/* Point-CAD adaptive theme path '${name}' (${seq}) — ${pathResult.keyframes.length} keyframes, maxErr=${(pathResult.stats?.maxPointError ?? 0).toExponential(2)} */`
+    );
+  }
+  if (registerProperties) {
+    for (const p of points) {
+      const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
+      const initCoord = pathResult.keyframes[0].points?.[p.id];
+      const initVal = initCoord ? sp.formatLiteral(initCoord, format) : 'transparent';
+      out.push(
+        `@property ${prop} {\n  syntax: "<color>";\n  inherits: true;\n  initial-value: ${initVal};\n}`
+      );
+    }
+  }
+
+  const stops = pathResult.keyframes.map((kf) => {
+    const pct = `${Number((kf.u * 100).toFixed(4))}%`;
+    const decls = points.map((p) => {
+      const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
+      const c = kf.points?.[p.id];
+      return c ? `    ${prop}: ${sp.formatLiteral(c, format)};` : `    ${prop}: initial;`;
+    });
+    return `  ${pct} {\n${decls.join('\n')}\n  }`;
+  });
+
+  out.push(`@keyframes ${kebab(name)} {\n${stops.join('\n')}\n}`);
+  return out.join('\n\n') + '\n';
+}
+
 __exp["emitCSS"] = emitCSS;
+__exp["emitPathKeyframesCSS"] = emitPathKeyframesCSS;
 
   },
   "extensions/theme/emit-tokens.js": function(__req, __exp, __node) {
@@ -6236,106 +8069,115 @@ const {exportedPoints, kebab, themeList} = __req("extensions/theme/themes.js");
  */
 
 function emitTokens(
-    sketch,
-    result = null,
-    {format = 'oklch', space = null, registry = defaultRegistry} = {}
+  sketch,
+  result = null,
+  { format = 'oklch', space = null, registry = defaultRegistry } = {}
 ) {
-    if (!sketch || typeof sketch !== 'object') {
-        console.error('emitTokens: Invalid sketch parameter provided:', sketch);
-        throw new TypeError('emitTokens expects a valid sketch object');
-    }
+  if (!sketch || typeof sketch !== 'object') {
+    console.error('emitTokens: Invalid sketch parameter provided:', sketch);
+    throw new TypeError('emitTokens expects a valid sketch object');
+  }
 
-    const reg = registry ?? defaultRegistry;
-    if (!reg || typeof reg.getSpace !== 'function') {
-        console.error('emitTokens: Invalid registry provided:', reg);
-        throw new TypeError('emitTokens expects a valid registry with a getSpace method');
-    }
+  const reg = registry ?? defaultRegistry;
+  if (!reg || typeof reg.getSpace !== 'function') {
+    console.error('emitTokens: Invalid registry provided:', reg);
+    throw new TypeError('emitTokens expects a valid registry with a getSpace method');
+  }
 
-    const sp = space ?? reg.getSpace(sketch.space);
-    if (!sp) {
-        console.error(`emitTokens: Color space "${sketch.space}" could not be resolved from registry`);
-        throw new Error(`Color space "${sketch.space}" not found in registry`);
-    }
-    if (typeof sp.formatLiteral !== 'function') {
-        console.error(`emitTokens: Color space "${sketch.space}" lacks formatLiteral method:`, sp);
-        throw new TypeError(`Color space "${sketch.space}" missing formatLiteral method`);
-    }
+  const sp = space ?? reg.getSpace(sketch.space);
+  if (!sp) {
+    console.error(`emitTokens: Color space "${sketch.space}" could not be resolved from registry`);
+    throw new Error(`Color space "${sketch.space}" not found in registry`);
+  }
+  if (typeof sp.formatLiteral !== 'function') {
+    console.error(`emitTokens: Color space "${sketch.space}" lacks formatLiteral method:`, sp);
+    throw new TypeError(`Color space "${sketch.space}" missing formatLiteral method`);
+  }
 
-    let points;
-    try {
-        points = exportedPoints(sketch);
-    } catch (err) {
-        console.error('emitTokens: Failed to retrieve exported points from sketch:', err);
-        throw err;
-    }
-    if (!Array.isArray(points)) {
-        console.warn('emitTokens: exportedPoints did not return an array; defaulting to empty list');
-        points = [];
-    }
+  let points;
+  try {
+    points = exportedPoints(sketch);
+  } catch (err) {
+    console.error('emitTokens: Failed to retrieve exported points from sketch:', err);
+    throw err;
+  }
+  if (!Array.isArray(points)) {
+    console.warn('emitTokens: exportedPoints did not return an array; defaulting to empty list');
+    points = [];
+  }
 
-    let themes;
-    try {
-        themes = themeList(sketch, result);
-    } catch (err) {
-        console.error('emitTokens: Failed to retrieve theme list:', err);
-        throw err;
-    }
-    if (!Array.isArray(themes)) {
-        console.warn('emitTokens: themeList did not return an array; defaulting to empty list');
-        themes = [];
-    }
+  let themes;
+  try {
+    themes = themeList(sketch, result);
+  } catch (err) {
+    console.error('emitTokens: Failed to retrieve theme list:', err);
+    throw err;
+  }
+  if (!Array.isArray(themes)) {
+    console.warn('emitTokens: themeList did not return an array; defaulting to empty list');
+    themes = [];
+  }
 
-    const constraints = Array.isArray(sketch.constraints) ? sketch.constraints : [];
-    const doc = {};
-    for (const t of themes) {
-        const group = {};
-        const residuals = result?.perScenario?.[t.id]?.residuals ?? result?.perConstraint ?? [];
-        const residualList = Array.isArray(residuals) ? residuals : [];
+  const constraints = Array.isArray(sketch.constraints) ? sketch.constraints : [];
+  const doc = {};
+  for (const t of themes) {
+    const group = {};
+    const residuals = result?.perScenario?.[t.id]?.residuals ?? result?.perConstraint ?? [];
+    const residualList = Array.isArray(residuals) ? residuals : [];
 
-        for (const p of points) {
-            const binding = constraints.filter((c) => Array.isArray(c?.points) && c.points.includes(p.id));
-            const color = t.colors?.get ? t.colors.get(p.id) : t.colors?.[p.id];
+    for (const p of points) {
+      const binding = constraints.filter(
+        (c) => Array.isArray(c?.points) && c.points.includes(p.id)
+      );
+      const color = t.colors?.get ? t.colors.get(p.id) : t.colors?.[p.id];
 
-            let formattedValue = null;
-            if (color !== undefined && color !== null) {
-                try {
-                    formattedValue = sp.formatLiteral(color, format);
-                } catch (err) {
-                    console.error(`emitTokens: Failed to format color for point "${p.id}" (${p.label}) using format "${format}":`, err);
-                    throw err;
-                }
-            } else {
-                console.warn(`emitTokens: Missing color value for point "${p.id}" (${p.label}) in theme "${t.id ?? 'default'}"`);
-            }
-
-            const tokenKey = kebab(p.label ?? p.id ?? 'unnamed');
-            if (group[tokenKey] !== undefined) {
-                console.warn(`emitTokens: Duplicate token key "${tokenKey}" in theme "${t.id ?? 'default'}"; overwriting previous value`);
-            }
-
-            group[tokenKey] = {
-                $type: 'color',
-                $value: formattedValue,
-                $extensions: {
-                    pointcad: {
-                        id: p.id,
-                        role: p.role ?? null,
-                        constraints: binding.map((c) => {
-                            const r = residualList.find((x) => x?.id === c.id);
-                            return {
-                                id: c.id,
-                                type: c.type,
-                                status: r?.status ?? null,
-                                residual: r?.residual ?? null,
-                            };
-                        }),
-                    },
-                },
-            };
+      let formattedValue = null;
+      if (color !== undefined && color !== null) {
+        try {
+          formattedValue = sp.formatLiteral(color, format);
+        } catch (err) {
+          console.error(
+            `emitTokens: Failed to format color for point "${p.id}" (${p.label}) using format "${format}":`,
+            err
+          );
+          throw err;
         }
-        doc[t.id ?? 'default'] = group;
+      } else {
+        console.warn(
+          `emitTokens: Missing color value for point "${p.id}" (${p.label}) in theme "${t.id ?? 'default'}"`
+        );
+      }
+
+      const tokenKey = kebab(p.label ?? p.id ?? 'unnamed');
+      if (group[tokenKey] !== undefined) {
+        console.warn(
+          `emitTokens: Duplicate token key "${tokenKey}" in theme "${t.id ?? 'default'}"; overwriting previous value`
+        );
+      }
+
+      group[tokenKey] = {
+        $type: 'color',
+        $value: formattedValue,
+        $extensions: {
+          pointcad: {
+            id: p.id,
+            role: p.role ?? null,
+            constraints: binding.map((c) => {
+              const r = residualList.find((x) => x?.id === c.id);
+              return {
+                id: c.id,
+                type: c.type,
+                status: r?.status ?? null,
+                residual: r?.residual ?? null,
+              };
+            }),
+          },
+        },
+      };
     }
-    return doc;
+    doc[t.id ?? 'default'] = group;
+  }
+  return doc;
 }
 
 /**
@@ -6347,13 +8189,14 @@ function emitTokens(
  * @returns {string} Formatted JSON string.
  */
 function emitTokensString(sketch, result = null, options = {}) {
-    try {
-        return JSON.stringify(emitTokens(sketch, result, options), null, 2);
-    } catch (err) {
-        console.error('emitTokensString: Failed to serialize tokens to JSON string:', err);
-        throw err;
-    }
+  try {
+    return JSON.stringify(emitTokens(sketch, result, options), null, 2);
+  } catch (err) {
+    console.error('emitTokensString: Failed to serialize tokens to JSON string:', err);
+    throw err;
+  }
 }
+
 __exp["emitTokens"] = emitTokens;
 __exp["emitTokensString"] = emitTokensString;
 
@@ -6368,186 +8211,194 @@ const {exportedPoints, kebab, themeList, themeMetadata} = __req("extensions/them
 const FORMATS = ['oklch', 'oklab', 'rgb', 'hex'];
 
 const splitList = (s) =>
-    Array.isArray(s)
-        ? s.map((x) => String(x).trim()).filter(Boolean)
-        : String(s ?? '')
-            .split(',')
-            .map((x) => x.trim())
-            .filter(Boolean);
+  Array.isArray(s)
+    ? s.map((x) => String(x).trim()).filter(Boolean)
+    : String(s ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
 
 const fmtNum = (v, d = 4) => {
-    if (!Number.isFinite(v)) return String(v);
-    const s = Number(v.toFixed(d));
-    return Object.is(s, -0) ? '0' : String(s);
+  if (!Number.isFinite(v)) return String(v);
+  const s = Number(v.toFixed(d));
+  return Object.is(s, -0) ? '0' : String(s);
 };
 
 const num = (v) => (Array.isArray(v) ? v.map((x) => fmtNum(x, 4)).join(', ') : fmtNum(v, 4));
 const fence = (lang, body) =>
-    ['```' + lang, String(body ?? '').replace(/\s+$/, ''), '```'].join('\n');
+  ['```' + lang, String(body ?? '').replace(/\s+$/, ''), '```'].join('\n');
 
 const slug = (s) =>
-    String(s ?? '')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'theme';
+  String(s ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'theme';
 
 /** Resolve CSS emitter options from a theme document + sketch metadata. */
 function resolveCssOptions(doc = {}, sketch = null) {
-    const meta = sketch ? themeMetadata(sketch).output : {};
-    const prefix = doc.prefix ?? meta.prefix ?? 'color-';
-    const format = doc.format ?? meta.format ?? 'oklch';
-    const switchMode = doc.switchMode ?? meta.switchMode ?? 'media,attribute';
-    const defaultTheme = doc.defaultTheme ?? meta.defaultTheme ?? null;
-    const scope = doc.scope ?? meta.scope ?? ':root';
-    const fallback = doc.fallback ?? meta.fallback ?? false;
-    return {
-        prefix,
-        format: FORMATS.includes(format) ? format : 'oklch',
-        switchMode: splitList(switchMode),
-        defaultTheme: defaultTheme || null,
-        scope: scope || ':root',
-        fallback: !!fallback,
-    };
+  const meta = sketch ? themeMetadata(sketch).output : {};
+  const prefix = doc.prefix ?? meta.prefix ?? 'color-';
+  const format = doc.format ?? meta.format ?? 'oklch';
+  const switchMode = doc.switchMode ?? meta.switchMode ?? 'media,attribute';
+  const defaultTheme = doc.defaultTheme ?? meta.defaultTheme ?? null;
+  const scope = doc.scope ?? meta.scope ?? ':root';
+  const fallback = doc.fallback ?? meta.fallback ?? false;
+  return {
+    prefix,
+    format: FORMATS.includes(format) ? format : 'oklch',
+    switchMode: splitList(switchMode),
+    defaultTheme: defaultTheme || null,
+    scope: scope || ':root',
+    fallback: !!fallback,
+  };
 }
 
 /**
  * Emit a markdown integration guide from a solved sketch, result, and optional
  * document fields (prose, preview templates, evidence).
  */
-function emitGuide(sketch, result = null, doc = {}, {script = '', registry = defaultRegistry} = {}) {
-    const meta = themeMetadata(sketch);
-    const project = doc.project || meta.project || 'Untitled';
-    const base = slug(project);
-    const opt = resolveCssOptions(doc, sketch);
-    const cssFile = doc.outputCssPath || meta.output.css || `${base}-tokens.css`;
-    const tokensFile = doc.outputTokensPath || meta.output.tokens || `${base}-tokens.json`;
-    const jsFile = `${base}.themecad.js`;
+function emitGuide(
+  sketch,
+  result = null,
+  doc = {},
+  { script = '', registry = defaultRegistry } = {}
+) {
+  const meta = themeMetadata(sketch);
+  const project = doc.project || meta.project || 'Untitled';
+  const base = slug(project);
+  const opt = resolveCssOptions(doc, sketch);
+  const cssFile = doc.outputCssPath || meta.output.css || `${base}-tokens.css`;
+  const tokensFile = doc.outputTokensPath || meta.output.tokens || `${base}-tokens.json`;
+  const jsFile = `${base}.themecad.js`;
 
-    const space = registry?.getSpace?.(sketch.space);
-    const themes = themeList(sketch, result);
-    const points = exportedPoints(sketch);
-    const rows =
-        space && typeof space.formatLiteral === 'function'
-            ? points.map((p) => ({
-                token: p.label,
-                property: `--${opt.prefix}${kebab(p.label)}`,
-                role: p.role ?? 'derived',
-                values: themes.map((t) => ({
-                    theme: t.id ?? 'default',
-                    value: space.formatLiteral(t.colors.get(p.id), opt.format),
-                })),
-            }))
-            : [];
+  const space = registry?.getSpace?.(sketch.space);
+  const themes = themeList(sketch, result);
+  const points = exportedPoints(sketch);
+  const rows =
+    space && typeof space.formatLiteral === 'function'
+      ? points.map((p) => ({
+          token: p.label,
+          property: `--${opt.prefix}${kebab(p.label)}`,
+          role: p.role ?? 'derived',
+          values: themes.map((t) => ({
+            theme: t.id ?? 'default',
+            value: space.formatLiteral(t.colors.get(p.id), opt.format),
+          })),
+        }))
+      : [];
 
-    const themeNames = rows[0]?.values.map((v) => v.theme) ?? (sketch.scenarios ?? []).map((s) => s.id);
-    const out = [];
-    const head = (t) => out.push('', `## ${t}`, '');
-    const prose = (t, body) => {
-        if (!String(body ?? '').trim()) return;
-        head(t);
-        out.push(String(body).trim());
-    };
+  const themeNames =
+    rows[0]?.values.map((v) => v.theme) ?? (sketch.scenarios ?? []).map((s) => s.id);
+  const out = [];
+  const head = (t) => out.push('', `## ${t}`, '');
+  const prose = (t, body) => {
+    if (!String(body ?? '').trim()) return;
+    head(t);
+    out.push(String(body).trim());
+  };
 
-    out.push(`# ${project} — colour tokens`, '');
+  out.push(`# ${project} — colour tokens`, '');
+  out.push(
+    `Generated by ThemeCAD. Edit \`${jsFile}\` and re-solve via the CLI or ThemeCAD UI — do not hand-edit \`${cssFile}\`.`
+  );
+
+  head('At a glance');
+  out.push('| field | value |', '|---|---|');
+  out.push(`| generated | ${new Date().toISOString()} |`);
+  out.push(`| space | \`${sketch.space}\` |`);
+  out.push(`| themes | ${themeNames.length ? themeNames.join(', ') : '—'} |`);
+  out.push(`| tokens | ${rows.length} |`);
+  out.push(`| custom properties | \`--${opt.prefix}<token>\` |`);
+  out.push(
+    `| colour format | \`${opt.format}\`${opt.fallback ? ', with an `rgb()` fallback' : ''} |`
+  );
+  out.push(`| switching | ${opt.switchMode.join(', ') || 'none'} on \`${opt.scope}\` |`);
+  out.push(
+    `| solve | ${result ? `converged=${result.converged}, iterations=${result.iterations}, residual ${result.residualNorm.toExponential(3)}` : 'not run'} |`
+  );
+  out.push(`| artefacts | \`${cssFile}\` · \`${tokensFile}\` · \`${jsFile}\` |`);
+
+  prose('1. Summary', doc.summary);
+
+  head('2. Tokens');
+  if (!rows.length) {
+    out.push('_No exported colours._');
+  } else {
+    out.push(`| token | custom property | role | ${themeNames.join(' | ')} |`);
+    out.push(`|---|---|---|${themeNames.map(() => '---|').join('')}`);
+    for (const row of rows) {
+      out.push(
+        `| \`${row.token}\` | \`${row.property}\` | ${row.role} | ${row.values.map((v) => `\`${v.value}\``).join(' | ')} |`
+      );
+    }
+  }
+
+  head(`3. Generated CSS (\`${cssFile}\`)`);
+  try {
+    out.push(fence('css', emitCSS(sketch, result, { ...opt, registry })));
+  } catch (e) {
+    out.push(`_CSS could not be generated: ${e.message}_`);
+  }
+
+  prose('4. Replacement map', doc.replacements);
+  prose('5. Theme plumbing', doc.plumbing);
+  prose('6. Alpha, states and derived values', doc.alpha);
+  prose('7. Do not tokenise', doc.skip);
+  prose('8. Order of work', doc.order);
+  prose('9. Findings and open questions', doc.findings);
+
+  if (script) {
+    head('10. Constraint sketch');
+    out.push(fence('pcad', script));
+  }
+
+  if (doc.preview?.css || doc.preview?.html) {
+    head('11. Preview');
+    if (doc.preview.css) out.push(fence('css', doc.preview.css), '');
+    if (doc.preview.html) out.push(fence('html', doc.preview.html));
+  }
+
+  head('12. Solver report');
+  if (!result) {
+    out.push('_Not solved._');
+  } else {
     out.push(
-        `Generated by ThemeCAD. Edit \`${jsFile}\` and re-solve via the CLI or ThemeCAD UI — do not hand-edit \`${cssFile}\`.`
+      `\`converged=${result.converged}\` · iterations ${result.iterations} · residual ${result.residualNorm.toExponential(3)} · unknowns ${result.unknowns} · rank ${result.rank}`
     );
-
-    head('At a glance');
-    out.push('| field | value |', '|---|---|');
-    out.push(`| generated | ${new Date().toISOString()} |`);
-    out.push(`| space | \`${sketch.space}\` |`);
-    out.push(`| themes | ${themeNames.length ? themeNames.join(', ') : '—'} |`);
-    out.push(`| tokens | ${rows.length} |`);
-    out.push(`| custom properties | \`--${opt.prefix}<token>\` |`);
-    out.push(`| colour format | \`${opt.format}\`${opt.fallback ? ', with an `rgb()` fallback' : ''} |`);
-    out.push(`| switching | ${opt.switchMode.join(', ') || 'none'} on \`${opt.scope}\` |`);
-    out.push(
-        `| solve | ${result ? `converged=${result.converged}, iterations=${result.iterations}, residual ${result.residualNorm.toExponential(3)}` : 'not run'} |`
-    );
-    out.push(`| artefacts | \`${cssFile}\` · \`${tokensFile}\` · \`${jsFile}\` |`);
-
-    prose('1. Summary', doc.summary);
-
-    head('2. Tokens');
-    if (!rows.length) {
-        out.push('_No exported colours._');
-    } else {
-        out.push(`| token | custom property | role | ${themeNames.join(' | ')} |`);
-        out.push(`|---|---|---|${themeNames.map(() => '---|').join('')}`);
-        for (const row of rows) {
-            out.push(
-                `| \`${row.token}\` | \`${row.property}\` | ${row.role} | ${row.values.map((v) => `\`${v.value}\``).join(' | ')} |`
-            );
-        }
-    }
-
-    head(`3. Generated CSS (\`${cssFile}\`)`);
-    try {
-        out.push(fence('css', emitCSS(sketch, result, {...opt, registry})));
-    } catch (e) {
-        out.push(`_CSS could not be generated: ${e.message}_`);
-    }
-
-    prose('4. Replacement map', doc.replacements);
-    prose('5. Theme plumbing', doc.plumbing);
-    prose('6. Alpha, states and derived values', doc.alpha);
-    prose('7. Do not tokenise', doc.skip);
-    prose('8. Order of work', doc.order);
-    prose('9. Findings and open questions', doc.findings);
-
-    if (script) {
-        head('10. Constraint sketch');
-        out.push(fence('pcad', script));
-    }
-
-    if (doc.preview?.css || doc.preview?.html) {
-        head('11. Preview');
-        if (doc.preview.css) out.push(fence('css', doc.preview.css), '');
-        if (doc.preview.html) out.push(fence('html', doc.preview.html));
-    }
-
-    head('12. Solver report');
-    if (!result) {
-        out.push('_Not solved._');
-    } else {
+    const labelById = new Map((sketch.points ?? []).map((p) => [p.id, p.label || p.id]));
+    const names = themeNames.length ? themeNames : [null];
+    for (const t of names) {
+      const rowsForTheme =
+        t != null && t !== 'default' && result.perScenario
+          ? (result.perScenario[t]?.residuals ?? [])
+          : (result.perConstraint ?? []);
+      const unmet = rowsForTheme.filter((x) => x.status === 'bad');
+      out.push(
+        '',
+        `**${t ?? 'default'}** — ${unmet.length ? `${unmet.length} unmet constraint(s):` : 'all constraints satisfied'}`
+      );
+      for (const x of unmet) {
+        const pts = (x.points ?? []).map((pid) => labelById.get(pid) ?? pid);
         out.push(
-            `\`converged=${result.converged}\` · iterations ${result.iterations} · residual ${result.residualNorm.toExponential(3)} · unknowns ${result.unknowns} · rank ${result.rank}`
+          `- \`${x.type} ${pts.join(' ')}\` measure ${num(x.measure)} vs ${num(x.target)} (Δ ${num(x.residual)})`
         );
-        const labelById = new Map((sketch.points ?? []).map((p) => [p.id, p.label || p.id]));
-        const names = themeNames.length ? themeNames : [null];
-        for (const t of names) {
-            const rowsForTheme =
-                t != null && t !== 'default' && result.perScenario
-                    ? (result.perScenario[t]?.residuals ?? [])
-                    : (result.perConstraint ?? []);
-            const unmet = rowsForTheme.filter((x) => x.status === 'bad');
-            out.push(
-                '',
-                `**${t ?? 'default'}** — ${unmet.length ? `${unmet.length} unmet constraint(s):` : 'all constraints satisfied'}`
-            );
-            for (const x of unmet) {
-                const pts = (x.points ?? []).map((pid) => labelById.get(pid) ?? pid);
-                out.push(
-                    `- \`${x.type} ${pts.join(' ')}\` measure ${num(x.measure)} vs ${num(x.target)} (Δ ${num(x.residual)})`
-                );
-            }
-        }
+      }
     }
+  }
 
-    const evidence = [
-        ['A. Colour inventory', doc.inventory],
-        ['B. Token map', doc.tokenMap],
-        ['C. Relations found', doc.relations],
-        ['D. Expected solver output', doc.expected],
-    ].filter(([, body]) => String(body ?? '').trim());
-    if (evidence.length) {
-        head('Appendix — evidence');
-        for (const [t, body] of evidence) out.push('', `### ${t}`, '', String(body).trim());
-    }
-    out.push('');
-    return out.join('\n');
+  const evidence = [
+    ['A. Colour inventory', doc.inventory],
+    ['B. Token map', doc.tokenMap],
+    ['C. Relations found', doc.relations],
+    ['D. Expected solver output', doc.expected],
+  ].filter(([, body]) => String(body ?? '').trim());
+  if (evidence.length) {
+    head('Appendix — evidence');
+    for (const [t, body] of evidence) out.push('', `### ${t}`, '', String(body).trim());
+  }
+  out.push('');
+  return out.join('\n');
 }
 
 __exp["resolveCssOptions"] = resolveCssOptions;
@@ -6565,127 +8416,131 @@ const {exportedPoints, kebab, themeList, themeMetadata} = __req("extensions/them
 const FORMATS = ['oklch', 'oklab', 'rgb', 'hex'];
 
 const splitList = (v) =>
-    Array.isArray(v)
-        ? v.map((x) => String(x).trim()).filter(Boolean)
-        : String(v ?? '')
-            .split(',')
-            .map((x) => x.trim())
-            .filter(Boolean);
+  Array.isArray(v)
+    ? v.map((x) => String(x).trim()).filter(Boolean)
+    : String(v ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
 
 /** Convert a camelCase / kebab-case / snake_case theme id into a display label. */
 function humanizeThemeId(id) {
-    if (!id) return 'Default';
-    return String(id)
-        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-        .replace(/[-_]+/g, ' ')
-        .trim()
-        .replace(/\b\w/g, (ch) => ch.toUpperCase());
+  if (!id) return 'Default';
+  return String(id)
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[-_]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 function findPointByNames(points, candidates) {
-    const byLower = new Map(points.map((p) => [String(p.label || '').toLowerCase(), p]));
-    for (const name of candidates) {
-        const hit = byLower.get(name.toLowerCase());
-        if (hit) return hit;
-    }
-    return null;
+  const byLower = new Map(points.map((p) => [String(p.label || '').toLowerCase(), p]));
+  for (const name of candidates) {
+    const hit = byLower.get(name.toLowerCase());
+    if (hit) return hit;
+  }
+  return null;
 }
 
 /**
  * Build the structured theme manifest data object for a solved sketch.
  */
 function emitManifest(sketch, result = null, options = {}) {
-    if (!sketch || typeof sketch !== 'object') {
-        throw new TypeError('emitManifest requires a valid sketch object');
+  if (!sketch || typeof sketch !== 'object') {
+    throw new TypeError('emitManifest requires a valid sketch object');
+  }
+  const meta = themeMetadata(sketch);
+  const {
+    project = meta.project || 'Untitled',
+    prefix = meta.output.prefix ?? 'color-',
+    format = meta.output.format ?? 'oklch',
+    scope = meta.output.scope ?? ':root',
+    switchMode = meta.output.switchMode ?? ['media', 'attribute'],
+    defaultTheme = meta.output.defaultTheme ?? null,
+    cssFile = meta.output.css ?? null,
+    space = null,
+    registry = defaultRegistry,
+  } = options;
+
+  const sp = space ?? registry?.getSpace?.(sketch.space);
+  if (!sp || typeof sp.formatLiteral !== 'function') {
+    throw new Error(`Space '${sketch.space}' cannot format colours`);
+  }
+  const fmt = FORMATS.includes(format) ? format : 'oklch';
+  const modes = splitList(switchMode);
+  const points = exportedPoints(sketch);
+  const themes = themeList(sketch, result);
+
+  const defEntry = themes.find((t) => t.id === defaultTheme) ?? themes[0] ?? null;
+  const resolvedDefault = defEntry?.id ?? 'default';
+
+  const canvasPt =
+    findPointByNames(points, ['canvas', 'background', 'bg', 'surface0', 'surface']) ??
+    points[0] ??
+    null;
+  const surfacePt = findPointByNames(points, ['surface1', 'surface', 'card', 'panel']) ?? canvasPt;
+  const textPt = findPointByNames(points, ['text', 'foreground', 'fg', 'ink']);
+  const brandPt = findPointByNames(points, ['brand', 'primary', 'link']);
+  const accentPt = findPointByNames(points, ['accent', 'accent2', 'secondary']) ?? brandPt;
+
+  const hexOf = (colors, pt) => {
+    if (!pt) return null;
+    const c = colors.get(pt.id);
+    return c ? sp.formatLiteral(c, 'hex') : null;
+  };
+
+  const entries = themes.map((t) => {
+    const id = t.id ?? 'default';
+    const canvasCoord = canvasPt ? t.colors.get(canvasPt.id) : null;
+    const lightness =
+      Array.isArray(canvasCoord) && Number.isFinite(canvasCoord[0]) ? canvasCoord[0] : null;
+    let colorScheme = 'light';
+    if (lightness != null) {
+      colorScheme = lightness < 0.5 ? 'dark' : 'light';
+    } else if (/dark|night|midnight|dim/i.test(id)) {
+      colorScheme = 'dark';
     }
-    const meta = themeMetadata(sketch);
-    const {
-        project = meta.project || 'Untitled',
-        prefix = meta.output.prefix ?? 'color-',
-        format = meta.output.format ?? 'oklch',
-        scope = meta.output.scope ?? ':root',
-        switchMode = meta.output.switchMode ?? ['media', 'attribute'],
-        defaultTheme = meta.output.defaultTheme ?? null,
-        cssFile = meta.output.css ?? null,
-        space = null,
-        registry = defaultRegistry,
-    } = options;
 
-    const sp = space ?? registry?.getSpace?.(sketch.space);
-    if (!sp || typeof sp.formatLiteral !== 'function') {
-        throw new Error(`Space '${sketch.space}' cannot format colours`);
+    const swatches = {};
+    const cHex = hexOf(t.colors, canvasPt);
+    const sHex = hexOf(t.colors, surfacePt);
+    const tHex = hexOf(t.colors, textPt);
+    const bHex = hexOf(t.colors, brandPt);
+    const aHex = hexOf(t.colors, accentPt);
+    if (cHex) swatches.canvas = cHex;
+    if (sHex) swatches.surface = sHex;
+    if (tHex) swatches.text = tHex;
+    if (bHex) swatches.brand = bHex;
+    if (aHex) swatches.accent = aHex;
+
+    const tokens = {};
+    for (const p of points) {
+      const c = t.colors.get(p.id);
+      const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
+      tokens[prop] = c ? sp.formatLiteral(c, fmt) : null;
     }
-    const fmt = FORMATS.includes(format) ? format : 'oklch';
-    const modes = splitList(switchMode);
-    const points = exportedPoints(sketch);
-    const themes = themeList(sketch, result);
-
-    const defEntry = themes.find((t) => t.id === defaultTheme) ?? themes[0] ?? null;
-    const resolvedDefault = defEntry?.id ?? 'default';
-
-    const canvasPt = findPointByNames(points, ['canvas', 'background', 'bg', 'surface0', 'surface']) ?? points[0] ?? null;
-    const surfacePt = findPointByNames(points, ['surface1', 'surface', 'card', 'panel']) ?? canvasPt;
-    const textPt = findPointByNames(points, ['text', 'foreground', 'fg', 'ink']);
-    const brandPt = findPointByNames(points, ['brand', 'primary', 'link']);
-    const accentPt = findPointByNames(points, ['accent', 'accent2', 'secondary']) ?? brandPt;
-
-    const hexOf = (colors, pt) => {
-        if (!pt) return null;
-        const c = colors.get(pt.id);
-        return c ? sp.formatLiteral(c, 'hex') : null;
-    };
-
-    const entries = themes.map((t) => {
-        const id = t.id ?? 'default';
-        const canvasCoord = canvasPt ? t.colors.get(canvasPt.id) : null;
-        const lightness = Array.isArray(canvasCoord) && Number.isFinite(canvasCoord[0]) ? canvasCoord[0] : null;
-        let colorScheme = 'light';
-        if (lightness != null) {
-            colorScheme = lightness < 0.5 ? 'dark' : 'light';
-        } else if (/dark|night|midnight|dim/i.test(id)) {
-            colorScheme = 'dark';
-        }
-
-        const swatches = {};
-        const cHex = hexOf(t.colors, canvasPt);
-        const sHex = hexOf(t.colors, surfacePt);
-        const tHex = hexOf(t.colors, textPt);
-        const bHex = hexOf(t.colors, brandPt);
-        const aHex = hexOf(t.colors, accentPt);
-        if (cHex) swatches.canvas = cHex;
-        if (sHex) swatches.surface = sHex;
-        if (tHex) swatches.text = tHex;
-        if (bHex) swatches.brand = bHex;
-        if (aHex) swatches.accent = aHex;
-
-        const tokens = {};
-        for (const p of points) {
-            const c = t.colors.get(p.id);
-            const prop = `--${prefix}${kebab(p.label || String(p.id))}`;
-            tokens[prop] = c ? sp.formatLiteral(c, fmt) : null;
-        }
-
-        return {
-            id,
-            label: humanizeThemeId(id),
-            colorScheme,
-            isDefault: id === resolvedDefault,
-            attribute: id,
-            className: `theme-${id}`,
-            swatches,
-            tokens,
-        };
-    });
 
     return {
-        project,
-        defaultTheme: resolvedDefault,
-        prefix,
-        scope,
-        switchMode: modes,
-        css: cssFile,
-        themes: entries,
+      id,
+      label: humanizeThemeId(id),
+      colorScheme,
+      isDefault: id === resolvedDefault,
+      attribute: id,
+      className: `theme-${id}`,
+      swatches,
+      tokens,
     };
+  });
+
+  return {
+    project,
+    defaultTheme: resolvedDefault,
+    prefix,
+    scope,
+    switchMode: modes,
+    css: cssFile,
+    themes: entries,
+  };
 }
 
 /**
@@ -6693,70 +8548,70 @@ function emitManifest(sketch, result = null, options = {}) {
  * lightweight runtime helpers (`themes`, `themeIds`, `getTheme`, `applyTheme`).
  */
 function emitManifestJS(sketch, result = null, options = {}) {
-    const data = emitManifest(sketch, result, options);
-    const json = (v) => JSON.stringify(v, null, 2);
+  const data = emitManifest(sketch, result, options);
+  const json = (v) => JSON.stringify(v, null, 2);
 
-    return [
-        '// Generated by ThemeCAD — do not hand-edit.',
-        '// Re-generate from your .themecad.js source via the ThemeCAD CLI.',
-        '',
-        `export const project = ${JSON.stringify(data.project)};`,
-        `export const defaultTheme = ${JSON.stringify(data.defaultTheme)};`,
-        `export const prefix = ${JSON.stringify(data.prefix)};`,
-        `export const scope = ${JSON.stringify(data.scope)};`,
-        `export const switchMode = ${JSON.stringify(data.switchMode)};`,
-        `export const css = ${JSON.stringify(data.css)};`,
-        '',
-        `export const themes = ${json(data.themes)};`,
-        '',
-        'export const themeIds = themes.map((t) => t.id);',
-        '',
-        'export function getTheme(id) {',
-        '  return themes.find((t) => t.id === id) ?? null;',
-        '}',
-        '',
-        '/**',
-        ' * Apply a theme by id to a DOM element (defaults to document.documentElement).',
-        " * Pass null, '' or 'system' to clear explicit overrides and follow prefers-color-scheme.",
-        ' */',
-        "export function applyTheme(id, root = typeof document !== 'undefined' ? document.documentElement : null) {",
-        '  if (!root) return null;',
-        '  for (const t of themes) {',
-        '    root.classList?.remove(t.className);',
-        '  }',
-        "  if (!id || id === 'system' || id === 'auto') {",
-        "    root.removeAttribute?.('data-theme');",
-        "    if (root.style) root.style.colorScheme = '';",
-        '    return null;',
-        '  }',
-        '  const theme = getTheme(id);',
-        '  if (!theme) return null;',
-        "  if (switchMode.includes('attribute')) {",
-        "    root.setAttribute?.('data-theme', theme.attribute);",
-        '  }',
-        "  if (switchMode.includes('class')) {",
-        '    root.classList?.add(theme.className);',
-        '  }',
-        '  if (root.style) {',
-        '    root.style.colorScheme = theme.colorScheme;',
-        '  }',
-        '  return theme;',
-        '}',
-        '',
-        'export default {',
-        '  project,',
-        '  defaultTheme,',
-        '  prefix,',
-        '  scope,',
-        '  switchMode,',
-        '  css,',
-        '  themes,',
-        '  themeIds,',
-        '  getTheme,',
-        '  applyTheme,',
-        '};',
-        '',
-    ].join('\n');
+  return [
+    '// Generated by ThemeCAD — do not hand-edit.',
+    '// Re-generate from your .themecad.js source via the ThemeCAD CLI.',
+    '',
+    `export const project = ${JSON.stringify(data.project)};`,
+    `export const defaultTheme = ${JSON.stringify(data.defaultTheme)};`,
+    `export const prefix = ${JSON.stringify(data.prefix)};`,
+    `export const scope = ${JSON.stringify(data.scope)};`,
+    `export const switchMode = ${JSON.stringify(data.switchMode)};`,
+    `export const css = ${JSON.stringify(data.css)};`,
+    '',
+    `export const themes = ${json(data.themes)};`,
+    '',
+    'export const themeIds = themes.map((t) => t.id);',
+    '',
+    'export function getTheme(id) {',
+    '  return themes.find((t) => t.id === id) ?? null;',
+    '}',
+    '',
+    '/**',
+    ' * Apply a theme by id to a DOM element (defaults to document.documentElement).',
+    " * Pass null, '' or 'system' to clear explicit overrides and follow prefers-color-scheme.",
+    ' */',
+    "export function applyTheme(id, root = typeof document !== 'undefined' ? document.documentElement : null) {",
+    '  if (!root) return null;',
+    '  for (const t of themes) {',
+    '    root.classList?.remove(t.className);',
+    '  }',
+    "  if (!id || id === 'system' || id === 'auto') {",
+    "    root.removeAttribute?.('data-theme');",
+    "    if (root.style) root.style.colorScheme = '';",
+    '    return null;',
+    '  }',
+    '  const theme = getTheme(id);',
+    '  if (!theme) return null;',
+    "  if (switchMode.includes('attribute')) {",
+    "    root.setAttribute?.('data-theme', theme.attribute);",
+    '  }',
+    "  if (switchMode.includes('class')) {",
+    '    root.classList?.add(theme.className);',
+    '  }',
+    '  if (root.style) {',
+    '    root.style.colorScheme = theme.colorScheme;',
+    '  }',
+    '  return theme;',
+    '}',
+    '',
+    'export default {',
+    '  project,',
+    '  defaultTheme,',
+    '  prefix,',
+    '  scope,',
+    '  switchMode,',
+    '  css,',
+    '  themes,',
+    '  themeIds,',
+    '  getTheme,',
+    '  applyTheme,',
+    '};',
+    '',
+  ].join('\n');
 }
 
 __exp["humanizeThemeId"] = humanizeThemeId;
@@ -6772,20 +8627,35 @@ __exp["emitManifestJS"] = emitManifestJS;
 // (as `export default { ... }`, `export default () => ({ ... })`, or named
 // exports `pcad`, `project`, `output`, `preview`, `doc`).
 
-const THEME_JS_EXTENSIONS = Object.freeze(['.themecad.js', '.themecad.mjs', '.theme.js', '.theme.mjs', '.js', '.mjs']);
-const THEME_JS_MIMES = Object.freeze(['text/javascript', 'application/javascript', 'application/ecmascript']);
+const THEME_JS_EXTENSIONS = Object.freeze([
+  '.themecad.js',
+  '.themecad.mjs',
+  '.theme.js',
+  '.theme.mjs',
+  '.js',
+  '.mjs',
+]);
+const THEME_JS_MIMES = Object.freeze([
+  'text/javascript',
+  'application/javascript',
+  'application/ecmascript',
+]);
 
 const FORMATS = ['oklch', 'oklab', 'rgb', 'hex'];
 
 const asSwitchList = (v) => {
-    if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean);
-    if (typeof v === 'string') return v.split(',').map((x) => x.trim()).filter(Boolean);
-    return null;
+  if (Array.isArray(v)) return v.map((x) => String(x).trim()).filter(Boolean);
+  if (typeof v === 'string')
+    return v
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean);
+  return null;
 };
 
 const asSwitchString = (v) => {
-    const list = asSwitchList(v);
-    return list ? list.join(',') : undefined;
+  const list = asSwitchList(v);
+  return list ? list.join(',') : undefined;
 };
 
 /**
@@ -6793,13 +8663,16 @@ const asSwitchString = (v) => {
  * JavaScript theme module (as opposed to raw PCS, JSON, or HTML).
  */
 function isThemeModuleSource(text, name = '', contentType = '') {
-    const ct = String(contentType || '').toLowerCase();
-    if (ct.includes('javascript') || ct.includes('ecmascript')) return true;
-    const cleanName = String(name || '').split('?')[0].split('#')[0].toLowerCase();
-    if (/\.(m?js)$/i.test(cleanName)) return true;
-    const src = String(text ?? '').trimStart();
-    if (!src || src.startsWith('<') || src.startsWith('{')) return false;
-    return /(?:^|\n)\s*export\s+(?:default\b|const\b|let\b|var\b|function\b|async\b)/.test(src);
+  const ct = String(contentType || '').toLowerCase();
+  if (ct.includes('javascript') || ct.includes('ecmascript')) return true;
+  const cleanName = String(name || '')
+    .split('?')[0]
+    .split('#')[0]
+    .toLowerCase();
+  if (/\.(m?js)$/i.test(cleanName)) return true;
+  const src = String(text ?? '').trimStart();
+  if (!src || src.startsWith('<') || src.startsWith('{')) return false;
+  return /(?:^|\n)\s*export\s+(?:default\b|const\b|let\b|var\b|function\b|async\b)/.test(src);
 }
 
 /**
@@ -6808,91 +8681,115 @@ function isThemeModuleSource(text, name = '', contentType = '') {
  * with both `themeDoc` (browser UI) and the Node.js CLI.
  */
 async function normalizeThemeModule(mod, sourceName = '') {
-    if (!mod || typeof mod !== 'object') {
-        throw new TypeError(`Theme module${sourceName ? ` "${sourceName}"` : ''} did not export an object.`);
-    }
+  if (!mod || typeof mod !== 'object') {
+    throw new TypeError(
+      `Theme module${sourceName ? ` "${sourceName}"` : ''} did not export an object.`
+    );
+  }
 
-    let raw = 'default' in mod ? mod.default : mod;
-    if (typeof raw === 'function') {
-        raw = await raw();
-    }
-    if (!raw || typeof raw !== 'object') {
-        // Fall back to named exports if default wasn't an object.
-        raw = mod;
-    }
+  let raw = 'default' in mod ? mod.default : mod;
+  if (typeof raw === 'function') {
+    raw = await raw();
+  }
+  if (!raw || typeof raw !== 'object') {
+    // Fall back to named exports if default wasn't an object.
+    raw = mod;
+  }
 
-    const pcad = raw.pcad ?? raw.sketch ?? raw.script ?? mod.pcad ?? mod.sketch ?? mod.script ?? null;
-    if (pcad != null && typeof pcad !== 'string') {
-        throw new TypeError(`Theme module${sourceName ? ` "${sourceName}"` : ''}: "pcad" must be a string.`);
-    }
+  const pcad = raw.pcad ?? raw.sketch ?? raw.script ?? mod.pcad ?? mod.sketch ?? mod.script ?? null;
+  if (pcad != null && typeof pcad !== 'string') {
+    throw new TypeError(
+      `Theme module${sourceName ? ` "${sourceName}"` : ''}: "pcad" must be a string.`
+    );
+  }
 
-    const rawDoc = (raw.doc && typeof raw.doc === 'object') ? raw.doc : (mod.doc && typeof mod.doc === 'object' ? mod.doc : {});
-    const rawOut = (raw.output && typeof raw.output === 'object') ? raw.output : (mod.output && typeof mod.output === 'object' ? mod.output : {});
-    const rawPreview = (raw.preview && typeof raw.preview === 'object')
-        ? raw.preview
-        : (rawDoc.preview && typeof rawDoc.preview === 'object'
-            ? rawDoc.preview
-            : (mod.preview && typeof mod.preview === 'object' ? mod.preview : {}));
+  const rawDoc =
+    raw.doc && typeof raw.doc === 'object'
+      ? raw.doc
+      : mod.doc && typeof mod.doc === 'object'
+        ? mod.doc
+        : {};
+  const rawOut =
+    raw.output && typeof raw.output === 'object'
+      ? raw.output
+      : mod.output && typeof mod.output === 'object'
+        ? mod.output
+        : {};
+  const rawPreview =
+    raw.preview && typeof raw.preview === 'object'
+      ? raw.preview
+      : rawDoc.preview && typeof rawDoc.preview === 'object'
+        ? rawDoc.preview
+        : mod.preview && typeof mod.preview === 'object'
+          ? mod.preview
+          : {};
 
-    const project = raw.project ?? rawDoc.project ?? mod.project ?? undefined;
-    const prefix = rawOut.prefix ?? raw.prefix ?? rawDoc.prefix ?? undefined;
-    const formatRaw = rawOut.format ?? raw.format ?? rawDoc.format ?? undefined;
-    const format = formatRaw && FORMATS.includes(formatRaw) ? formatRaw : formatRaw;
-    const scope = rawOut.scope ?? raw.scope ?? rawDoc.scope ?? undefined;
-    const switchModeRaw = rawOut.switchMode ?? rawOut.switching ?? raw.switchMode ?? raw.switching ?? rawDoc.switchMode ?? undefined;
-    const switchMode = asSwitchString(switchModeRaw);
-    const defaultTheme = rawOut.defaultTheme ?? rawOut.default ?? raw.defaultTheme ?? rawDoc.defaultTheme ?? undefined;
-    const fallback = rawOut.fallback ?? raw.fallback ?? rawDoc.fallback ?? undefined;
+  const project = raw.project ?? rawDoc.project ?? mod.project ?? undefined;
+  const prefix = rawOut.prefix ?? raw.prefix ?? rawDoc.prefix ?? undefined;
+  const formatRaw = rawOut.format ?? raw.format ?? rawDoc.format ?? undefined;
+  const format = formatRaw && FORMATS.includes(formatRaw) ? formatRaw : formatRaw;
+  const scope = rawOut.scope ?? raw.scope ?? rawDoc.scope ?? undefined;
+  const switchModeRaw =
+    rawOut.switchMode ??
+    rawOut.switching ??
+    raw.switchMode ??
+    raw.switching ??
+    rawDoc.switchMode ??
+    undefined;
+  const switchMode = asSwitchString(switchModeRaw);
+  const defaultTheme =
+    rawOut.defaultTheme ?? rawOut.default ?? raw.defaultTheme ?? rawDoc.defaultTheme ?? undefined;
+  const fallback = rawOut.fallback ?? raw.fallback ?? rawDoc.fallback ?? undefined;
 
-    const output = {
-        css: rawOut.css ?? raw.outputCssPath ?? rawDoc.outputCssPath ?? undefined,
-        manifest: rawOut.manifest ?? raw.outputManifestPath ?? rawDoc.outputManifestPath ?? undefined,
-        tokens: rawOut.tokens ?? raw.outputTokensPath ?? rawDoc.outputTokensPath ?? undefined,
-        guide: rawOut.guide ?? raw.outputGuidePath ?? rawDoc.outputGuidePath ?? undefined,
-        prefix,
-        format,
-        scope,
-        switchMode,
-        defaultTheme,
-        fallback: fallback !== undefined ? Boolean(fallback) : undefined,
-    };
+  const output = {
+    css: rawOut.css ?? raw.outputCssPath ?? rawDoc.outputCssPath ?? undefined,
+    manifest: rawOut.manifest ?? raw.outputManifestPath ?? rawDoc.outputManifestPath ?? undefined,
+    tokens: rawOut.tokens ?? raw.outputTokensPath ?? rawDoc.outputTokensPath ?? undefined,
+    guide: rawOut.guide ?? raw.outputGuidePath ?? rawDoc.outputGuidePath ?? undefined,
+    prefix,
+    format,
+    scope,
+    switchMode,
+    defaultTheme,
+    fallback: fallback !== undefined ? Boolean(fallback) : undefined,
+  };
 
-    const preview = {};
-    if (typeof rawPreview.html === 'string') preview.html = rawPreview.html;
-    if (typeof rawPreview.css === 'string') preview.css = rawPreview.css;
+  const preview = {};
+  if (typeof rawPreview.html === 'string') preview.html = rawPreview.html;
+  if (typeof rawPreview.css === 'string') preview.css = rawPreview.css;
 
-    const doc = {
-        ...rawDoc,
-    };
-    if (project !== undefined) doc.project = String(project);
-    if (output.css !== undefined) doc.outputCssPath = String(output.css);
-    if (output.manifest !== undefined) doc.outputManifestPath = String(output.manifest);
-    if (output.tokens !== undefined) doc.outputTokensPath = String(output.tokens);
-    if (output.guide !== undefined) doc.outputGuidePath = String(output.guide);
-    if (output.prefix !== undefined) doc.prefix = String(output.prefix);
-    if (output.format !== undefined) doc.format = String(output.format);
-    if (output.scope !== undefined) doc.scope = String(output.scope);
-    if (output.switchMode !== undefined) doc.switchMode = output.switchMode;
-    if (output.defaultTheme !== undefined) doc.defaultTheme = String(output.defaultTheme);
-    if (output.fallback !== undefined) doc.fallback = output.fallback;
-    if (Object.keys(preview).length > 0) {
-        doc.preview = {...(rawDoc.preview ?? {}), ...preview};
-    }
+  const doc = {
+    ...rawDoc,
+  };
+  if (project !== undefined) doc.project = String(project);
+  if (output.css !== undefined) doc.outputCssPath = String(output.css);
+  if (output.manifest !== undefined) doc.outputManifestPath = String(output.manifest);
+  if (output.tokens !== undefined) doc.outputTokensPath = String(output.tokens);
+  if (output.guide !== undefined) doc.outputGuidePath = String(output.guide);
+  if (output.prefix !== undefined) doc.prefix = String(output.prefix);
+  if (output.format !== undefined) doc.format = String(output.format);
+  if (output.scope !== undefined) doc.scope = String(output.scope);
+  if (output.switchMode !== undefined) doc.switchMode = output.switchMode;
+  if (output.defaultTheme !== undefined) doc.defaultTheme = String(output.defaultTheme);
+  if (output.fallback !== undefined) doc.fallback = output.fallback;
+  if (Object.keys(preview).length > 0) {
+    doc.preview = { ...(rawDoc.preview ?? {}), ...preview };
+  }
 
-    return {
-        project: doc.project ?? null,
-        pcad: pcad != null ? String(pcad) : null,
-        output,
-        preview,
-        doc,
-    };
+  return {
+    project: doc.project ?? null,
+    pcad: pcad != null ? String(pcad) : null,
+    output,
+    preview,
+    doc,
+  };
 }
 
 const escTemplate = (s) =>
-    String(s ?? '')
-        .replace(/\\/g, '\\\\')
-        .replace(/`/g, '\\`')
-        .replace(/\$\{/g, '\\${');
+  String(s ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/`/g, '\\`')
+    .replace(/\$\{/g, '\\${');
 
 const formatTemplateLiteral = (s) => '`' + escTemplate(String(s ?? '').replace(/\s+$/, '')) + '`';
 
@@ -6902,65 +8799,66 @@ const formatTemplateLiteral = (s) => '`' + escTemplate(String(s ?? '').replace(/
  * Node.js CLI.
  */
 function formatThemeModule(pcad, doc = {}) {
-    const d = doc ?? {};
-    const switchList = asSwitchList(d.switchMode) ?? ['media', 'attribute'];
-    const outputEntries = [];
-    if (d.outputCssPath) outputEntries.push(`    css: ${JSON.stringify(d.outputCssPath)},`);
-    if (d.outputManifestPath) outputEntries.push(`    manifest: ${JSON.stringify(d.outputManifestPath)},`);
-    if (d.outputTokensPath) outputEntries.push(`    tokens: ${JSON.stringify(d.outputTokensPath)},`);
-    if (d.outputGuidePath) outputEntries.push(`    guide: ${JSON.stringify(d.outputGuidePath)},`);
-    outputEntries.push(`    prefix: ${JSON.stringify(d.prefix ?? 'color-')},`);
-    outputEntries.push(`    format: ${JSON.stringify(d.format ?? 'oklch')},`);
-    outputEntries.push(`    scope: ${JSON.stringify(d.scope ?? ':root')},`);
-    outputEntries.push(`    switchMode: ${JSON.stringify(switchList)},`);
-    if (d.defaultTheme) outputEntries.push(`    defaultTheme: ${JSON.stringify(d.defaultTheme)},`);
-    if (d.fallback) outputEntries.push(`    fallback: true,`);
+  const d = doc ?? {};
+  const switchList = asSwitchList(d.switchMode) ?? ['media', 'attribute'];
+  const outputEntries = [];
+  if (d.outputCssPath) outputEntries.push(`    css: ${JSON.stringify(d.outputCssPath)},`);
+  if (d.outputManifestPath)
+    outputEntries.push(`    manifest: ${JSON.stringify(d.outputManifestPath)},`);
+  if (d.outputTokensPath) outputEntries.push(`    tokens: ${JSON.stringify(d.outputTokensPath)},`);
+  if (d.outputGuidePath) outputEntries.push(`    guide: ${JSON.stringify(d.outputGuidePath)},`);
+  outputEntries.push(`    prefix: ${JSON.stringify(d.prefix ?? 'color-')},`);
+  outputEntries.push(`    format: ${JSON.stringify(d.format ?? 'oklch')},`);
+  outputEntries.push(`    scope: ${JSON.stringify(d.scope ?? ':root')},`);
+  outputEntries.push(`    switchMode: ${JSON.stringify(switchList)},`);
+  if (d.defaultTheme) outputEntries.push(`    defaultTheme: ${JSON.stringify(d.defaultTheme)},`);
+  if (d.fallback) outputEntries.push(`    fallback: true,`);
 
-    const lines = [
-        '// ThemeCAD theme module — load in the ThemeCAD UI (Open… or ?src=<url>)',
-        '// or solve directly to CSS with: node themecad.mjs solve <this-file>',
-        'export default {',
-        `  project: ${JSON.stringify(d.project || 'My app')},`,
-        '',
-        '  output: {',
-        ...outputEntries,
-        '  },',
-        '',
-        `  pcad: ${formatTemplateLiteral(pcad)},`,
-    ];
+  const lines = [
+    '// ThemeCAD theme module — load in the ThemeCAD UI (Open… or ?src=<url>)',
+    '// or solve directly to CSS with: node themecad.mjs solve <this-file>',
+    'export default {',
+    `  project: ${JSON.stringify(d.project || 'My app')},`,
+    '',
+    '  output: {',
+    ...outputEntries,
+    '  },',
+    '',
+    `  pcad: ${formatTemplateLiteral(pcad)},`,
+  ];
 
-    const hasPreviewHtml = typeof d.preview?.html === 'string' && d.preview.html.trim().length > 0;
-    const hasPreviewCss = typeof d.preview?.css === 'string' && d.preview.css.trim().length > 0;
-    if (hasPreviewHtml || hasPreviewCss) {
-        lines.push('', '  preview: {');
-        if (hasPreviewHtml) lines.push(`    html: ${formatTemplateLiteral(d.preview.html)},`);
-        if (hasPreviewCss) lines.push(`    css: ${formatTemplateLiteral(d.preview.css)},`);
-        lines.push('  },');
-    }
+  const hasPreviewHtml = typeof d.preview?.html === 'string' && d.preview.html.trim().length > 0;
+  const hasPreviewCss = typeof d.preview?.css === 'string' && d.preview.css.trim().length > 0;
+  if (hasPreviewHtml || hasPreviewCss) {
+    lines.push('', '  preview: {');
+    if (hasPreviewHtml) lines.push(`    html: ${formatTemplateLiteral(d.preview.html)},`);
+    if (hasPreviewCss) lines.push(`    css: ${formatTemplateLiteral(d.preview.css)},`);
+    lines.push('  },');
+  }
 
-    const proseKeys = [
-        'summary',
-        'replacements',
-        'plumbing',
-        'alpha',
-        'skip',
-        'order',
-        'findings',
-        'inventory',
-        'tokenMap',
-        'relations',
-        'expected',
-    ];
-    const docEntries = proseKeys
-        .filter((k) => typeof d[k] === 'string' && d[k].trim().length > 0)
-        .map((k) => `    ${k}: ${formatTemplateLiteral(d[k])},`);
+  const proseKeys = [
+    'summary',
+    'replacements',
+    'plumbing',
+    'alpha',
+    'skip',
+    'order',
+    'findings',
+    'inventory',
+    'tokenMap',
+    'relations',
+    'expected',
+  ];
+  const docEntries = proseKeys
+    .filter((k) => typeof d[k] === 'string' && d[k].trim().length > 0)
+    .map((k) => `    ${k}: ${formatTemplateLiteral(d[k])},`);
 
-    if (docEntries.length > 0) {
-        lines.push('', '  doc: {', ...docEntries, '  },');
-    }
+  if (docEntries.length > 0) {
+    lines.push('', '  doc: {', ...docEntries, '  },');
+  }
 
-    lines.push('};', '');
-    return lines.join('\n');
+  lines.push('};', '');
+  return lines.join('\n');
 }
 
 __exp["isThemeModuleSource"] = isThemeModuleSource;

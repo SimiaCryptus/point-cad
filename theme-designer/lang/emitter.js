@@ -136,6 +136,7 @@ export function emitWithMap(
   const macrosList = Array.isArray(sketch.macros) ? sketch.macros : [];
   const macroCallsList = Array.isArray(sketch.macroCalls) ? sketch.macroCalls : [];
   const scenariosList = Array.isArray(sketch.scenarios) ? sketch.scenarios : [];
+  const pathsList = Array.isArray(sketch.paths) ? sketch.paths : [];
   const pointIdent = identMap(pointsList, 'label', extraReserved);
   const varIdent = identMap(varsList, 'name', extraReserved);
   const kindOf = (type) =>
@@ -251,6 +252,21 @@ export function emitWithMap(
       add(`  var ${v ? varIdent.get(v.id) : ref} = ${fmtNum(value)}`);
     }
     add('}');
+  }
+
+  if (pathsList.length) add('');
+  for (const pathRec of pathsList) {
+    const parts = ['path', pathRec.id, (pathRec.scenarios ?? []).join(' -> ')];
+    if (pathRec.closed) parts.push('closed');
+    if (pathRec.tolerance != null) parts.push(`tolerance ${fmtNum(pathRec.tolerance)}`);
+    if (pathRec.variableTolerance != null)
+      parts.push(`var-tolerance ${fmtNum(pathRec.variableTolerance)}`);
+    if (pathRec.residualTolerance != null)
+      parts.push(`residual-tolerance ${fmtNum(pathRec.residualTolerance)}`);
+    if (pathRec.maxDepth != null) parts.push(`max-depth ${pathRec.maxDepth}`);
+    if (pathRec.maxKeyframes != null) parts.push(`max-keyframes ${pathRec.maxKeyframes}`);
+    if (pathRec.sharedPolicy) parts.push(`shared ${pathRec.sharedPolicy}`);
+    add(parts.join(' '), `path:${pathRec.id}`);
   }
 
   add('');

@@ -3,14 +3,17 @@
 import {
   adoptSolution,
   alignSketchFrame,
+  applyPathSample,
   buildProblem,
   cloneDeep,
   createSketch,
   evaluateConstraints,
   fromJSON,
+  refinePathAsync,
   registry as defaultRegistry,
   removeEntity,
   resetSolution,
+  samplePath,
   sniffFormat,
   toJSON,
   validateSketch,
@@ -23,6 +26,7 @@ import { createPointsPanel } from './panels/points.js';
 import { createConstraintsPanel } from './panels/constraints.js';
 import { createScriptPanel } from './panels/script.js';
 import { createSolvePanel } from './panels/solve.js';
+import { createPathPanel } from './panels/path.js';
 
 const PANELS = {
   variables: createVariablesPanel,
@@ -30,6 +34,7 @@ const PANELS = {
   constraints: createConstraintsPanel,
   script: createScriptPanel,
   solve: createSolvePanel,
+  path: createPathPanel,
 };
 const TITLES = {
   variables: 'Variables',
@@ -37,8 +42,9 @@ const TITLES = {
   constraints: 'Constraints',
   script: 'Script',
   solve: 'Solve',
+  path: 'Path',
 };
-const DEFAULT_PANELS = 'variables,points,constraints,script,solve';
+const DEFAULT_PANELS = 'variables,points,constraints,script,solve,path';
 const DEFAULT_OPEN = 'constraints,solve';
 const SRC_PARAM_KEYS = ['src', 'url', 'file', 'pcad', 'tcad'];
 
@@ -56,6 +62,9 @@ export class PointCad extends HTMLElement {
     this._sketch = createSketch();
     this._result = null;
     this._activeScenario = null;
+    this._pathResult = null;
+    this._pathU = 0;
+    this._pathSample = null;
     this._selection = new Set();
     this._pick = null;
     this._windows = new Map(); // name -> { name, panel, btn, open, x, y, index }
@@ -85,12 +94,53 @@ export class PointCad extends HTMLElement {
     this._sketch = createSketch(value ?? {});
     this._result = null;
     this._activeScenario = null;
+    this._pathResult = null;
+    this._pathU = 0;
+    this._pathSample = null;
     this._selection.clear();
     this._commit('set');
   }
 
   get result() {
     return this._result;
+  }
+
+  get pathResult() {
+    return this._pathResult;
+  }
+
+  get pathParam() {
+    return this._pathU;
+  }
+
+  async refinePath(pathSpec, options = {}) {
+    const res = await refinePathAsync(this._sketch, pathSpec, this.registry, options);
+    this.setPathResult(res);
+    return res;
+  }
+
+  setPathResult(res) {
+    this._pathResult = res ?? null;
+    this._pathU = 0;
+    this._pathSample = null;
+    if (this._pathResult) {
+      this.setPathParam(0);
+    } else {
+      this._refresh();
+    }
+    this._dispatch('pointcad:path', { pathResult: this._pathResult });
+  }
+
+  setPathParam(u) {
+    if (!this._pathResult) return null;
+    const clamped = Math.max(0, Math.min(1, Number(u) || 0));
+    this._pathU = clamped;
+    const space = this.registry.getSpace(this._sketch.space);
+    this._pathSample = samplePath(this._pathResult, clamped, space);
+    applyPathSample(this._sketch, this._pathSample);
+    this._refresh();
+    this._dispatch('pointcad:path-sample', { u: clamped, sample: this._pathSample });
+    return this._pathSample;
   }
 
   /**
@@ -448,8 +498,20 @@ export class PointCad extends HTMLElement {
         return self._activeScenario;
       },
       setActiveScenario: (id) => {
+        self._pathSample = null;
         self.activeScenario = id;
       },
+      get pathResult() {
+        return self._pathResult;
+      },
+      get pathU() {
+        return self._pathU;
+      },
+      get pathSample() {
+        return self._pathSample;
+      },
+      setPathResult: (res) => self.setPathResult(res),
+      setPathParam: (u) => self.setPathParam(u),
       getSpace: () => self.registry.getSpace(self._sketch.space),
       evaluate: () => evaluateConstraints(self._sketch, self.registry),
       commit: (reason) => self._commit(reason),

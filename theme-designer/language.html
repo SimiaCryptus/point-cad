@@ -1,327 +1,266 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ThemeCAD — Language Guide (OKLab)</title>
-    <meta
-      name="description"
-      content="Complete reference for the ThemeCAD colour constraint language: OKLab coordinates, colour literals, variables, point roles, contrast/gamut constraints, and themes."
-    />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="text/markdown" href="./language.md" />
-    <link rel="stylesheet" href="./ui-tokens.css" />
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem('pcad-ui-theme');
-          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
-        } catch (e) {}
-      })();
-    </script>
-    <style>
-      :root {
-        --bg: var(--color-canvas);
-        --surface: var(--color-surface-1);
-        --surface-2: var(--color-surface-2);
-        --surface-3: var(--color-surface-3);
-        --border: var(--color-border);
-        --text: var(--color-text);
-        --muted: var(--color-text-muted);
-        --link: var(--color-link);
-        --code-bg: var(--color-surface-2);
-      }
-      * {
-        box-sizing: border-box;
-      }
-      html,
-      body {
-        margin: 0;
-        padding: 0;
-        background: var(--bg);
-        color: var(--text);
-        font:
-          15px/1.65 'Inter',
-          system-ui,
-          -apple-system,
-          sans-serif;
-      }
-      header {
-        position: sticky;
-        top: 0;
-        z-index: 10;
-        display: flex;
-        gap: 16px;
-        align-items: center;
-        flex-wrap: wrap;
-        padding: 10px 24px;
-        background: var(--surface);
-        border-bottom: 1px solid var(--border);
-      }
-      header a {
-        color: var(--muted);
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 500;
-      }
-      header a.brand {
-        color: var(--text);
-        font-weight: 700;
-        margin-right: auto;
-      }
-      header a:hover,
-      header a.active {
-        color: var(--link);
-      }
-      .docs-menu {
-        position: relative;
-      }
-      .docs-menu summary {
-        list-style: none;
-        padding: 4px 10px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--surface-2);
-        color: var(--text);
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-        user-select: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .docs-menu summary::-webkit-details-marker {
-        display: none;
-      }
-      .docs-menu summary::after {
-        content: '▾';
-        font-size: 11px;
-        color: var(--muted);
-      }
-      .docs-menu summary:hover,
-      .docs-menu[open] summary {
-        border-color: var(--link);
-        color: var(--link);
-      }
-      .docs-dropdown {
-        position: absolute;
-        right: 0;
-        top: calc(100% + 6px);
-        min-width: 210px;
-        padding: 6px;
-        background: var(--surface-2);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        z-index: 100;
-      }
-      .docs-dropdown a,
-      .docs-dropdown .theme-option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 6px 10px;
-        border: 0;
-        border-radius: 5px;
-        background: transparent;
-        color: var(--text);
-        font: 13px/1.4 inherit;
-        text-align: left;
-        white-space: nowrap;
-        cursor: pointer;
-      }
-      .docs-dropdown a:hover,
-      .docs-dropdown .theme-option:hover {
-        background: var(--surface-3);
-        color: var(--link);
-      }
-      .docs-dropdown a.active,
-      .docs-dropdown .theme-option.active {
-        background: color-mix(in oklab, var(--color-brand) 16%, transparent);
-        color: var(--link);
-        font-weight: 600;
-      }
-      .theme-dot {
-        width: 10px;
-        height: 10px;
-        border-radius: 50%;
-        border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
-        flex: none;
-      }
-      .theme-chips {
-        display: inline-flex;
-        gap: 2px;
-        flex: none;
-      }
-      .theme-chips i {
-        display: block;
-        width: 10px;
-        height: 10px;
-        border-radius: 3px;
-        border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
-      }
-      .docs-dropdown .menu-sep {
-        height: 1px;
-        background: var(--border);
-        margin: 4px 0;
-      }
-      header a.raw-md {
-        padding: 3px 10px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        background: var(--surface-2);
-        color: var(--text);
-        font-family: ui-monospace, Menlo, Consolas, monospace;
-        font-size: 12px;
-      }
-      header a.raw-md:hover {
-        border-color: var(--link);
-        color: var(--link);
-      }
-      .layout {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 32px 24px 64px;
-        display: grid;
-        grid-template-columns: 220px minmax(0, 1fr);
-        gap: 40px;
-        align-items: start;
-      }
-      @media (max-width: 860px) {
-        .layout {
-          grid-template-columns: 1fr;
-          gap: 24px;
-        }
-        .toc {
-          position: static !important;
-        }
-      }
-      .toc {
-        position: sticky;
-        top: 64px;
-        padding: 14px 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        font-size: 13px;
-      }
-      .toc h2 {
-        margin: 0 0 8px;
-        font-size: 12px;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--muted);
-      }
-      .toc ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-      }
-      .toc li {
-        margin: 5px 0;
-      }
-      .toc a {
-        color: var(--muted);
-        text-decoration: none;
-      }
-      .toc a:hover {
-        color: var(--link);
-      }
-      article {
-        min-width: 0;
-      }
-      article h1 {
-        font-size: 28px;
-        margin: 0 0 12px;
-        line-height: 1.25;
-      }
-      article h2 {
-        font-size: 21px;
-        margin: 36px 0 12px;
-        padding-bottom: 6px;
-        border-bottom: 1px solid var(--border);
-      }
-      article h3 {
-        font-size: 16px;
-        margin: 24px 0 8px;
-      }
-      article p {
-        margin: 0 0 14px;
-      }
-      article a {
-        color: var(--link);
-      }
-      article ul,
-      article ol {
-        margin: 0 0 16px;
-        padding-left: 24px;
-      }
-      article li {
-        margin: 5px 0;
-      }
-      article hr {
-        border: 0;
-        border-top: 1px solid var(--border);
-        margin: 28px 0;
-      }
-      code {
-        font-family: ui-monospace, Menlo, Consolas, monospace;
-        font-size: 0.88em;
-        background: var(--code-bg);
-        padding: 2px 6px;
-        border-radius: 4px;
-        border: 1px solid var(--border);
-      }
-      pre {
-        margin: 0 0 18px;
-        padding: 14px 16px;
-        background: var(--surface);
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        overflow-x: auto;
-        line-height: 1.5;
-      }
-      pre code {
-        background: none;
-        border: 0;
-        padding: 0;
-        font-size: 13px;
-      }
-      .table-wrap {
-        overflow-x: auto;
-        margin: 0 0 18px;
-      }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 14px;
-      }
-      th,
-      td {
-        text-align: left;
-        padding: 8px 12px;
-        border: 1px solid var(--border);
-        vertical-align: top;
-      }
-      th {
-        background: var(--surface);
-        font-weight: 600;
-      }
-    </style>
-  </head>
-  <body>
-    <header>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ThemeCAD — Language Guide (OKLab)</title>
+  <meta name="description" content="Complete reference for the ThemeCAD colour constraint language: OKLab coordinates, colour literals, variables, point roles, contrast/gamut constraints, and themes."/>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
+  <link rel="alternate" type="text/markdown" href="./language.md"/>
+  <link rel="stylesheet" href="./ui-tokens.css"/>
+  <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <style>
+    :root {
+      --bg: var(--color-canvas);
+      --surface: var(--color-surface-1);
+      --surface-2: var(--color-surface-2);
+      --surface-3: var(--color-surface-3);
+      --border: var(--color-border);
+      --text: var(--color-text);
+      --muted: var(--color-text-muted);
+      --link: var(--color-link);
+      --code-bg: var(--color-surface-2);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.65 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    header a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    header a.brand {
+      color: var(--text);
+      font-weight: 700;
+      margin-right: auto;
+    }
+    header a:hover, header a.active {
+      color: var(--link);
+    }
+    .docs-menu {
+      position: relative;
+    }
+    .docs-menu summary {
+      list-style: none;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .docs-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .docs-menu summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .docs-menu summary:hover,
+    .docs-menu[open] summary {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .docs-dropdown {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 210px;
+      padding: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 100;
+    }
+    .docs-dropdown a,
+    .docs-dropdown .theme-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      font: 13px/1.4 inherit;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .docs-dropdown a:hover,
+    .docs-dropdown .theme-option:hover {
+      background: var(--surface-3);
+      color: var(--link);
+    }
+    .docs-dropdown a.active,
+    .docs-dropdown .theme-option.active {
+      background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+      color: var(--link);
+      font-weight: 600;
+    }
+    .theme-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+      flex: none;
+    }
+    .theme-chips {
+      display: inline-flex;
+      gap: 2px;
+      flex: none;
+    }
+    .theme-chips i {
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid color-mix(in oklab, var(--text) 20%, transparent);
+    }
+    .docs-dropdown .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+    header a.raw-md {
+      padding: 3px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    header a.raw-md:hover {
+      border-color: var(--link);
+      color: var(--link);
+    }
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; gap: 24px; }
+      .toc { position: static !important; }
+    }
+    .toc {
+      position: sticky;
+      top: 64px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .toc h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .toc ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .toc li { margin: 5px 0; }
+    .toc a { color: var(--muted); text-decoration: none; }
+    .toc a:hover { color: var(--link); }
+    article { min-width: 0; }
+    article h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.25; }
+    article h2 { font-size: 21px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 16px; margin: 24px 0 8px; }
+    article p { margin: 0 0 14px; }
+    article a { color: var(--link); }
+    article ul, article ol { margin: 0 0 16px; padding-left: 24px; }
+    article li { margin: 5px 0; }
+    article hr { border: 0; border-top: 1px solid var(--border); margin: 28px 0; }
+    code {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    pre {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow-x: auto;
+      line-height: 1.5;
+    }
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: 13px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 0 18px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
       <a class="brand" href="./index.html">Theme CAD</a>
       <details class="docs-menu" id="theme-menu">
-        <summary title="Switch UI colour theme (powered by ThemeCAD)">
-          <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
-        </summary>
+        <summary title="Switch UI colour theme (powered by ThemeCAD)"><span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span></summary>
         <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
       </details>
       <details class="docs-menu" id="docs-menu">
@@ -333,621 +272,96 @@
           <a href="./pointcad-language.html">Point-CAD Language</a>
         </nav>
       </details>
-      <a class="raw-md" href="./language.md" title="Raw Markdown source (ideal for AI agents)"
-        >Raw .md</a
-      >
-    </header>
-    <div class="layout">
-      <nav class="toc" aria-label="On this page">
-        <h2>Contents</h2>
-        <ul>
-          <li><a href="#1-mental-model">1. Mental Model</a></li>
-          <li><a href="#2-syntax-literals">2. Syntax &amp; Literals</a></li>
-          <li><a href="#3-header-metadata-statements">3. Header &amp; Metadata Statements</a></li>
-          <li><a href="#4-variables">4. Variables</a></li>
-          <li><a href="#5-points-roles">5. Points &amp; Roles</a></li>
-          <li><a href="#6-constraint-kinds">6. Constraint Kinds</a></li>
-          <li><a href="#7-targets-modifiers">7. Targets &amp; Modifiers</a></li>
-          <li><a href="#8-themes-scenarios">8. Themes (Scenarios)</a></li>
-          <li>
-            <a href="#9-macros-solver-view-directives">9. Macros, Solver &amp; View Directives</a>
-          </li>
-          <li><a href="#10-common-design-patterns">10. Common Design Patterns</a></li>
-          <li><a href="#11-pitfalls-troubleshooting">11. Pitfalls &amp; Troubleshooting</a></li>
-        </ul>
-      </nav>
-      <article>
-        <h1 id="themecad-language-guide-pcs">ThemeCAD — Language Guide (PCS)</h1>
-        <p>
-          <em>For humans and AI coding agents.</em> Complete specification of the Point-CAD Sketch
-          (PCS) constraint language used inside <code>.themecad.js</code> modules (<code>pcad</code>
-          field) and <code>.tcad</code> / <code>.pcad</code> files.
-        </p>
-        <ul>
-          <li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li>
-          <li>
-            <strong>ThemeCAD Onboarding &amp; CLI Reference:</strong>
-            <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html"
-              >HTML</a
-            >)
-          </li>
-          <li>
-            <strong>Point-CAD Language Reference (core PCS / 3D geometry):</strong>
-            <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a
-              href="./pointcad-language.html"
-              >HTML</a
-            >)
-          </li>
-          <li>
-            <strong>Point-CAD CLI Reference:</strong>
-            <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html"
-              >HTML</a
-            >)
-          </li>
-          <li>
-            <strong>This page (Markdown / HTML):</strong>
-            <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)
-          </li>
-        </ul>
-        <hr />
-        <h2 id="1-mental-model">1. Mental Model</h2>
-        <p>Instead of picking every hex colour by hand, a ThemeCAD sketch declares:</p>
-        <ol>
-          <li>
-            <strong>Points</strong> in perceptual <strong>OKLab / OKLCH</strong> colour space — a
-            few fixed <em>anchors</em> (<code>canvas</code>, <code>brand</code>) and
-            <em>orientation points</em> (<code>warmth</code>, <code>readingGray</code>), plus free
-            <em>derived</em> tokens (<code>surface1</code>, <code>text</code>,
-            <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, …).
-          </li>
-          <li>
-            <strong>Variables</strong> — named numbers that can be fixed (<code>locked</code>), free
-            per theme, or free and <code>shared</code> across all themes.
-          </li>
-          <li>
-            <strong>Constraints</strong> — relationships between points (lightness steps, shared
-            hue/chroma families, WCAG/APCA contrast floors, sRGB gamut bounds, soft proximity
-            objectives).
-          </li>
-          <li>
-            <strong>Themes</strong> (<code>theme NAME { ... }</code>) — scenarios that override
-            anchors, orientation points, variables, and seeds while sharing the same structural
-            rules.
-          </li>
-        </ol>
-        <p>
-          A Gauss-Newton least-squares solver adjusts every free point and free variable
-          simultaneously until all constraints are satisfied (residual <code>-&gt; 0</code>).
-        </p>
-        <h3 id="oklab-oklch-coordinates">OKLab / OKLCH Coordinates</h3>
-        <ul>
-          <li>
-            <strong><code>L</code> (Lightness):</strong> <code>0</code> (black) to
-            <code>1</code> (white). In <code>oklch(L% C H)</code> literals, <code>L%</code> is a
-            percentage (<code>0%</code>..<code>100%</code>), while numeric constraints
-            (<code>L</code>, <code>dL</code>, variables) use the <code>0..1</code> scale (e.g.
-            <code>0.98</code> = <code>98%</code>, <code>-0.04</code> = <code>-4%</code>).
-          </li>
-          <li>
-            <strong><code>C</code> (Chroma):</strong> <code>&gt;= 0</code> (typically
-            <code>0</code> for pure gray up to <code>~0.32</code> for vivid sRGB colours).
-          </li>
-          <li>
-            <strong><code>H</code> (Hue):</strong> degrees in <code>[0, 360)</code>. Hue differences
-            (<code>dH</code>) are measured along the shortest signed arc in
-            <code>(-180, 180]</code>.
-          </li>
-          <li>
-            <strong><code>(L, a, b)</code>:</strong> Cartesian OKLab coordinates (<code>L</code> in
-            <code>0..1</code>, <code>a</code> green–red, <code>b</code> blue–yellow).
-          </li>
-        </ul>
-        <hr />
-        <h2 id="2-syntax-literals">2. Syntax &amp; Literals</h2>
-        <ul>
-          <li><strong>Line-oriented:</strong> one statement per line. Blank lines are ignored.</li>
-          <li><strong>Comments:</strong> <code># ...</code> to end of line.</li>
-          <li>
-            <strong>Identifiers:</strong> <code>[A-Za-z_][A-Za-z0-9_]*</code>. Avoid reserved
-            keywords (<code>space</code>, <code>units</code>, <code>var</code>, <code>point</code>,
-            <code>theme</code>, <code>scenario</code>, <code>gamut</code>, <code>project</code>,
-            <code>template</code>, <code>output</code>, <code>def</code>, <code>solver</code>,
-            <code>view</code>, <code>at</code>, <code>locked</code>, <code>shared</code>,
-            <code>weight</code>, <code>note</code>, <code>disabled</code>, <code>enabled</code>,
-            <code>id</code>, <code>min</code>, <code>max</code>).
-          </li>
-          <li>
-            <strong>Strings:</strong> double-quoted <code>&quot;...&quot;</code> (supports
-            <code>\&quot;</code>, <code>\\</code>, <code>\n</code>).
-          </li>
-          <li>
-            <strong>Numbers:</strong> signed decimals or scientific notation (<code>-0.04</code>,
-            <code>4.5</code>, <code>1e-6</code>).
-          </li>
-        </ul>
-        <h3 id="colour-literals">Colour Literals</h3>
-        <p>
-          Anywhere a point position is expected (<code>point NAME at LITERAL</code> or inside
-          <code>theme NAME { NAME at LITERAL }</code>), PCS accepts:
-        </p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Format</th>
-                <th>Example</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>OKLCH</td>
-                <td><code>oklch(98% 0.005 90)</code></td>
-                <td>
-                  <code>L</code> in <code>%</code> (or <code>0..1</code>), <code>C &gt;= 0</code>,
-                  <code>H</code> in degrees
-                </td>
-              </tr>
-              <tr>
-                <td>Hex</td>
-                <td><code>#3b5bdb</code> or <code>#36c</code></td>
-                <td>6-digit or 3-digit sRGB hex</td>
-              </tr>
-              <tr>
-                <td>RGB</td>
-                <td><code>rgb(59 91 219)</code> or <code>rgb(59, 91, 219)</code></td>
-                <td>Channels <code>0..255</code></td>
-              </tr>
-              <tr>
-                <td>HSL</td>
-                <td><code>hsl(228 69% 55%)</code></td>
-                <td>Hue in degrees, <code>s%</code>, <code>l%</code></td>
-              </tr>
-              <tr>
-                <td>Cartesian OKLab</td>
-                <td><code>(0.525, -0.02, -0.19)</code></td>
-                <td>Raw <code>(L, a, b)</code> tuple</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <hr />
-        <h2 id="3-header-metadata-statements">3. Header &amp; Metadata Statements</h2>
-        <p>Place these at the top of the sketch:</p>
-        <pre><code class="language-pcad">space oklab
+      <a class="raw-md" href="./language.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
+  </header>
+  <div class="layout">
+    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-mental-model">1. Mental Model</a></li><li><a href="#2-syntax-literals">2. Syntax &amp; Literals</a></li><li><a href="#3-header-metadata-statements">3. Header &amp; Metadata Statements</a></li><li><a href="#4-variables">4. Variables</a></li><li><a href="#5-points-roles">5. Points &amp; Roles</a></li><li><a href="#6-constraint-kinds">6. Constraint Kinds</a></li><li><a href="#7-targets-modifiers">7. Targets &amp; Modifiers</a></li><li><a href="#8-themes-scenarios">8. Themes (Scenarios)</a></li><li><a href="#9-macros-solver-view-directives">9. Macros, Solver &amp; View Directives</a></li><li><a href="#10-common-design-patterns">10. Common Design Patterns</a></li><li><a href="#11-pitfalls-troubleshooting">11. Pitfalls &amp; Troubleshooting</a></li><li><a href="#continuous-theme-transitions-path-css-keyframes">Continuous Theme Transitions (<code>path</code> &amp; CSS <code>@keyframes</code>)</a></li></ul></nav>
+    <article>
+<h1 id="themecad-language-guide-pcs">ThemeCAD — Language Guide (PCS)</h1>
+<p>_For humans and AI coding agents._ Complete specification of the Point-CAD Sketch (PCS) constraint language used inside <code>.themecad.js</code> modules (<code>pcad</code> field) and <code>.tcad</code> / <code>.pcad</code> files.</p>
+<ul><li><strong>ThemeCAD Web UI:</strong> <code>https://pcad.cognotik.com/</code></li><li><strong>ThemeCAD Onboarding &amp; CLI Reference:</strong> <code>https://pcad.cognotik.com/onboarding.md</code> (<a href="./onboarding.html">HTML</a>)</li><li><strong>Point-CAD Language Reference (core PCS / 3D geometry):</strong> <code>https://pcad.cognotik.com/pointcad-language.md</code> (<a href="./pointcad-language.html">HTML</a>)</li><li><strong>Point-CAD CLI Reference:</strong> <code>https://pcad.cognotik.com/pointcad-cli.md</code> (<a href="./pointcad-cli.html">HTML</a>)</li><li><strong>This page (Markdown / HTML):</strong> <code>https://pcad.cognotik.com/language.md</code> (<a href="./language.html">HTML</a>)</li></ul>
+<hr/>
+<h2 id="1-mental-model">1. Mental Model</h2>
+<p>Instead of picking every hex colour by hand, a ThemeCAD sketch declares:</p>
+<ol><li><strong>Points</strong> in perceptual <strong>OKLab / OKLCH</strong> colour space — a few fixed _anchors_ (<code>canvas</code>, <code>brand</code>) and _orientation points_ (<code>warmth</code>, <code>readingGray</code>), plus free _derived_ tokens (<code>surface1</code>, <code>text</code>, <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, …).</li><li><strong>Variables</strong> — named numbers that can be fixed (<code>locked</code>), free per theme, or free and <code>shared</code> across all themes.</li><li><strong>Constraints</strong> — relationships between points (lightness steps, shared hue/chroma families, WCAG/APCA contrast floors, sRGB gamut bounds, soft proximity objectives).</li><li><strong>Themes</strong> (<code>theme NAME { ... }</code>) — scenarios that override anchors, orientation points, variables, and seeds while sharing the same structural rules.</li></ol>
+<p>A Gauss-Newton least-squares solver adjusts every free point and free variable simultaneously until all constraints are satisfied (residual <code>-&gt; 0</code>).</p>
+<h3 id="oklab-oklch-coordinates">OKLab / OKLCH Coordinates</h3>
+<ul><li><strong><code>L</code> (Lightness):</strong> <code>0</code> (black) to <code>1</code> (white). In <code>oklch(L% C H)</code> literals, <code>L%</code> is a percentage (<code>0%</code>..<code>100%</code>), while numeric constraints (<code>L</code>, <code>dL</code>, variables) use the <code>0..1</code> scale (e.g. <code>0.98</code> = <code>98%</code>, <code>-0.04</code> = <code>-4%</code>).</li><li><strong><code>C</code> (Chroma):</strong> <code>&gt;= 0</code> (typically <code>0</code> for pure gray up to <code>~0.32</code> for vivid sRGB colours).</li><li><strong><code>H</code> (Hue):</strong> degrees in <code>[0, 360)</code>. Hue differences (<code>dH</code>) are measured along the shortest signed arc in <code>(-180, 180]</code>.</li><li><strong><code>(L, a, b)</code>:</strong> Cartesian OKLab coordinates (<code>L</code> in <code>0..1</code>, <code>a</code> green–red, <code>b</code> blue–yellow).</li></ul>
+<hr/>
+<h2 id="2-syntax-literals">2. Syntax &amp; Literals</h2>
+<ul><li><strong>Line-oriented:</strong> one statement per line. Blank lines are ignored.</li><li><strong>Comments:</strong> <code># ...</code> to end of line.</li><li><strong>Identifiers:</strong> <code>[A-Za-z_][A-Za-z0-9_]*</code>. Avoid reserved keywords (<code>space</code>, <code>units</code>, <code>var</code>, <code>point</code>, <code>theme</code>, <code>scenario</code>, <code>gamut</code>, <code>project</code>, <code>template</code>, <code>output</code>, <code>def</code>, <code>solver</code>, <code>view</code>, <code>at</code>, <code>locked</code>, <code>shared</code>, <code>weight</code>, <code>note</code>, <code>disabled</code>, <code>enabled</code>, <code>id</code>, <code>min</code>, <code>max</code>).</li><li><strong>Strings:</strong> double-quoted <code>&quot;...&quot;</code> (supports <code>\&quot;</code>, <code>\\</code>, <code>\n</code>).</li><li><strong>Numbers:</strong> signed decimals or scientific notation (<code>-0.04</code>, <code>4.5</code>, <code>1e-6</code>).</li></ul>
+<h3 id="colour-literals">Colour Literals</h3>
+<p>Anywhere a point position is expected (<code>point NAME at LITERAL</code> or inside <code>theme NAME { NAME at LITERAL }</code>), PCS accepts:</p>
+<div class="table-wrap"><table><thead><tr><th>Format</th><th>Example</th><th>Notes</th></tr></thead><tbody><tr><td>OKLCH</td><td><code>oklch(98% 0.005 90)</code></td><td><code>L</code> in <code>%</code> (or <code>0..1</code>), <code>C &gt;= 0</code>, <code>H</code> in degrees</td></tr><tr><td>Hex</td><td><code>#3b5bdb</code> or <code>#36c</code></td><td>6-digit or 3-digit sRGB hex</td></tr><tr><td>RGB</td><td><code>rgb(59 91 219)</code> or <code>rgb(59, 91, 219)</code></td><td>Channels <code>0..255</code></td></tr><tr><td>HSL</td><td><code>hsl(228 69% 55%)</code></td><td>Hue in degrees, <code>s%</code>, <code>l%</code></td></tr><tr><td>Cartesian OKLab</td><td><code>(0.525, -0.02, -0.19)</code></td><td>Raw <code>(L, a, b)</code> tuple</td></tr></tbody></table></div>
+<hr/>
+<h2 id="3-header-metadata-statements">3. Header &amp; Metadata Statements</h2>
+<p>Place these at the top of the sketch:</p>
+<pre><code class="language-pcad">space oklab
 units none deg
 gamut srgb</code></pre>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Statement</th>
-                <th>Purpose</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>space oklab</code></td>
-                <td>
-                  Selects perceptual OKLab space (enables all colour literals and colour
-                  constraints).
-                </td>
-              </tr>
-              <tr>
-                <td><code>units none deg</code></td>
-                <td>
-                  Declares distance unit (<code>none</code>) and angle unit (<code>deg</code>).
-                </td>
-              </tr>
-              <tr>
-                <td>`gamut srgb \</td>
-                <td>off`</td>
-                <td>
-                  When <code>srgb</code>, automatically adds <code>gamut P &lt;= 0</code> for every
-                  exported point (<code>anchor</code> and <code>derived</code>) so emitted colours
-                  never clip sRGB.
-                </td>
-              </tr>
-              <tr>
-                <td><code>project &quot;Name&quot;</code></td>
-                <td>
-                  Sets project title metadata (overridden by <code>project</code> in
-                  <code>.themecad.js</code>).
-                </td>
-              </tr>
-              <tr>
-                <td><code>template html &quot;preview.html&quot;</code></td>
-                <td>
-                  External preview HTML path (for standalone <code>.tcad</code> /
-                  <code>.pcad</code> files).
-                </td>
-              </tr>
-              <tr>
-                <td><code>template css &quot;preview.css&quot;</code></td>
-                <td>
-                  External preview CSS path (for standalone <code>.tcad</code> /
-                  <code>.pcad</code> files).
-                </td>
-              </tr>
-              <tr>
-                <td>
-                  `output css &quot;tokens.css&quot; [prefix &quot;color-&quot;] [format oklch\
-                </td>
-                <td>oklab\</td>
-                <td>rgb\</td>
-                <td>
-                  hex] [scope &quot;:root&quot;] [switching &quot;media,attribute&quot;] [default
-                  &lt;theme&gt;] [fallback]`
-                </td>
-                <td>
-                  Declares CSS output path and emitter options (overridden by <code>output</code> in
-                  <code>.themecad.js</code>).
-                </td>
-              </tr>
-              <tr>
-                <td><code>output manifest &quot;themes.js&quot;</code></td>
-                <td>Declares JS theme manifest output path.</td>
-              </tr>
-              <tr>
-                <td><code>output tokens &quot;tokens.json&quot;</code></td>
-                <td>Declares W3C Design Tokens JSON output path.</td>
-              </tr>
-              <tr>
-                <td><code>output guide &quot;integration.md&quot;</code></td>
-                <td>Declares markdown integration guide output path.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <hr />
-        <h2 id="4-variables">4. Variables</h2>
-        <pre><code class="language-pcad">var NAME [= NUMBER] [locked] [shared]</code></pre>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Modifier</th>
-                <th>Behaviour</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><em>(none)</em></td>
-                <td>
-                  <strong>Free, per theme:</strong> the solver may adjust this variable
-                  independently in each theme, starting from its initial value.
-                </td>
-              </tr>
-              <tr>
-                <td><code>locked</code></td>
-                <td>
-                  <strong>Fixed constant:</strong> the solver never changes it. Can still be
-                  overridden per theme with <code>var NAME = NUMBER</code> inside a
-                  <code>theme</code> block.
-                </td>
-              </tr>
-              <tr>
-                <td><code>shared</code></td>
-                <td>
-                  <strong>Free, shared across all themes:</strong> one unknown solved jointly across
-                  every theme (e.g. consistent accent chroma across light and dark).
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p><strong>Examples:</strong></p>
-        <pre><code class="language-pcad">var stepL   = -0.04          # free per-theme surface lightness step
+<div class="table-wrap"><table><thead><tr><th>Statement</th><th>Purpose</th></tr></thead><tbody><tr><td><code>space oklab</code></td><td>Selects perceptual OKLab space (enables all colour literals and colour constraints).</td></tr><tr><td><code>units none deg</code></td><td>Declares distance unit (<code>none</code>) and angle unit (<code>deg</code>).</td></tr><tr><td>`gamut srgb \</td><td>off`</td><td>When <code>srgb</code>, automatically adds <code>gamut P &lt;= 0</code> for every exported point (<code>anchor</code> and <code>derived</code>) so emitted colours never clip sRGB.</td></tr><tr><td><code>project &quot;Name&quot;</code></td><td>Sets project title metadata (overridden by <code>project</code> in <code>.themecad.js</code>).</td></tr><tr><td><code>template html &quot;preview.html&quot;</code></td><td>External preview HTML path (for standalone <code>.tcad</code> / <code>.pcad</code> files).</td></tr><tr><td><code>template css &quot;preview.css&quot;</code></td><td>External preview CSS path (for standalone <code>.tcad</code> / <code>.pcad</code> files).</td></tr><tr><td>`output css &quot;tokens.css&quot; [prefix &quot;color-&quot;] [format oklch\</td><td>oklab\</td><td>rgb\</td><td>hex] [scope &quot;:root&quot;] [switching &quot;media,attribute&quot;] [default &lt;theme&gt;] [fallback]`</td><td>Declares CSS output path and emitter options (overridden by <code>output</code> in <code>.themecad.js</code>).</td></tr><tr><td><code>output manifest &quot;themes.js&quot;</code></td><td>Declares JS theme manifest output path.</td></tr><tr><td><code>output tokens &quot;tokens.json&quot;</code></td><td>Declares W3C Design Tokens JSON output path.</td></tr><tr><td><code>output guide &quot;integration.md&quot;</code></td><td>Declares markdown integration guide output path.</td></tr></tbody></table></div>
+<hr/>
+<h2 id="4-variables">4. Variables</h2>
+<pre><code class="language-pcad">var NAME [= NUMBER] [locked] [shared]</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Modifier</th><th>Behaviour</th></tr></thead><tbody><tr><td>_(none)_</td><td><strong>Free, per theme:</strong> the solver may adjust this variable independently in each theme, starting from its initial value.</td></tr><tr><td><code>locked</code></td><td><strong>Fixed constant:</strong> the solver never changes it. Can still be overridden per theme with <code>var NAME = NUMBER</code> inside a <code>theme</code> block.</td></tr><tr><td><code>shared</code></td><td><strong>Free, shared across all themes:</strong> one unknown solved jointly across every theme (e.g. consistent accent chroma across light and dark).</td></tr></tbody></table></div>
+<p><strong>Examples:</strong></p>
+<pre><code class="language-pcad">var stepL   = -0.04          # free per-theme surface lightness step
 var mutedC  = 4.5   locked   # constant AA contrast floor
 var accentC = 0.12  shared   # solved once for all themes</code></pre>
-        <hr />
-        <h2 id="5-points-roles">5. Points &amp; Roles</h2>
-        <pre><code class="language-pcad">point NAME at LITERAL [anchor | orientation | derived | helper] [label &quot;…&quot;]</code></pre>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Role</th>
-                <th>Solver</th>
-                <th>Exported to CSS / Manifest</th>
-                <th>Typical Use</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>anchor</code></td>
-                <td><strong>Fixed</strong></td>
-                <td><strong>Yes</strong></td>
-                <td>Designer-chosen inputs: <code>canvas</code>, <code>brand</code></td>
-              </tr>
-              <tr>
-                <td><code>orientation</code></td>
-                <td><strong>Fixed</strong></td>
-                <td><strong>No</strong></td>
-                <td>Reference hue/chroma points: <code>warmth</code>, <code>readingGray</code></td>
-              </tr>
-              <tr>
-                <td><code>derived</code></td>
-                <td><strong>Free</strong></td>
-                <td><strong>Yes</strong></td>
-                <td>
-                  Solved tokens: <code>surface1..n</code>, <code>text</code>,
-                  <code>textMuted</code>, <code>border</code>, <code>link</code>,
-                  <code>accent</code>, <code>*Hover</code>
-                </td>
-              </tr>
-              <tr>
-                <td><code>helper</code></td>
-                <td><strong>Free</strong></td>
-                <td><strong>No</strong></td>
-                <td>Intermediate solver scaffolding (rare)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <ul>
-          <li>If omitted, the default role is <code>derived</code> (free, exported).</li>
-          <li>
-            The <code>LITERAL</code> on a <code>derived</code> point is its
-            <strong>seed</strong> (starting guess for the solver). Good seeds guide the solver to
-            the intended branch (e.g. light text on dark canvas).
-          </li>
-          <li>
-            Exported CSS variable names are <code>--&lt;prefix&gt;&lt;kebab-name&gt;</code>: e.g.
-            <code>textMuted</code> -&gt; <code>--color-text-muted</code>,
-            <code>surface1</code> -&gt; <code>--color-surface-1</code>.
-          </li>
-        </ul>
-        <hr />
-        <h2 id="6-constraint-kinds">6. Constraint Kinds</h2>
-        <p>All colour constraints require <code>space oklab</code>.</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Kind</th>
-                <th>Syntax</th>
-                <th>Arity</th>
-                <th>Unit</th>
-                <th>Definition</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>dL</code></td>
-                <td><code>dL A B</code></td>
-                <td>2</td>
-                <td><code>0..1</code></td>
-                <td>Signed lightness difference <code>L(B) - L(A)</code></td>
-              </tr>
-              <tr>
-                <td><code>dC</code></td>
-                <td><code>dC A B</code></td>
-                <td>2</td>
-                <td>chroma</td>
-                <td>Signed chroma difference <code>C(B) - C(A)</code></td>
-              </tr>
-              <tr>
-                <td><code>dH</code></td>
-                <td><code>dH A B</code></td>
-                <td>2</td>
-                <td>degrees</td>
-                <td>Shortest signed hue arc <code>A -&gt; B</code> in <code>(-180, 180]</code></td>
-              </tr>
-              <tr>
-                <td><code>L</code></td>
-                <td><code>L A</code></td>
-                <td>1</td>
-                <td><code>0..1</code></td>
-                <td>Absolute OKLab lightness of <code>A</code></td>
-              </tr>
-              <tr>
-                <td><code>C</code></td>
-                <td><code>C A</code></td>
-                <td>1</td>
-                <td>chroma</td>
-                <td>Absolute OKLCH chroma of <code>A</code></td>
-              </tr>
-              <tr>
-                <td><code>H</code></td>
-                <td><code>H A</code></td>
-                <td>1</td>
-                <td>degrees</td>
-                <td>Absolute OKLCH hue of <code>A</code> in <code>[0, 360)</code></td>
-              </tr>
-              <tr>
-                <td><code>lock L</code></td>
-                <td><code>lock L A B [C ...]</code></td>
-                <td>2+</td>
-                <td><code>0..1</code></td>
-                <td>Locks <code>L(B) = L(A)</code>, <code>L(C) = L(A)</code>, …</td>
-              </tr>
-              <tr>
-                <td><code>lock C</code></td>
-                <td><code>lock C A B [C ...]</code></td>
-                <td>2+</td>
-                <td>chroma</td>
-                <td>Locks <code>C(B) = C(A)</code>, <code>C(C) = C(A)</code>, …</td>
-              </tr>
-              <tr>
-                <td><code>lock H</code></td>
-                <td><code>lock H A B [C ...]</code></td>
-                <td>2+</td>
-                <td>degrees</td>
-                <td>Locks <code>H(B) = H(A)</code>, <code>H(C) = H(A)</code>, …</td>
-              </tr>
-              <tr>
-                <td><code>contrast</code></td>
-                <td><code>contrast A B</code></td>
-                <td>2</td>
-                <td>ratio</td>
-                <td>WCAG 2.x contrast ratio (<code>1..21</code>), symmetric</td>
-              </tr>
-              <tr>
-                <td><code>apca</code></td>
-                <td><code>apca TEXT BG</code></td>
-                <td>2</td>
-                <td>Lc</td>
-                <td>APCA lightness contrast (text first; negative for light-on-dark)</td>
-              </tr>
-              <tr>
-                <td><code>gamut</code></td>
-                <td><code>gamut A &lt;= 0</code></td>
-                <td>1</td>
-                <td>linear</td>
-                <td><code>0</code> inside sRGB gamut, positive outside</td>
-              </tr>
-              <tr>
-                <td><code>distance</code></td>
-                <td><code>distance A B</code></td>
-                <td>2</td>
-                <td>ΔE_ok</td>
-                <td>Euclidean distance in OKLab between <code>A</code> and <code>B</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <hr />
-        <h2 id="7-targets-modifiers">7. Targets &amp; Modifiers</h2>
-        <p>Every constraint pairs a measure with a target and optional trailing modifiers:</p>
-        <pre><code class="language-pcad">KIND pts… TARGET [weight N] [note &quot;…&quot;] [disabled] [id NAME]</code></pre>
-        <h3 id="target-forms">Target Forms</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Target</th>
-                <th>Syntax</th>
-                <th>Meaning</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Equality (number)</td>
-                <td><code>= 0.04</code></td>
-                <td>Exact value (<code>measure - target = 0</code>)</td>
-              </tr>
-              <tr>
-                <td>Equality (variable)</td>
-                <td><code>= stepL</code></td>
-                <td>Matches named <code>var</code></td>
-              </tr>
-              <tr>
-                <td>Lower bound</td>
-                <td><code>&gt;= 4.5</code> or <code>&gt;= mutedC</code></td>
-                <td>
-                  Hinge inequality: residual is <code>0</code> whenever
-                  <code>measure &gt;= target</code>
-                </td>
-              </tr>
-              <tr>
-                <td>Upper bound</td>
-                <td><code>&lt;= 0</code> or <code>&lt;= maxL</code></td>
-                <td>
-                  Hinge inequality: residual is <code>0</code> whenever
-                  <code>measure &lt;= target</code>
-                </td>
-              </tr>
-              <tr>
-                <td>Minimize</td>
-                <td><code>-&gt; min</code></td>
-                <td>Soft objective pulling measure toward <code>0</code></td>
-              </tr>
-              <tr>
-                <td>Maximize</td>
-                <td><code>-&gt; max</code></td>
-                <td>Soft objective pushing measure higher</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <h3 id="modifiers">Modifiers</h3>
-        <ul>
-          <li><code>weight N</code> — relative importance (default <code>1</code>).</li>
-          <li>
-            Use <strong>small weights (<code>0.05</code>–<code>0.3</code>)</strong> on soft
-            <code>-&gt; min</code> / <code>-&gt; max</code> objectives so they never overpower hard
-            equalities or contrast floors.
-          </li>
-          <li>
-            Use <strong>larger weights (<code>5</code>–<code>20</code>)</strong> when pinning a
-            primary property against competing soft constraints.
-          </li>
-          <li>
-            <code>note &quot;...&quot;</code> — human-readable annotation shown in the UI
-            Constraints panel and reports.
-          </li>
-          <li>
-            <code>disabled</code> — keeps the constraint in the sketch without feeding it to the
-            solver.
-          </li>
-          <li><code>id NAME</code> — explicit constraint identifier.</li>
-        </ul>
-        <hr />
-        <h2 id="8-themes-scenarios">8. Themes (Scenarios)</h2>
-        <pre><code class="language-pcad">theme NAME {
+<hr/>
+<h2 id="5-points-roles">5. Points &amp; Roles</h2>
+<pre><code class="language-pcad">point NAME at LITERAL [anchor | orientation | derived | helper] [label &quot;…&quot;]</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Role</th><th>Solver</th><th>Exported to CSS / Manifest</th><th>Typical Use</th></tr></thead><tbody><tr><td><code>anchor</code></td><td><strong>Fixed</strong></td><td><strong>Yes</strong></td><td>Designer-chosen inputs: <code>canvas</code>, <code>brand</code></td></tr><tr><td><code>orientation</code></td><td><strong>Fixed</strong></td><td><strong>No</strong></td><td>Reference hue/chroma points: <code>warmth</code>, <code>readingGray</code></td></tr><tr><td><code>derived</code></td><td><strong>Free</strong></td><td><strong>Yes</strong></td><td>Solved tokens: <code>surface1..n</code>, <code>text</code>, <code>textMuted</code>, <code>border</code>, <code>link</code>, <code>accent</code>, <code>*Hover</code></td></tr><tr><td><code>helper</code></td><td><strong>Free</strong></td><td><strong>No</strong></td><td>Intermediate solver scaffolding (rare)</td></tr></tbody></table></div>
+<ul><li>If omitted, the default role is <code>derived</code> (free, exported).</li><li>The <code>LITERAL</code> on a <code>derived</code> point is its <strong>seed</strong> (starting guess for the solver). Good seeds guide the solver to the intended branch (e.g. light text on dark canvas).</li><li>Exported CSS variable names are <code>--&lt;prefix&gt;&lt;kebab-name&gt;</code>: e.g. <code>textMuted</code> -&gt; <code>--color-text-muted</code>, <code>surface1</code> -&gt; <code>--color-surface-1</code>.</li></ul>
+<hr/>
+<h2 id="6-constraint-kinds">6. Constraint Kinds</h2>
+<p>All colour constraints require <code>space oklab</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Kind</th><th>Syntax</th><th>Arity</th><th>Unit</th><th>Definition</th></tr></thead><tbody><tr><td><code>dL</code></td><td><code>dL A B</code></td><td>2</td><td><code>0..1</code></td><td>Signed lightness difference <code>L(B) - L(A)</code></td></tr><tr><td><code>dC</code></td><td><code>dC A B</code></td><td>2</td><td>chroma</td><td>Signed chroma difference <code>C(B) - C(A)</code></td></tr><tr><td><code>dH</code></td><td><code>dH A B</code></td><td>2</td><td>degrees</td><td>Shortest signed hue arc <code>A -&gt; B</code> in <code>(-180, 180]</code></td></tr><tr><td><code>L</code></td><td><code>L A</code></td><td>1</td><td><code>0..1</code></td><td>Absolute OKLab lightness of <code>A</code></td></tr><tr><td><code>C</code></td><td><code>C A</code></td><td>1</td><td>chroma</td><td>Absolute OKLCH chroma of <code>A</code></td></tr><tr><td><code>H</code></td><td><code>H A</code></td><td>1</td><td>degrees</td><td>Absolute OKLCH hue of <code>A</code> in <code>[0, 360)</code></td></tr><tr><td><code>lock L</code></td><td><code>lock L A B [C ...]</code></td><td>2+</td><td><code>0..1</code></td><td>Locks <code>L(B) = L(A)</code>, <code>L(C) = L(A)</code>, …</td></tr><tr><td><code>lock C</code></td><td><code>lock C A B [C ...]</code></td><td>2+</td><td>chroma</td><td>Locks <code>C(B) = C(A)</code>, <code>C(C) = C(A)</code>, …</td></tr><tr><td><code>lock H</code></td><td><code>lock H A B [C ...]</code></td><td>2+</td><td>degrees</td><td>Locks <code>H(B) = H(A)</code>, <code>H(C) = H(A)</code>, …</td></tr><tr><td><code>contrast</code></td><td><code>contrast A B</code></td><td>2</td><td>ratio</td><td>WCAG 2.x contrast ratio (<code>1..21</code>), symmetric</td></tr><tr><td><code>apca</code></td><td><code>apca TEXT BG</code></td><td>2</td><td>Lc</td><td>APCA lightness contrast (text first; negative for light-on-dark)</td></tr><tr><td><code>gamut</code></td><td><code>gamut A &lt;= 0</code></td><td>1</td><td>linear</td><td><code>0</code> inside sRGB gamut, positive outside</td></tr><tr><td><code>distance</code></td><td><code>distance A B</code></td><td>2</td><td>ΔE_ok</td><td>Euclidean distance in OKLab between <code>A</code> and <code>B</code></td></tr></tbody></table></div>
+<hr/>
+<h2 id="7-targets-modifiers">7. Targets &amp; Modifiers</h2>
+<p>Every constraint pairs a measure with a target and optional trailing modifiers:</p>
+<pre><code class="language-pcad">KIND pts… TARGET [weight N] [note &quot;…&quot;] [disabled] [id NAME]</code></pre>
+<h3 id="target-forms">Target Forms</h3>
+<div class="table-wrap"><table><thead><tr><th>Target</th><th>Syntax</th><th>Meaning</th></tr></thead><tbody><tr><td>Equality (number)</td><td><code>= 0.04</code></td><td>Exact value (<code>measure - target = 0</code>)</td></tr><tr><td>Equality (variable)</td><td><code>= stepL</code></td><td>Matches named <code>var</code></td></tr><tr><td>Lower bound</td><td><code>&gt;= 4.5</code> or <code>&gt;= mutedC</code></td><td>Hinge inequality: residual is <code>0</code> whenever <code>measure &gt;= target</code></td></tr><tr><td>Upper bound</td><td><code>&lt;= 0</code> or <code>&lt;= maxL</code></td><td>Hinge inequality: residual is <code>0</code> whenever <code>measure &lt;= target</code></td></tr><tr><td>Minimize</td><td><code>-&gt; min</code></td><td>Soft objective pulling measure toward <code>0</code></td></tr><tr><td>Maximize</td><td><code>-&gt; max</code></td><td>Soft objective pushing measure higher</td></tr></tbody></table></div>
+<h3 id="modifiers">Modifiers</h3>
+<ul><li><code>weight N</code> — relative importance (default <code>1</code>).</li><li>Use <strong>small weights (<code>0.05</code>–<code>0.3</code>)</strong> on soft <code>-&gt; min</code> / <code>-&gt; max</code> objectives so they never overpower hard equalities or contrast floors.</li><li>Use <strong>larger weights (<code>5</code>–<code>20</code>)</strong> when pinning a primary property against competing soft constraints.</li><li><code>note &quot;...&quot;</code> — human-readable annotation shown in the UI Constraints panel and reports.</li><li><code>disabled</code> — keeps the constraint in the sketch without feeding it to the solver.</li><li><code>id NAME</code> — explicit constraint identifier.</li></ul>
+<hr/>
+<h2 id="8-themes-scenarios">8. Themes (Scenarios)</h2>
+<pre><code class="language-pcad">theme NAME {
   POINT_NAME at LITERAL
   var VAR_NAME = NUMBER
 }</code></pre>
-        <p>(<code>theme</code> is syntactic sugar for <code>scenario</code>.)</p>
-        <ul>
-          <li>
-            <strong>Anchors &amp; orientation points</strong> listed in a <code>theme</code> block
-            <strong>override</strong> their fixed coordinates for that theme.
-          </li>
-          <li>
-            <strong>Variables</strong> listed with <code>var NAME = NUMBER</code>
-            <strong>override</strong> the variable's value (or starting seed) for that theme.
-          </li>
-          <li>
-            <strong>Derived points</strong> listed in a <code>theme</code> block act as
-            <strong>seeds only</strong> — they do not fix the point. Always provide dark-theme seeds
-            for <code>text</code>, <code>textMuted</code>, <code>border</code>, and
-            <code>link</code> so contrast inequalities solve on the light side of a dark canvas.
-          </li>
-          <li>
-            A trailing role word (<code>derived</code>, <code>anchor</code>, …) or
-            <code>label &quot;...&quot;</code> inside a <code>theme</code> block is accepted and
-            ignored, so lines copied from the main model parse unchanged.
-          </li>
-        </ul>
-        <hr />
-        <h2 id="9-macros-solver-view-directives">9. Macros, Solver &amp; View Directives</h2>
-        <h3 id="macros-def">Macros (<code>def</code>)</h3>
-        <p>Reusable constraint groups can be defined with <code>def</code>:</p>
-        <pre><code class="language-pcad">def hoverPair(base, hover, dLStep) {
+<p>(<code>theme</code> is syntactic sugar for <code>scenario</code>.)</p>
+<ul><li><strong>Anchors &amp; orientation points</strong> listed in a <code>theme</code> block <strong>override</strong> their fixed coordinates for that theme.</li><li><strong>Variables</strong> listed with <code>var NAME = NUMBER</code> <strong>override</strong> the variable's value (or starting seed) for that theme.</li><li><strong>Derived points</strong> listed in a <code>theme</code> block act as <strong>seeds only</strong> — they do not fix the point. Always provide dark-theme seeds for <code>text</code>, <code>textMuted</code>, <code>border</code>, and <code>link</code> so contrast inequalities solve on the light side of a dark canvas.</li><li>A trailing role word (<code>derived</code>, <code>anchor</code>, …) or <code>label &quot;...&quot;</code> inside a <code>theme</code> block is accepted and ignored, so lines copied from the main model parse unchanged.</li></ul>
+<hr/>
+<h2 id="9-macros-solver-view-directives">9. Macros, Solver &amp; View Directives</h2>
+<h3 id="macros-def">Macros (<code>def</code>)</h3>
+<p>Reusable constraint groups can be defined with <code>def</code>:</p>
+<pre><code class="language-pcad">def hoverPair(base, hover, dLStep) {
   lock H base hover
   lock C base hover
   dL base hover = dLStep
 }
 
 hoverPair(brand, brandHover, -0.06)</code></pre>
-        <h3 id="solver-settings">Solver Settings</h3>
-        <pre><code class="language-pcad">solver gauss-newton iterations 200 tolerance 1e-6</code></pre>
-        <ul>
-          <li>
-            <code>iterations N</code> — maximum Gauss-Newton iterations (default <code>200</code>;
-            increase to <code>400</code>–<code>500</code> for large multi-theme sketches).
-          </li>
-          <li>
-            <code>tolerance T</code> — residual convergence threshold (default <code>1e-6</code>).
-          </li>
-        </ul>
-        <h3 id="view-directives-ui-viewport">View Directives (UI Viewport)</h3>
-        <p>Used only by the 3D OKLab viewport in the ThemeCAD UI (ignored by the CLI):</p>
-        <pre><code class="language-pcad">view camera (300, 250, 400) target (0, 0, 200) up (0, 0, 1) perspective
+<h3 id="solver-settings">Solver Settings</h3>
+<pre><code class="language-pcad">solver gauss-newton iterations 200 tolerance 1e-6</code></pre>
+<ul><li><code>iterations N</code> — maximum Gauss-Newton iterations (default <code>200</code>; increase to <code>400</code>–<code>500</code> for large multi-theme sketches).</li><li><code>tolerance T</code> — residual convergence threshold (default <code>1e-6</code>).</li></ul>
+<h3 id="view-directives-ui-viewport">View Directives (UI Viewport)</h3>
+<p>Used only by the 3D OKLab viewport in the ThemeCAD UI (ignored by the CLI):</p>
+<pre><code class="language-pcad">view camera (300, 250, 400) target (0, 0, 200) up (0, 0, 1) perspective
 view grid none show labels axes hide seeds</code></pre>
-        <hr />
-        <h2 id="10-common-design-patterns">10. Common Design Patterns</h2>
-        <h3 id="even-surface-ramp">Even Surface Ramp</h3>
-        <pre><code class="language-pcad">dL canvas surface1 = stepL
+<hr/>
+<h2 id="10-common-design-patterns">10. Common Design Patterns</h2>
+<h3 id="even-surface-ramp">Even Surface Ramp</h3>
+<pre><code class="language-pcad">dL canvas surface1 = stepL
 dL surface1 surface2 = stepL
 dL surface2 surface3 = stepL
 lock H warmth surface1 surface2 surface3 weight 0.3
 lock C surface1 surface2 surface3
 dC canvas surface3 = 0.01</code></pre>
-        <h3 id="neutral-reading-family-wcag-driven">Neutral Reading Family (WCAG-Driven)</h3>
-        <pre><code class="language-pcad">lock H readingGray text textMuted border
+<h3 id="neutral-reading-family-wcag-driven">Neutral Reading Family (WCAG-Driven)</h3>
+<pre><code class="language-pcad">lock H readingGray text textMuted border
 lock C readingGray text textMuted border
 contrast text canvas      &gt;= 7        # AAA body text
 contrast textMuted canvas &gt;= 4.5      # AA secondary text
@@ -955,76 +369,48 @@ contrast border canvas    &gt;= 3        # UI component contrast
 distance canvas text      -&gt; min weight 0.05
 distance canvas textMuted -&gt; min weight 0.05
 distance canvas border    -&gt; min weight 0.05</code></pre>
-        <h3 id="accessible-link-derived-from-brand">Accessible Link Derived from Brand</h3>
-        <pre><code class="language-pcad">lock H brand link
+<h3 id="accessible-link-derived-from-brand">Accessible Link Derived from Brand</h3>
+<pre><code class="language-pcad">lock H brand link
 contrast link canvas &gt;= 4.5
 distance link brand -&gt; min</code></pre>
-        <h3 id="complementary-accent-on-accent-text">Complementary Accent &amp; On-Accent Text</h3>
-        <pre><code class="language-pcad">dH brand accent = 180
+<h3 id="complementary-accent-on-accent-text">Complementary Accent &amp; On-Accent Text</h3>
+<pre><code class="language-pcad">dH brand accent = 180
 lock L brand accent
 C accent = accentC
 contrast accent canvas &gt;= 3
 contrast onAccent accent &gt;= 4.5</code></pre>
-        <h3 id="hover-state">Hover State</h3>
-        <pre><code class="language-pcad">lock H brand brandHover
+<h3 id="hover-state">Hover State</h3>
+<pre><code class="language-pcad">lock H brand brandHover
 dL brand brandHover = hoverStep
 dC brand brandHover = hoverDC
 contrast brandHover canvas &gt;= 4.5</code></pre>
-        <hr />
-        <h2 id="11-pitfalls-troubleshooting">11. Pitfalls &amp; Troubleshooting</h2>
-        <ul>
-          <li>
-            <strong>Near-neutral hue (<code>C &lt; 0.02</code>):</strong> Hue is numerically
-            unstable near the neutral axis. Always lock gray hues to an
-            <code>orientation</code> point (<code>readingGray</code>), never to another near-neutral
-            point.
-          </li>
-          <li>
-            <strong>Dark-theme contrast solving on the wrong side:</strong> If
-            <code>text</code> solves to black on a dark canvas, add a light seed (<code
-              >text at oklch(92% 0.01 260)</code
-            >) inside <code>theme dark { ... }</code>.
-          </li>
-          <li>
-            <strong>Unwanted lightness drift from <code>-&gt; min</code>:</strong>
-            <code>distance canvas text -&gt; min</code> finds the <em>lightest</em> colour that
-            still passes contrast. If you want deeper/crisper text, omit <code>-&gt; min</code> or
-            pin <code>L text = 0.25</code>.
-          </li>
-          <li>
-            <strong>Surfaces turning overly saturated:</strong> <code>lock H</code> alone leaves
-            chroma unconstrained. Pair <code>lock H</code> with <code>lock C</code> and either
-            <code>dC canvas surfaceN = ...</code> or <code>lock C canvas surface1 ...</code>.
-          </li>
-          <li>
-            <strong>Out-of-gamut anchors:</strong> With <code>gamut srgb</code>,
-            <code>anchor</code> points are fixed and cannot move inside gamut. Replace out-of-gamut
-            anchor literals with their in-gamut equivalents.
-          </li>
-          <li>
-            <strong>Unmet constraints in CLI:</strong> Run
-            <code>themecad.mjs inspect theme.themecad.js --json</code> to see each unmet
-            constraint's <code>type</code>, <code>points</code>, <code>measure</code>,
-            <code>target</code>, and <code>residual</code>.
-          </li>
-        </ul>
-      </article>
-    </div>
-    <script type="module">
-      import { initThemeSwitcher } from './ui-theme-switcher.js';
-      initThemeSwitcher(document.getElementById('theme-menu'));
-    </script>
-    <script>
-      (function () {
-        var m = document.getElementById('docs-menu');
-        if (!m) return;
-        document.addEventListener('click', function (e) {
-          if (m.open && !m.contains(e.target)) m.open = false;
-        });
-        document.addEventListener('keydown', function (e) {
-          if (e.key === 'Escape' && m.open) m.open = false;
-        });
-      })();
-    </script>
-  </body>
+<hr/>
+<h2 id="11-pitfalls-troubleshooting">11. Pitfalls &amp; Troubleshooting</h2>
+<ul><li><strong>Near-neutral hue (<code>C &lt; 0.02</code>):</strong> Hue is numerically unstable near the neutral axis. Always lock gray hues to an <code>orientation</code> point (<code>readingGray</code>), never to another near-neutral point.</li><li><strong>Dark-theme contrast solving on the wrong side:</strong> If <code>text</code> solves to black on a dark canvas, add a light seed (<code>text at oklch(92% 0.01 260)</code>) inside <code>theme dark { ... }</code>.</li><li><strong>Unwanted lightness drift from <code>-&gt; min</code>:</strong> <code>distance canvas text -&gt; min</code> finds the _lightest_ colour that still passes contrast. If you want deeper/crisper text, omit <code>-&gt; min</code> or pin <code>L text = 0.25</code>.</li><li><strong>Surfaces turning overly saturated:</strong> <code>lock H</code> alone leaves chroma unconstrained. Pair <code>lock H</code> with <code>lock C</code> and either <code>dC canvas surfaceN = ...</code> or <code>lock C canvas surface1 ...</code>.</li><li><strong>Out-of-gamut anchors:</strong> With <code>gamut srgb</code>, <code>anchor</code> points are fixed and cannot move inside gamut. Replace out-of-gamut anchor literals with their in-gamut equivalents.</li><li><strong>Unmet constraints in CLI:</strong> Run <code>themecad.mjs inspect theme.themecad.js --json</code> to see each unmet constraint's <code>type</code>, <code>points</code>, <code>measure</code>, <code>target</code>, and <code>residual</code>.</li></ul>
+<hr/>
+<h2 id="continuous-theme-transitions-path-css-keyframes">Continuous Theme Transitions (<code>path</code> &amp; CSS <code>@keyframes</code>)</h2>
+<p>You can declare an adaptive interpolation path between themes (scenarios) in <code>.tcad</code> / <code>.pcad</code>:</p>
+<pre><code class="language-pcad">path dayNight dark -&gt; light tolerance 0.005 residual-tolerance 0.05 max-depth 8</code></pre>
+<p>Export adaptive CSS <code>@property</code> + <code>@keyframes</code> stops using the ThemeCAD CLI:</p>
+<pre><code class="language-bash">themecad interpolate theme.tcad --themes dark,light --tolerance 0.01 --out transition.css</code></pre>
+<p>In the browser UI, open the <strong>Path</strong> panel to refine and scrub continuously between themes while watching the <strong>Preview</strong> panel morph in real time.</p>
+    </article>
+  </div>
+  <script type="module">
+    import {initThemeSwitcher} from './ui-theme-switcher.js';
+    initThemeSwitcher(document.getElementById('theme-menu'));
+  </script>
+  <script>
+    (function () {
+      var m = document.getElementById('docs-menu');
+      if (!m) return;
+      document.addEventListener('click', function (e) {
+        if (m.open && !m.contains(e.target)) m.open = false;
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && m.open) m.open = false;
+      });
+    })();
+  </script>
+</body>
 </html>

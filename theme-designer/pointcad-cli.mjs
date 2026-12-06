@@ -20,7 +20,9 @@ import {
     movePoint,
     findPoint,
     findVariable,
+    findPath,
     pointPosition,
+    refinePath,
 } from './core/index.js';
 import {parse, emit as emitPcad} from './lang/index.js';
 // Also register the OKLab / theme extension so `space oklab` sketches work seamlessly.
@@ -29,8 +31,9 @@ import './extensions/theme/index.js';
 const HELP = `Point-CAD CLI — parametric constraint solver for 3D geometry & general point spaces
 
 Usage:
-  pointcad solve <input> [options]     Parse, solve, and report or emit solved sketch (default)
-  pointcad inspect <input> [options]   Show detailed points, variables, and constraint residuals
+  pointcad solve <input> [options]        Parse, solve, and report or emit solved sketch (default)
+  pointcad interpolate <input> [options]  Adaptively interpolate a path between scenarios
+  pointcad inspect <input> [options]      Show detailed points, variables, and constraint residuals
   pointcad validate <input> [options]  Parse and validate syntax/references without solving
   pointcad convert <input> [output]    Convert between .pcad (PCS), .json, and .csv
   pointcad init [file.pcad]            Scaffold a starter 3D Euclidean .pcad sketch
@@ -46,6 +49,14 @@ Options:
   --set <name=val>          Override a variable value before solving (repeatable)
   --move <pt=x,y,z>         Override a point's seed coordinates before solving (repeatable)
   --scenario <id|all>       Solve a specific scenario id or "all" (default: all if defined)
+  --scenarios <s0,s1,...>   (interpolate) Ordered comma-separated scenario ids or "all"
+  --path <id>               (interpolate) Declared path id from the sketch
+  --closed                  (interpolate) Close the path from last scenario back to first
+  --var-tolerance <n>       (interpolate) Max free-variable linear interpolation error
+  --residual-tolerance <n>  (interpolate) Max constraint residual at interpolated probes
+  --max-depth <n>           (interpolate) Max bisection depth per leg (default: 10)
+  --max-keyframes <n>       (interpolate) Max total keyframes (default: 256)
+  --shared <policy>         (interpolate) Shared variable policy: lock | interpolate | free
   --primary <id>            Scenario applied to top-level output when solving multiple scenarios
   --no-adopt                Keep original seeds when emitting solved .pcad / .json
   --frame <auto|none>       Override rigid-body gauge-fix alignment (default: sketch setting)
@@ -83,6 +94,22 @@ function parseArgs(argv) {
             flags.adopt = false;
         } else if (a === '--no-solve') {
             flags.noSolve = true;
+        } else if (a === '--closed') {
+            flags.closed = true;
+        } else if (a === '--path') {
+            flags.path = argv[++i];
+        } else if (a === '--scenarios') {
+            flags.scenarios = argv[++i];
+        } else if (a === '--var-tolerance') {
+            flags.varTolerance = Number(argv[++i]);
+        } else if (a === '--residual-tolerance') {
+            flags.residualTolerance = Number(argv[++i]);
+        } else if (a === '--max-depth') {
+            flags.maxDepth = Number(argv[++i]);
+        } else if (a === '--max-keyframes') {
+            flags.maxKeyframes = Number(argv[++i]);
+        } else if (a === '--shared') {
+            flags.sharedPolicy = argv[++i];
         } else if (a === '-o' || a === '--out') {
             flags.out = argv[++i];
         } else if (a === '--format') {
@@ -116,6 +143,13 @@ function parseArgs(argv) {
                 else if (key === 'out') flags.out = val;
                 else if (key === 'format') flags.format = val;
                 else if (key === 'scenario') flags.scenario = val;
+                else if (key === 'scenarios') flags.scenarios = val;
+                else if (key === 'path') flags.path = val;
+                else if (key === 'var-tolerance') flags.varTolerance = Number(val);
+                else if (key === 'residual-tolerance') flags.residualTolerance = Number(val);
+                else if (key === 'max-depth') flags.maxDepth = Number(val);
+                else if (key === 'max-keyframes') flags.maxKeyframes = Number(val);
+                else if (key === 'shared') flags.sharedPolicy = val;
                 else if (key === 'primary') flags.primary = val;
                 else if (key === 'frame') flags.frame = val;
                 else throw new Error(`Unknown option: --${key}`);
@@ -606,6 +640,127 @@ function runInit(outArg, flags) {
     }
 }
 
+function emitPathCSV(sketch, pathResult) {
+    const space = registry.getSpace(sketch.space);
+    const axes = space.axes ?? (space.dim === 3 ? ['x', 'y', 'z'] : Array.from({length: space.dim}, (_, i) => `c${i}`));
+    const header = ['u', 'leg', 't', 'scenario', 'id', 'label', ...axes, 'fixed'];
+    const rows = [header.join(',')];
+    for (const kf of pathResult.keyframes) {
+        for (const p of sketch.points) {
+            const pos = kf.points[p.id] ?? pointPosition(p);
+            rows.push(
+                [
+                    Number(kf.u.toFixed(9)),
+                    kf.leg,
+                    Number(kf.t.toFixed(9)),
+                    kf.scenario ?? '',
+                    p.id,
+                    p.label ?? '',
+                    ...pos.map((n) => Number(n.toFixed(9))),
+                    Boolean(p.fixed),
+                ]
+                    .map(csvEscape)
+                    .join(',')
+            );
+        }
+    }
+    return rows.join('\n') + '\n';
+}
+
+async function runInterpolate(inputSpec, flags) {
+    const loaded = await loadInput(inputSpec);
+    const parsed = parseLoaded(loaded);
+    if (!parsed.ok) {
+        reportParseErrors(inputSpec, parsed.errors, flags);
+        return;
+    }
+    const sketch = parsed.sketch;
+    applyOverrides(sketch, flags);
+    if (flags.frame) sketch.solver.frame = flags.frame;
+    if (Number.isFinite(flags.maxIterations)) sketch.solver.maxIterations = flags.maxIterations;
+
+    let pathSpec;
+    if (flags.path) {
+        const declared = findPath(sketch, flags.path);
+        if (!declared) throw new Error(`Unknown path '${flags.path}'`);
+        pathSpec = {...declared};
+        if (flags.closed) pathSpec.closed = true;
+    } else if (flags.scenarios && flags.scenarios !== 'all') {
+        const list = flags.scenarios
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        pathSpec = {scenarios: list, closed: Boolean(flags.closed)};
+    } else if (!flags.scenarios && sketch.paths?.length === 1) {
+        pathSpec = {...sketch.paths[0]};
+        if (flags.closed) pathSpec.closed = true;
+    } else {
+        const allIds = (sketch.scenarios ?? []).map((s) => s.id);
+        if (allIds.length < 2) {
+            throw new Error('interpolate requires at least 2 scenarios (pass --scenarios s0,s1,... or declare a path)');
+        }
+        pathSpec = {scenarios: allIds, closed: Boolean(flags.closed)};
+    }
+
+    const opts = {};
+    if (Number.isFinite(flags.tolerance)) opts.tolerance = flags.tolerance;
+    if (Number.isFinite(flags.varTolerance)) opts.variableTolerance = flags.varTolerance;
+    if (Number.isFinite(flags.residualTolerance)) opts.residualTolerance = flags.residualTolerance;
+    if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
+    if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
+    if (flags.sharedPolicy) opts.sharedPolicy = flags.sharedPolicy;
+
+    const pathResult = refinePath(sketch, pathSpec, registry, opts);
+    const fmt = flags.format
+        ? String(flags.format).toLowerCase()
+        : flags.out && path.extname(flags.out).toLowerCase() === '.csv'
+            ? 'csv'
+            : 'json';
+
+    const serialized =
+        fmt === 'csv' ? emitPathCSV(sketch, pathResult) : JSON.stringify(pathResult, null, 2) + '\n';
+
+    const filesWritten = [];
+    if (flags.out && !flags.check) {
+        const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+        writeFileEnsuringDir(outPath, serialized);
+        filesWritten.push(outPath);
+    }
+
+    if (flags.stdout) {
+        process.stdout.write(serialized);
+    } else if (flags.json) {
+        console.log(
+            JSON.stringify(
+                {
+                    ok: pathResult.stats.allWithinTolerance,
+                    input: loaded.absPath || loaded.inputSpec,
+                    filesWritten,
+                    ...pathResult,
+                },
+                null,
+                2
+            )
+        );
+    } else {
+        const st = pathResult.stats;
+        const seq = pathResult.scenarios.join(' -> ') + (pathResult.closed ? ` -> ${pathResult.scenarios[0]}` : '');
+        console.log(
+            `Interpolated path (${seq}) in ${pathResult.space}: ${st.keyframeCount} keyframes (${st.segmentCount} segments), ${st.solveCount} solves, ${st.durationMs}ms`
+        );
+        console.log(
+            `  Max point error: ${st.maxPointError.toExponential(3)} (tol ${pathResult.options.tolerance}), max var error: ${st.maxVarError.toExponential(3)}, max residual: ${st.maxResidualError.toExponential(3)}`
+        );
+        console.log(`  Status: ${st.allWithinTolerance ? 'all segments within tolerance' : 'some segments exceeded tolerance'}`);
+        for (const w of st.warnings) console.log(`  Warning: ${w}`);
+        if (filesWritten.length) console.log(`  Wrote: ${filesWritten.join(', ')}`);
+    }
+
+    if (flags.strict && !pathResult.stats.allWithinTolerance) {
+        process.exitCode = 1;
+    }
+}
+
 async function main() {
     const {args, flags} = parseArgs(process.argv.slice(2));
     if (flags.help || args.length === 0) {
@@ -617,6 +772,9 @@ async function main() {
     if (cmd === 'solve') {
         if (!args[1]) throw new Error('Usage: pointcad solve <input> [options]');
         await runSolve(args[1], flags);
+    } else if (cmd === 'interpolate' || cmd === 'path') {
+        if (!args[1]) throw new Error('Usage: pointcad interpolate <input> [options]');
+        await runInterpolate(args[1], flags);
     } else if (cmd === 'inspect') {
         if (!args[1]) throw new Error('Usage: pointcad inspect <input> [options]');
         await runSolve(args[1], flags, {inspectOnly: true});

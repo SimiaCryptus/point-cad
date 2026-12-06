@@ -14,6 +14,7 @@ export const STATEMENT_WORDS = new Set([
   'point',
   'def',
   'scenario',
+  'path',
   'solver',
   'view',
   ...COMMANDS,
@@ -246,6 +247,8 @@ export class Parser {
         return this.parseDef();
       case 'scenario':
         return this.parseScenario();
+      case 'path':
+        return this.parsePath();
       case 'solver':
         return this.parseSolver();
       case 'view':
@@ -818,6 +821,68 @@ export class Parser {
     }
     M.defineScenario(sk, { id: idTok.value, points, variables });
     this.ctx.ops.push({ op: 'scenario', id: idTok.value });
+  }
+
+  /**
+   * `path NAME S0 -> S1 [-> S2 ...] [closed] [tolerance N] [var-tolerance N]
+   * [residual-tolerance N] [max-depth N] [max-keyframes N]
+   * [shared lock|interpolate|free]`
+   */
+  parsePath() {
+    const sk = this.ctx.sketch;
+    this.next(); // consume 'path'
+    const idTok = this.parseName('path name');
+    const scenarios = [];
+    const firstTok = this.expect('ident', undefined, 'scenario name');
+    scenarios.push(firstTok.value);
+    while (this.accept('punct', '->')) {
+      const nextTok = this.expect('ident', undefined, 'scenario name');
+      scenarios.push(nextTok.value);
+    }
+    if (scenarios.length < 2) {
+      throw this.error(`Path '${idTok.value}' needs at least 2 scenarios separated by '->'`, firstTok);
+    }
+
+    const spec = { id: idTok.value, scenarios };
+    const readOptKey = () => {
+      let key = this.next().value;
+      while (this.accept('punct', '-')) {
+        key += '-' + this.expect('ident', undefined, 'path option').value;
+      }
+      return key;
+    };
+
+    while (this.is('ident')) {
+      const optTok = this.peek();
+      const key = readOptKey();
+      if (key === 'closed') {
+        spec.closed = true;
+      } else if (key === 'tolerance') {
+        spec.tolerance = this.parseNumber('path tolerance');
+      } else if (key === 'var-tolerance' || key === 'var_tolerance') {
+        spec.variableTolerance = this.parseNumber('path variable tolerance');
+      } else if (key === 'residual-tolerance' || key === 'residual_tolerance') {
+        spec.residualTolerance = this.parseNumber('path residual tolerance');
+      } else if (key === 'max-depth' || key === 'max_depth') {
+        spec.maxDepth = Math.max(1, Math.round(this.parseNumber('path max-depth')));
+      } else if (key === 'max-keyframes' || key === 'max_keyframes') {
+        spec.maxKeyframes = Math.max(2, Math.round(this.parseNumber('path max-keyframes')));
+      } else if (key === 'shared') {
+        const polTok = this.expect('ident', undefined, "'lock', 'interpolate', or 'free'");
+        if (!['lock', 'interpolate', 'free'].includes(polTok.value)) {
+          throw this.error(
+            `Expected 'lock', 'interpolate', or 'free' after 'shared', got ${describe(polTok)}`,
+            polTok
+          );
+        }
+        spec.sharedPolicy = polTok.value;
+      } else {
+        throw this.error(`Unknown path option '${key}'`, optTok);
+      }
+    }
+
+    M.definePath(sk, spec);
+    this.ctx.ops.push({ op: 'path', id: idTok.value });
   }
 
   parseSolver() {

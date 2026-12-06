@@ -288,3 +288,22 @@ contrast brandHover canvas >= 4.5
 - **Surfaces turning overly saturated:** `lock H` alone leaves chroma unconstrained. Pair `lock H` with `lock C` and either `dC canvas surfaceN = ...` or `lock C canvas surface1 ...`.
 - **Out-of-gamut anchors:** With `gamut srgb`, `anchor` points are fixed and cannot move inside gamut. Replace out-of-gamut anchor literals with their in-gamut equivalents.
 - **Unmet constraints in CLI:** Run `themecad.mjs inspect theme.themecad.js --json` to see each unmet constraint's `type`, `points`, `measure`, `target`, and `residual`.
+
+
+---
+
+## Continuous Theme Transitions (`path` & CSS `@keyframes`)
+
+You can declare an adaptive interpolation path between themes (scenarios) in `.tcad` / `.pcad`:
+
+```pcad
+path dayNight dark -> light tolerance 0.005 residual-tolerance 0.05 max-depth 8
+```
+
+Export adaptive CSS `@property` + `@keyframes` stops using the ThemeCAD CLI:
+
+```bash
+themecad interpolate theme.tcad --themes dark,light --tolerance 0.01 --out transition.css
+```
+
+In the browser UI, open the **Path** panel to refine and scrub continuously between themes while watching the **Preview** panel morph in real time.

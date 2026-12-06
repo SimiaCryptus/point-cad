@@ -62,6 +62,9 @@ export function createSketch(partial = {}) {
           variables: { ...(s.variables ?? {}) },
         }))
       : [],
+    paths: Array.isArray(src.paths)
+      ? src.paths.map((p) => normalizePathRecord(p))
+      : [],
     extensions: src.extensions && typeof src.extensions === 'object' ? src.extensions : {}, // free-form settings bag for extensions
     solver: { ...defaultSolverSettings(), ...(src.solver ?? {}) },
     view: { ...view, ...(src.view ?? {}), camera: { ...view.camera, ...(src.view?.camera ?? {}) } },
@@ -92,6 +95,7 @@ function takenNames(sketch) {
   for (const e of sketch.entities) taken.add(e.id);
   for (const m of sketch.macroCalls) taken.add(m.id);
   for (const s of sketch.scenarios ?? []) taken.add(s.id);
+  for (const p of sketch.paths ?? []) taken.add(p.id);
   return taken;
 }
 
@@ -134,6 +138,10 @@ export function findMacroCall(sketch, ref) {
 
 export function findScenario(sketch, ref) {
   return (sketch.scenarios ?? []).find((s) => s.id === ref) ?? null;
+}
+
+export function findPath(sketch, ref) {
+  return (sketch.paths ?? []).find((p) => p.id === ref) ?? null;
 }
 
 export function pointPosition(point) {
@@ -276,7 +284,15 @@ export function removeEntity(sketch, ref) {
   const s = findScenario(sketch, ref);
   if (s) {
     sketch.scenarios = sketch.scenarios.filter((x) => x !== s);
+    sketch.paths = (sketch.paths ?? []).filter(
+      (p) => !Array.isArray(p.scenarios) || !p.scenarios.includes(s.id)
+    );
     return { kind: 'scenario', item: s };
+  }
+  const pathRec = findPath(sketch, ref);
+  if (pathRec) {
+    sketch.paths = sketch.paths.filter((x) => x !== pathRec);
+    return { kind: 'path', item: pathRec };
   }
   console.warn(`[model] removeEntity: Entity not found for reference '${ref}'`);
   return null;
@@ -302,6 +318,48 @@ export function defineScenario(sketch, spec = {}) {
   const i = sketch.scenarios.findIndex((s) => s.id === spec.id);
   if (i >= 0) sketch.scenarios[i] = record;
   else sketch.scenarios.push(record);
+  return record;
+}
+
+// ---- paths ------------------------------------------------------------
+function normalizePathRecord(spec = {}) {
+  const record = {
+    id: spec.id,
+    scenarios: Array.isArray(spec.scenarios) ? spec.scenarios.slice() : [],
+  };
+  if (spec.closed) record.closed = true;
+  if (spec.tolerance != null && Number.isFinite(Number(spec.tolerance)))
+    record.tolerance = Number(spec.tolerance);
+  if (spec.variableTolerance != null && Number.isFinite(Number(spec.variableTolerance)))
+    record.variableTolerance = Number(spec.variableTolerance);
+  if (spec.residualTolerance != null && Number.isFinite(Number(spec.residualTolerance)))
+    record.residualTolerance = Number(spec.residualTolerance);
+  if (spec.maxDepth != null && Number.isFinite(Number(spec.maxDepth)))
+    record.maxDepth = Math.floor(Number(spec.maxDepth));
+  if (spec.maxKeyframes != null && Number.isFinite(Number(spec.maxKeyframes)))
+    record.maxKeyframes = Math.floor(Number(spec.maxKeyframes));
+  if (spec.sharedPolicy) record.sharedPolicy = spec.sharedPolicy;
+  return record;
+}
+
+/**
+ * Define (or replace) a named parametric interpolation path connecting two or
+ * more scenarios.
+ */
+export function definePath(sketch, spec = {}) {
+  if (typeof spec.id !== 'string' || !spec.id) {
+    console.error('[model] definePath: Path needs a valid non-empty string id', spec);
+    throw new Error('Path needs an id');
+  }
+  if (!Array.isArray(spec.scenarios) || spec.scenarios.length < 2) {
+    console.error('[model] definePath: Path needs at least 2 scenarios', spec);
+    throw new Error('Path needs at least 2 scenarios');
+  }
+  const record = normalizePathRecord(spec);
+  if (!Array.isArray(sketch.paths)) sketch.paths = [];
+  const i = sketch.paths.findIndex((p) => p.id === spec.id);
+  if (i >= 0) sketch.paths[i] = record;
+  else sketch.paths.push(record);
   return record;
 }
 
@@ -461,6 +519,33 @@ export function validateSketch(sketch, registry) {
       if (!Number.isFinite(Number(value)))
         err(`scenarios[${i}].variables.${ref}`, 'Value must be a finite number');
     }
+  });
+  (sketch.paths ?? []).forEach((pathRec, i) => {
+    if (typeof pathRec.id !== 'string' || !IDENT_RE.test(pathRec.id))
+      err(`paths[${i}].id`, 'Path id must be an identifier');
+    if (!Array.isArray(pathRec.scenarios) || pathRec.scenarios.length < 2)
+      err(`paths[${i}].scenarios`, 'Path must reference at least 2 scenarios');
+    else {
+      for (const sid of pathRec.scenarios) {
+        if (!findScenario(sketch, sid))
+          err(`paths[${i}].scenarios`, `Unknown scenario '${sid}'`);
+      }
+    }
+    if (pathRec.tolerance != null && !(Number(pathRec.tolerance) > 0))
+      err(`paths[${i}].tolerance`, 'Path tolerance must be a positive number');
+    if (pathRec.variableTolerance != null && !(Number(pathRec.variableTolerance) > 0))
+      err(`paths[${i}].variableTolerance`, 'Path variableTolerance must be a positive number');
+    if (pathRec.residualTolerance != null && !(Number(pathRec.residualTolerance) > 0))
+      err(`paths[${i}].residualTolerance`, 'Path residualTolerance must be a positive number');
+    if (pathRec.maxDepth != null && !(Number(pathRec.maxDepth) >= 1))
+      err(`paths[${i}].maxDepth`, 'Path maxDepth must be >= 1');
+    if (pathRec.maxKeyframes != null && !(Number(pathRec.maxKeyframes) >= 2))
+      err(`paths[${i}].maxKeyframes`, 'Path maxKeyframes must be >= 2');
+    if (
+      pathRec.sharedPolicy != null &&
+      !['lock', 'interpolate', 'free'].includes(pathRec.sharedPolicy)
+    )
+      err(`paths[${i}].sharedPolicy`, "Path sharedPolicy must be 'lock', 'interpolate', or 'free'");
   });
   if (errors.length > 0) {
     console.warn(`[model] validateSketch found ${errors.length} validation error(s):`, errors);

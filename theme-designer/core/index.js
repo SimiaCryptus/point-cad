@@ -106,4 +106,14 @@ export {
   sniffFormat,
   CURRENT_VERSION,
 } from './serialize.js';
+export {
+  defaultPathTolerance,
+  interpolateScenarioParams,
+  interpolateState,
+  stateError,
+  refinePath,
+  refinePathAsync,
+  samplePath,
+  applyPathSample,
+} from './interpolate.js';
 export * from './model.js';
