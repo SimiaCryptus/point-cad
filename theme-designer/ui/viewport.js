@@ -363,6 +363,7 @@ export class Viewport {
     svg.append(gGrid, gPath, gGlyph, gPts, gUi);
 
     if (this.ctx.pathResult) this.drawPathTrajectories(gPath, fr, space, this.ctx.pathResult);
+    else if (this.ctx.pathGraph) this.drawGraphTrajectories(gPath, fr, space, this.ctx.pathGraph);
 
     if (sk.view.grid && sk.view.grid !== 'none') this.drawGrid(gGrid, fr, sk.view.grid, extent);
     if (sk.view.showAxes) this.drawAxes(gGrid, fr, extent);
@@ -459,7 +460,7 @@ export class Viewport {
     this.svg.classList.toggle('pc-picking', !!pick);
   }
 
-  drawPathTrajectories(g, fr, space, pathResult) {
+  drawPathTrajectories(g, fr, space, pathResult, { background = false } = {}) {
     const kfs = pathResult?.keyframes ?? [];
     const segs = pathResult?.segments ?? [];
     if (kfs.length < 2) return;
@@ -487,24 +488,46 @@ export class Viewport {
             y1: seg[0].y,
             x2: seg[1].x,
             y2: seg[1].y,
-            class: `pc-path-line${statusCls}`,
+            class: `pc-path-line${background ? ' pc-path-line-bg' : ''}${statusCls}`,
           })
         );
       }
-      for (const kf of kfs) {
-        const c = kf.points?.[p.id];
-        if (!c) continue;
-        const pt = this.project(space.toDisplay(c), fr);
-        if (!pt) continue;
-        g.append(
-          svgEl('circle', {
-            cx: pt.x,
-            cy: pt.y,
-            r: kf.scenario ? 3 : 2,
-            class: `pc-path-knot${kf.scenario ? ' pc-path-knot-ep' : ''}`,
-          })
-        );
+      if (!background) {
+        for (const kf of kfs) {
+          const c = kf.points?.[p.id];
+          if (!c) continue;
+          const pt = this.project(space.toDisplay(c), fr);
+          if (!pt) continue;
+          g.append(
+            svgEl('circle', {
+              cx: pt.x,
+              cy: pt.y,
+              r: kf.scenario ? 3 : 2,
+              class: `pc-path-knot${kf.scenario ? ' pc-path-knot-ep' : ''}`,
+            })
+          );
+        }
       }
+    }
+  }
+
+  drawGraphTrajectories(g, fr, space, graph) {
+    const edges = Object.entries(graph?.edges ?? {});
+    if (edges.length === 0) return;
+    const activeFrom = this.ctx.pairFrom;
+    const activeTo = this.ctx.pairTo;
+    const activeFwd = `${activeFrom}->${activeTo}`;
+    const activeRev = `${activeTo}->${activeFrom}`;
+    let activeEdge = null;
+    for (const [key, edge] of edges) {
+      if (key === activeFwd || key === activeRev) {
+        activeEdge = edge;
+      } else {
+        this.drawPathTrajectories(g, fr, space, edge, { background: true });
+      }
+    }
+    if (activeEdge) {
+      this.drawPathTrajectories(g, fr, space, activeEdge, { background: false });
     }
   }
 

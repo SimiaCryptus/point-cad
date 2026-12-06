@@ -1,0 +1,28 @@
+1
+00:00:02,629 --> 00:00:16,789
+Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD can adaptively refine a piecewise-linear path between scenarios until every segment stays within tolerance.
+
+2
+00:00:18,334 --> 00:00:28,814
+Starting with the Four-Bar Linkage, open the Path window and click Refine path. The solver warm-starts midpoints and clusters keyframes where the coupler curve bends most.
+
+3
+00:00:29,419 --> 00:00:39,979
+Once refined, scrubbing the slider evaluates any intermediate state in microseconds with zero solver overhead, keeping every rigid link length intact along the trajectory.
+
+4
+00:00:40,573 --> 00:00:48,733
+Press Play to animate the linkage smoothly along its refined manifold, with colour-coded segments and keyframe knots drawn right in the viewport.
+
+5
+00:00:49,734 --> 00:01:00,534
+The exact same engine works in perceptual OKLab colour space. Here in ThemeCAD, we open Path beside the live UI Preview and refine a transition across themes.
+
+6
+00:01:02,580 --> 00:01:12,260
+Scrubbing the refined colour path morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.
+
+7
+00:01:12,878 --> 00:01:21,678
+Adaptive path interpolation bridges discrete parametric scenarios and smooth, guaranteed-accurate motion across both geometry and colour.
+

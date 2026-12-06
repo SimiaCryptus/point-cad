@@ -195,12 +195,34 @@ export function emitWithMap(
   for (const c of constraints) keyCount.set(keyOf(c), (keyCount.get(keyOf(c)) ?? 0) + 1);
   for (const c of constraints) {
     const kind = kindOf(c.type);
-    const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
-    const parts = [
-      c.type,
-      ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
-      ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
-    ];
+    let parts;
+    if (c.type === 'expr' && Array.isArray(c.params?.terms)) {
+      const exprStr = c.params.terms
+        .map((t, idx) => {
+          const subKind = kindOf(t.type);
+          const subParamNames = subKind?.params?.map((p) => p.name) ?? Object.keys(t.params ?? {});
+          const subPts = (t.indices ?? []).map((i) => pointIdent.get(c.points[i]) ?? c.points[i]);
+          const call = [
+            t.type,
+            ...subParamNames.map((k) => String(t.params?.[k] ?? '')).filter(Boolean),
+            ...subPts,
+          ].join(' ');
+          const coeff = t.coeff ?? 1;
+          const absCoeff = Math.abs(coeff);
+          const scaled = Math.abs(absCoeff - 1) < 1e-12 ? call : `${fmtNum(absCoeff)} * ${call}`;
+          if (idx === 0) return coeff < 0 ? `- ${scaled}` : scaled;
+          return `${coeff < 0 ? '-' : '+'} ${scaled}`;
+        })
+        .join(' ');
+      parts = [exprStr];
+    } else {
+      const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
+      parts = [
+        c.type,
+        ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
+        ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
+      ];
+    }
     const tt = targetText(c, kind, varIdent);
     if (tt) parts.push(tt);
     let line = parts.join(' ');

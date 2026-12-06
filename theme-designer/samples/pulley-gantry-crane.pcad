@@ -1,0 +1,66 @@
+# 3D Pulley-Routed Cable Robot & Counterweight — 5 spatial stations
+# Combines two continuous overhead cable loops (dist T1 P + dist P T2 = loopA)
+# with a 2:1 mechanical-advantage block-and-tackle counterweight equation
+# (2 * dist T1 P + dist T1 CW = hoistRope) across 5 3D stations.
+space euclidean3
+units mm deg
+
+var loopA     = 285 locked   # continuous cable T1 -> Carriage -> T2
+var loopB     = 285 locked   # continuous cable T3 -> Carriage -> T4
+var diffAB    = 0   locked   # lateral bias: dist T1 P - dist T2 P
+var hoistRope = 460 locked   # 2:1 pulley rope coupling Carriage to Counterweight
+
+# 4 fixed overhead gantry pulley towers at z = 180 mm
+point T1 at (-100, -80, 180) fixed label "tower1"
+point T2 at (100, -80, 180)  fixed label "tower2"
+point T3 at (100, 80, 180)   fixed label "tower3"
+point T4 at (-100, 80, 180)  fixed label "tower4"
+
+# Vertical guide shaft reference for counterweight under T1
+point Gx at (0, -80, 180)    fixed label "guideX"
+point Gy at (-100, 20, 180)  fixed label "guideY"
+
+# Free 3D payload carriage & vertical counterweight
+point P  at (0, 0, 95)             label "carriage"
+point CW at (-100, -80, 90)        label "counterweight"
+
+# Continuous overhead pulley cables (compound distance sums & differences)
+dist T1 P + dist P T2 == loopA   note "front cable loop"
+dist T3 P + dist P T4 == loopB   note "rear cable loop"
+dist T1 P - dist T2 P == diffAB  note "lateral winch bias"
+
+# Counterweight constrained vertically below T1 and coupled by 2:1 pulley rope
+angle Gx T1 CW = 90
+angle Gy T1 CW = 90
+2 * dist T1 P + dist T1 CW == hoistRope note "2:1 hoist counterweight"
+
+scenario home {
+  var loopA  = 295
+  var loopB  = 295
+  var diffAB = 0
+}
+scenario frontLeft {
+  var loopA  = 275
+  var loopB  = 335
+  var diffAB = -45
+}
+scenario backRight {
+  var loopA  = 335
+  var loopB  = 275
+  var diffAB = 45
+}
+scenario highHover {
+  var loopA  = 268
+  var loopB  = 268
+  var diffAB = 0
+}
+scenario lowDrop {
+  var loopA  = 355
+  var loopB  = 355
+  var diffAB = -18
+}
+
+path patrol home -> frontLeft -> highHover -> backRight -> lowDrop closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (310, -290, 220) target (0, 0, 105) up (0, 0, 1) perspective

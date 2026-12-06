@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Episode 6 — Adaptive Parametric Scenario Path Interpolation</title>
+  <title>Episode 6 — Closed-Loop Paths, All-Pairs Mixing &amp; Random Walk</title>
   <link rel="stylesheet" href="../../themes.css" />
   <link rel="stylesheet" href="../../demo.css" />
   <script src="../../theme.js"></script>
@@ -15,9 +15,9 @@
         <nav class="breadcrumbs"><a href="../../index.html">Suite Overview</a> / <a href="../index.html">Demo Series</a></nav>
         <label class="theme-picker">Theme <select id="demo-theme-select" aria-label="Color theme"></select></label>
       </div>
-      <h1>Episode 6 — Adaptive Parametric Scenario Path Interpolation</h1>
+      <h1>Episode 6 — Closed-Loop Paths, All-Pairs Mixing &amp; Random Walk</h1>
       <ul class="meta-list">
-        <li><strong>Generated:</strong> 2026-12-06T15:11:54.849Z</li>
+        <li><strong>Generated:</strong> 2026-12-06T16:11:40.045Z</li>
         <li><strong>Tests:</strong> 1/1 passed</li>
         <li><strong>Screenshots:</strong> 4</li>
       </ul>
@@ -25,22 +25,22 @@
   </header>
   <main>
     <section class="report-section">
-      <h2>1. Episode 6: Adaptive parametric scenario path interpolation <span class="status-badge passed">PASS (15.1s)</span></h2>
+      <h2>1. Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk <span class="status-badge passed">PASS (30.5s)</span></h2>
         <figure class="screenshot-card">
-          <figcaption>Four-Bar Linkage with adaptive refined trajectory, keyframe knots, and density bar.</figcaption>
-          <img src="screenshots/01-01-four-bar-refined-path.png" alt="Four-Bar Linkage with adaptive refined trajectory, keyframe knots, and density bar." loading="lazy" />
+          <figcaption>Four-Bar Linkage closed-loop cycle (crank0 -&gt; crank60 -&gt; crank120 -&gt; crank0) with adaptive keyframes.</figcaption>
+          <img src="screenshots/01-01-four-bar-closed-loop.png" alt="Four-Bar Linkage closed-loop cycle (crank0 -&gt; crank60 -&gt; crank120 -&gt; crank0) with adaptive keyframes." loading="lazy" />
         </figure>
         <figure class="screenshot-card">
-          <figcaption>Four-Bar Linkage scrubbed to u = 0.500 along its linearly interpolable coupler trajectory.</figcaption>
-          <img src="screenshots/02-02-four-bar-mid-scrub.png" alt="Four-Bar Linkage scrubbed to u = 0.500 along its linearly interpolable coupler trajectory." loading="lazy" />
+          <figcaption>Four-Bar Linkage animating seamlessly along the end-to-start return leg.</figcaption>
+          <img src="screenshots/02-02-four-bar-return-leg.png" alt="Four-Bar Linkage animating seamlessly along the end-to-start return leg." loading="lazy" />
         </figure>
         <figure class="screenshot-card">
-          <figcaption>ThemeCAD adaptive colour path refined across themes with trajectories in the 3D OKLab solid.</figcaption>
-          <img src="screenshots/03-03-themecad-refined-path.png" alt="ThemeCAD adaptive colour path refined across themes with trajectories in the 3D OKLab solid." loading="lazy" />
+          <figcaption>All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback.</figcaption>
+          <img src="screenshots/03-03-four-bar-state-grid-walk.png" alt="All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback." loading="lazy" />
         </figure>
         <figure class="screenshot-card">
-          <figcaption>ThemeCAD live UI Preview morphing continuously at an intermediate parameter along the refined OKLab path.</figcaption>
-          <img src="screenshots/04-04-themecad-live-morph.png" alt="ThemeCAD live UI Preview morphing continuously at an intermediate parameter along the refined OKLab path." loading="lazy" />
+          <figcaption>ThemeCAD live UI Preview morphing continuously along its closed dark -&gt; light -&gt; dark OKLab cycle.</figcaption>
+          <img src="screenshots/04-04-themecad-closed-loop-morph.png" alt="ThemeCAD live UI Preview morphing continuously along its closed dark -&gt; light -&gt; dark OKLab cycle." loading="lazy" />
         </figure>
     </section>
   </main>

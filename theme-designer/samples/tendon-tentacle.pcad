@@ -1,0 +1,85 @@
+# 3-Segment Routed-Tendon Continuum Tentacle — 5 curvature & S-wave modes
+# Uses compound measure expressions (dist A B + dist B C + dist C D = L) to
+# model continuous multi-segment tendons threaded through bone-mounted eyelets,
+# plus coupled joint-angle expressions for smooth C-curves and S-waves.
+space euclidean3
+units mm deg
+
+var segLen     = 50 locked   # rigid bone segment length
+var ribOff     = 22 locked   # eyelet offset from spine axis
+var diagRib    = 54.626 locked # sqrt(50^2 + 22^2) rigid eyelet triangulation
+var totalLeft  = 150 locked  # continuous 3-segment left tendon length
+var upperLeft  = 100 locked  # upper 2-segment left tendon length
+var tipAngle   = 180 locked  # distal bend angle (controls S-wave vs C-curve)
+
+# Fixed base vertebra & left/right tendon winch anchors
+point J0    at (0, 0, 0)       fixed label "basePivot"
+point BaseL at (-22, 0, 0)     fixed label "winchLeft"
+point BaseR at (22, 0, 0)      fixed label "winchRight"
+point RefY  at (0, -50, 0)     fixed label "baseDown"
+point PlaneZ at (0, 0, 100)    fixed label "planeNormal"
+
+# Free spine joints & rigid left eyelets mounted on each vertebra
+point J1  at (0, 50, 0)              label "joint1"
+point E1L at (-22, 50, 0)            label "eye1L"
+point J2  at (0, 100, 0)             label "joint2"
+point E2L at (-22, 100, 0)           label "eye2L"
+point J3  at (0, 150, 0)             label "tip"
+point E3L at (-22, 150, 0)           label "eye3L"
+
+# Keep tentacle in XY plane
+angle PlaneZ J0 J1  = 90
+angle PlaneZ J0 E1L = 90
+angle PlaneZ J0 J2  = 90
+angle PlaneZ J0 E2L = 90
+angle PlaneZ J0 J3  = 90
+angle PlaneZ J0 E3L = 90
+
+# Rigid spine bones
+distance J0 J1 = segLen
+distance J1 J2 = segLen
+distance J2 J3 = segLen
+
+# Rigidly triangulated left tendon eyelets on each vertebra
+distance J1 E1L = ribOff
+distance J0 E1L = diagRib
+distance J2 E2L = ribOff
+distance J1 E2L = diagRib
+distance J3 E3L = ribOff
+distance J2 E3L = diagRib
+
+# Continuous multi-segment routed tendons (compound sum of distances!)
+dist BaseL E1L + dist E1L E2L + dist E2L E3L == totalLeft note "full left tendon"
+dist E1L E2L + dist E2L E3L == upperLeft                 note "upper left tendon"
+angle J1 J2 J3 = tipAngle                                note "distal bend"
+
+scenario straight {
+  var totalLeft = 148
+  var upperLeft = 98
+  var tipAngle  = 166
+}
+scenario curlLeft {
+  var totalLeft = 126
+  var upperLeft = 84
+  var tipAngle  = 150
+}
+scenario curlRight {
+  var totalLeft = 166
+  var upperLeft = 110
+  var tipAngle  = 154
+}
+scenario sWaveLeft {
+  var totalLeft = 148
+  var upperLeft = 106
+  var tipAngle  = 152
+}
+scenario sWaveRight {
+  var totalLeft = 148
+  var upperLeft = 94
+  var tipAngle  = 156
+}
+
+path waveCycle straight -> curlLeft -> sWaveLeft -> curlRight -> sWaveRight closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (10, -290, 140) target (0, 75, 0) up (0, 0, 1) perspective

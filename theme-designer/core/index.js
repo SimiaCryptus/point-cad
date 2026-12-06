@@ -85,7 +85,7 @@ export const solvers = { gaussNewton: gaussNewtonSolver };
 export { registry, Registry, arityRange, arityText } from './registry.js';
 export { Emitter } from './events.js';
 export { euclidean3 } from './space-euclid3.js';
-export { distanceKind, angleKind, builtinConstraintKinds } from './measures.js';
+export { distanceKind, angleKind, exprKind, builtinConstraintKinds } from './measures.js';
 export { gaussNewtonSolver, solveLinear, matrixRank } from './solver-gn.js';
 export {
   buildProblem,
@@ -115,5 +115,11 @@ export {
   refinePathAsync,
   samplePath,
   applyPathSample,
+  edgeKey,
+  getScenarioEdge,
+  refineScenarioGraph,
+  refineScenarioGraphAsync,
+  sampleScenarioPair,
+  chooseNextWalkTarget,
 } from './interpolate.js';
 export * from './model.js';

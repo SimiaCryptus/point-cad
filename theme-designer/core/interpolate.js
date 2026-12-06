@@ -1047,3 +1047,236 @@ export function applyPathSample(sketch, sample) {
   }
   return sketch;
 }
+
+/** Canonical edge key for a directed pair of scenarios. */
+export function edgeKey(fromId, toId) {
+  return `${fromId}->${toId}`;
+}
+
+/** Look up an edge `(fromId, toId)` in a ScenarioGraphResult (supporting reverse traversal). */
+export function getScenarioEdge(graph, fromId, toId) {
+  if (!graph || !graph.edges) return null;
+  const fwd = graph.edges[edgeKey(fromId, toId)];
+  if (fwd) return { edge: fwd, reversed: false, key: edgeKey(fromId, toId) };
+  const rev = graph.edges[edgeKey(toId, fromId)];
+  if (rev) return { edge: rev, reversed: true, key: edgeKey(toId, fromId) };
+  return null;
+}
+
+function buildScenarioGraphResult(sketch, scenarioIds, edgesMap, t0Ms, options, aborted) {
+  const nodes = {};
+  const adjacency = Object.fromEntries(scenarioIds.map((id) => [id, []]));
+  const validAdjacency = Object.fromEntries(scenarioIds.map((id) => [id, []]));
+  const warnings = [];
+  let totalKeyframes = 0;
+  let totalSolves = 0;
+  let maxPointError = 0;
+  let maxVarError = 0;
+  let maxResidualError = 0;
+  let allWithinTolerance = !aborted;
+  let validEdgeCount = 0;
+
+  for (const [key, edge] of Object.entries(edgesMap)) {
+    const [a, b] = edge.scenarios;
+    if (!nodes[a] && edge.keyframes[0]) nodes[a] = edge.keyframes[0];
+    if (!nodes[b] && edge.keyframes.length) nodes[b] = edge.keyframes[edge.keyframes.length - 1];
+
+    if (!adjacency[a].includes(b)) adjacency[a].push(b);
+    if (!adjacency[b].includes(a)) adjacency[b].push(a);
+
+    const isValid = !(edge.segments ?? []).some(
+      (s) => s.status === 'infeasible' || s.status === 'discontinuity' || s.status === 'aborted'
+    );
+    edge.valid = isValid;
+    if (isValid) {
+      validEdgeCount++;
+      if (!validAdjacency[a].includes(b)) validAdjacency[a].push(b);
+      if (!validAdjacency[b].includes(a)) validAdjacency[b].push(a);
+    }
+
+    totalKeyframes += edge.stats?.keyframeCount ?? 0;
+    totalSolves += edge.stats?.solveCount ?? 0;
+    if ((edge.stats?.maxPointError ?? 0) > maxPointError) maxPointError = edge.stats.maxPointError;
+    if ((edge.stats?.maxVarError ?? 0) > maxVarError) maxVarError = edge.stats.maxVarError;
+    if ((edge.stats?.maxResidualError ?? 0) > maxResidualError)
+      maxResidualError = edge.stats.maxResidualError;
+    if (!edge.stats?.allWithinTolerance) allWithinTolerance = false;
+    for (const w of edge.stats?.warnings ?? []) warnings.push(`[${key}] ${w}`);
+  }
+
+  return {
+    kind: 'graph',
+    scenarios: scenarioIds.slice(),
+    space: sketch.space,
+    options,
+    nodes,
+    edges: edgesMap,
+    adjacency,
+    validAdjacency,
+    stats: {
+      nodeCount: scenarioIds.length,
+      edgeCount: Object.keys(edgesMap).length,
+      validEdgeCount,
+      totalKeyframes,
+      totalSolves,
+      maxPointError,
+      maxVarError,
+      maxResidualError,
+      allWithinTolerance,
+      aborted,
+      warnings,
+      durationMs: Date.now() - t0Ms,
+    },
+  };
+}
+
+function resolveGraphScenarioIds(sketch, scenarioIds) {
+  const list =
+    Array.isArray(scenarioIds) && scenarioIds.length
+      ? scenarioIds
+      : (sketch.scenarios ?? []).map((s) => s.id);
+  const unique = [...new Set(list)];
+  if (unique.length < 2) {
+    throw new Error('Scenario graph requires at least 2 distinct scenarios');
+  }
+  for (const id of unique) resolveScenarioRef(sketch, id);
+  return unique;
+}
+
+/**
+ * Synchronously refine all pairwise transitions between the given scenarios
+ * (complete state graph) so any pair `(A, B)` can be linearly mixed within tolerance.
+ */
+export function refineScenarioGraph(sketch, scenarioIds = null, reg = defaultRegistry, options = {}) {
+  const t0Ms = Date.now();
+  const ids = resolveGraphScenarioIds(sketch, scenarioIds);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  }
+
+  const edges = {};
+  let aborted = false;
+  for (let idx = 0; idx < pairs.length; idx++) {
+    if (options.signal?.aborted) {
+      aborted = true;
+      break;
+    }
+    const [a, b] = pairs[idx];
+    const edge = refinePath(sketch, { scenarios: [a, b], closed: false }, reg, options);
+    edges[edgeKey(a, b)] = edge;
+    if (edge.stats?.aborted) {
+      aborted = true;
+      break;
+    }
+  }
+  return buildScenarioGraphResult(sketch, ids, edges, t0Ms, options, aborted);
+}
+
+/**
+ * Asynchronously refine all pairwise transitions between the given scenarios,
+ * yielding cleanly between chunks so browser UIs remain responsive.
+ */
+export async function refineScenarioGraphAsync(
+  sketch,
+  scenarioIds = null,
+  reg = defaultRegistry,
+  options = {}
+) {
+  const t0Ms = Date.now();
+  const ids = resolveGraphScenarioIds(sketch, scenarioIds);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  }
+
+  const edges = {};
+  let aborted = false;
+  let totalSolves = 0;
+  let totalKeyframes = 0;
+
+  for (let idx = 0; idx < pairs.length; idx++) {
+    if (options.signal?.aborted) {
+      aborted = true;
+      break;
+    }
+    const [a, b] = pairs[idx];
+    const edge = await refinePathAsync(sketch, { scenarios: [a, b], closed: false }, reg, {
+      ...options,
+      onProgress: (p) => {
+        if (typeof options.onProgress === 'function') {
+          options.onProgress({
+            edgeIndex: idx,
+            totalEdges: pairs.length,
+            from: a,
+            to: b,
+            keyframeCount: totalKeyframes + p.keyframeCount,
+            solveCount: totalSolves + p.solveCount,
+          });
+        }
+      },
+    });
+    edges[edgeKey(a, b)] = edge;
+    totalSolves += edge.stats?.solveCount ?? 0;
+    totalKeyframes += edge.stats?.keyframeCount ?? 0;
+    if (edge.stats?.aborted) {
+      aborted = true;
+      break;
+    }
+  }
+  return buildScenarioGraphResult(sketch, ids, edges, t0Ms, options, aborted);
+}
+
+/**
+ * Linearly mix any pair of scenarios `(fromId, toId)` in a refined ScenarioGraphResult
+ * at mixing factor `t` in [0, 1] using O(log N) piecewise-linear sampling.
+ */
+export function sampleScenarioPair(graph, fromId, toId, t, spaceOrRegistry = defaultRegistry) {
+  if (!graph || graph.kind !== 'graph') {
+    throw new TypeError('sampleScenarioPair requires a ScenarioGraphResult');
+  }
+  const clampedT = Math.max(0, Math.min(1, Number(t) || 0));
+  if (fromId === toId) {
+    const node = graph.nodes?.[fromId];
+    if (!node) throw new Error(`Unknown scenario '${fromId}' in scenario graph`);
+    return {
+      from: fromId,
+      to: toId,
+      u: clampedT,
+      t: clampedT,
+      points: Object.fromEntries(Object.entries(node.points).map(([k, v]) => [k, v.slice()])),
+      variables: { ...node.variables },
+      segmentIndex: 0,
+      segmentStatus: 'ok',
+    };
+  }
+  const found = getScenarioEdge(graph, fromId, toId);
+  if (!found) {
+    throw new Error(`No refined transition between '${fromId}' and '${toId}'`);
+  }
+  const u = found.reversed ? 1 - clampedT : clampedT;
+  const sample = samplePath(found.edge, u, spaceOrRegistry);
+  return {
+    ...sample,
+    from: fromId,
+    to: toId,
+    t: clampedT,
+    reversed: found.reversed,
+    edgeKey: found.key,
+  };
+}
+
+/**
+ * Choose the next random target scenario from `currentId` along valid edges of
+ * a ScenarioGraphResult, avoiding immediate backtracking to `prevId` when possible.
+ */
+export function chooseNextWalkTarget(graph, currentId, prevId = null, rng = Math.random) {
+  if (!graph || graph.kind !== 'graph') return null;
+  const validNeighbors = graph.validAdjacency?.[currentId] ?? [];
+  const allNeighbors = graph.adjacency?.[currentId] ?? [];
+  const pool = validNeighbors.length > 0 ? validNeighbors : allNeighbors;
+  if (pool.length === 0) return null;
+  const preferred = prevId != null && pool.length > 1 ? pool.filter((id) => id !== prevId) : pool;
+  const idx = Math.floor(rng() * preferred.length);
+  return preferred[Math.min(preferred.length - 1, Math.max(0, idx))];
+}

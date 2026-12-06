@@ -22,7 +22,7 @@ const __MODULES = {
 const fs = __node("node:fs").default;
 const path = __node("node:path").default;
 const {pathToFileURL} = __node("node:url");
-const {registry, fromJSON, findPath, refinePath} = __req("core/index.js");
+const {registry, fromJSON, findPath, refinePath, refineScenarioGraph} = __req("core/index.js");
 const {parse, emit: emitPcad} = __req("lang/index.js");
 const {solveThemes, emitCSS, emitPathKeyframesCSS, emitManifestJS, emitTokensString, emitGuide, resolveCssOptions, exportedPoints, kebab, themeList, themeMetadata, isThemeModuleSource, normalizeThemeModule, formatThemeModule} = __req("extensions/theme/index.js");
 
@@ -113,6 +113,8 @@ function parseArgs(argv) {
             flags.scenarios = argv[++i];
         } else if (a === '--closed') {
             flags.closed = true;
+        } else if (a === '--all-pairs') {
+            flags.allPairs = true;
         } else if (a === '--residual-tolerance') {
             flags.residualTolerance = Number(argv[++i]);
         } else if (a === '--max-depth') {
@@ -644,6 +646,31 @@ async function runInterpolate(inputSpec, flags) {
     if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
     if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
 
+    if (flags.allPairs) {
+        const scenarioIds =
+            flags.scenarios && flags.scenarios !== 'all'
+                ? String(flags.scenarios).split(',').map((s) => s.trim()).filter(Boolean)
+                : null;
+        const graph = refineScenarioGraph(sketch, scenarioIds, registry, opts);
+        const serialized = JSON.stringify(graph, null, 2) + '\n';
+        const filesWritten = [];
+        if (flags.out && !flags.check) {
+            const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+            writeFileEnsuringDir(outPath, serialized);
+            filesWritten.push(outPath);
+        }
+        if (flags.stdout) process.stdout.write(serialized);
+        else if (flags.json) console.log(JSON.stringify({ok: graph.stats.allWithinTolerance, filesWritten, ...graph}, null, 2));
+        else {
+            const st = graph.stats;
+            console.log(
+                `Interpolated all-pairs theme grid (${graph.scenarios.join(', ')}): ${st.edgeCount} pairs (${st.validEdgeCount} valid), ${st.totalKeyframes} keyframes, max ΔE=${st.maxPointError.toExponential(3)}`
+            );
+        }
+        if (flags.strict && !graph.stats.allWithinTolerance) process.exitCode = 1;
+        return;
+    }
+
     const pathResult = refinePath(sketch, pathSpec, registry, opts);
     const cssOpts = resolveCssOptions(sketch, loaded.doc ?? {}, flags);
     const css = emitPathKeyframesCSS(sketch, pathResult, {
@@ -799,14 +826,14 @@ try {
 }
 
 const solvers = { gaussNewton: gaussNewtonSolver };
-const __re_9jez9c = __req("core/registry.js"); __exp["registry"] = __re_9jez9c["registry"]; __exp["Registry"] = __re_9jez9c["Registry"]; __exp["arityRange"] = __re_9jez9c["arityRange"]; __exp["arityText"] = __re_9jez9c["arityText"];
-const __re_r3msco = __req("core/events.js"); __exp["Emitter"] = __re_r3msco["Emitter"];
-const __re_1e8kqq = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_1e8kqq["euclidean3"];
-const __re_gnwpgb = __req("core/measures.js"); __exp["distanceKind"] = __re_gnwpgb["distanceKind"]; __exp["angleKind"] = __re_gnwpgb["angleKind"]; __exp["builtinConstraintKinds"] = __re_gnwpgb["builtinConstraintKinds"];
-const __re_4lq1x1 = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_4lq1x1["gaussNewtonSolver"]; __exp["solveLinear"] = __re_4lq1x1["solveLinear"]; __exp["matrixRank"] = __re_4lq1x1["matrixRank"];
-const __re_vc9txo = __req("core/problem.js"); __exp["buildProblem"] = __re_vc9txo["buildProblem"]; __exp["evaluateConstraints"] = __re_vc9txo["evaluateConstraints"]; __exp["statusFor"] = __re_vc9txo["statusFor"]; __exp["alignSketchFrame"] = __re_vc9txo["alignSketchFrame"]; __exp["resolveScenarios"] = __re_vc9txo["resolveScenarios"]; __exp["effectiveConstraints"] = __re_vc9txo["effectiveConstraints"]; __exp["residualFor"] = __re_vc9txo["residualFor"]; __exp["isObjectiveTarget"] = __re_vc9txo["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_vc9txo["isInequalityTarget"];
-const __re_lgjy57 = __req("core/serialize.js"); __exp["toJSON"] = __re_lgjy57["toJSON"]; __exp["toJSONString"] = __re_lgjy57["toJSONString"]; __exp["fromJSON"] = __re_lgjy57["fromJSON"]; __exp["migrate"] = __re_lgjy57["migrate"]; __exp["sniffFormat"] = __re_lgjy57["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_lgjy57["CURRENT_VERSION"];
-const __re_yq14jl = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_yq14jl["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_yq14jl["interpolateScenarioParams"]; __exp["interpolateState"] = __re_yq14jl["interpolateState"]; __exp["stateError"] = __re_yq14jl["stateError"]; __exp["refinePath"] = __re_yq14jl["refinePath"]; __exp["refinePathAsync"] = __re_yq14jl["refinePathAsync"]; __exp["samplePath"] = __re_yq14jl["samplePath"]; __exp["applyPathSample"] = __re_yq14jl["applyPathSample"];
+const __re_q82ogl = __req("core/registry.js"); __exp["registry"] = __re_q82ogl["registry"]; __exp["Registry"] = __re_q82ogl["Registry"]; __exp["arityRange"] = __re_q82ogl["arityRange"]; __exp["arityText"] = __re_q82ogl["arityText"];
+const __re_76mxcc = __req("core/events.js"); __exp["Emitter"] = __re_76mxcc["Emitter"];
+const __re_soep5h = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_soep5h["euclidean3"];
+const __re_h29569 = __req("core/measures.js"); __exp["distanceKind"] = __re_h29569["distanceKind"]; __exp["angleKind"] = __re_h29569["angleKind"]; __exp["exprKind"] = __re_h29569["exprKind"]; __exp["builtinConstraintKinds"] = __re_h29569["builtinConstraintKinds"];
+const __re_f2xz07 = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_f2xz07["gaussNewtonSolver"]; __exp["solveLinear"] = __re_f2xz07["solveLinear"]; __exp["matrixRank"] = __re_f2xz07["matrixRank"];
+const __re_9p3syr = __req("core/problem.js"); __exp["buildProblem"] = __re_9p3syr["buildProblem"]; __exp["evaluateConstraints"] = __re_9p3syr["evaluateConstraints"]; __exp["statusFor"] = __re_9p3syr["statusFor"]; __exp["alignSketchFrame"] = __re_9p3syr["alignSketchFrame"]; __exp["resolveScenarios"] = __re_9p3syr["resolveScenarios"]; __exp["effectiveConstraints"] = __re_9p3syr["effectiveConstraints"]; __exp["residualFor"] = __re_9p3syr["residualFor"]; __exp["isObjectiveTarget"] = __re_9p3syr["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_9p3syr["isInequalityTarget"];
+const __re_knreiv = __req("core/serialize.js"); __exp["toJSON"] = __re_knreiv["toJSON"]; __exp["toJSONString"] = __re_knreiv["toJSONString"]; __exp["fromJSON"] = __re_knreiv["fromJSON"]; __exp["migrate"] = __re_knreiv["migrate"]; __exp["sniffFormat"] = __re_knreiv["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_knreiv["CURRENT_VERSION"];
+const __re_fo24g1 = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_fo24g1["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_fo24g1["interpolateScenarioParams"]; __exp["interpolateState"] = __re_fo24g1["interpolateState"]; __exp["stateError"] = __re_fo24g1["stateError"]; __exp["refinePath"] = __re_fo24g1["refinePath"]; __exp["refinePathAsync"] = __re_fo24g1["refinePathAsync"]; __exp["samplePath"] = __re_fo24g1["samplePath"]; __exp["applyPathSample"] = __re_fo24g1["applyPathSample"]; __exp["edgeKey"] = __re_fo24g1["edgeKey"]; __exp["getScenarioEdge"] = __re_fo24g1["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_fo24g1["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_fo24g1["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_fo24g1["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_fo24g1["chooseNextWalkTarget"];
 Object.assign(__exp, __req("core/model.js"));
 
 __exp["registerBuiltins"] = registerBuiltins;
@@ -1764,6 +1791,7 @@ __exp["euclidean3"] = euclidean3;
 // Built-in constraint kinds. `measure(coords, space)` receives the
 // coordinate arrays of the constrained points (in constraint order) and the
 // active space; it never touches coordinates directly.
+const {registry: defaultRegistry} = __req("core/registry.js");
 
 /**
  * Built-in distance constraint kind.
@@ -1861,7 +1889,85 @@ const angleKind = {
   },
 };
 
-const builtinConstraintKinds = [distanceKind, angleKind];
+/**
+ * Built-in compound linear-combination constraint kind (`expr`).
+ * Evaluates sum_k(coeff_k * measure_k(subCoords)) across any registered scalar
+ * measures — e.g. routed multi-segment tendons `distance A B + distance B C = L`,
+ * pulley ratios `2 * distance A B + distance B C = L`, or differential lengths
+ * `distance A B - distance C D = 0`.
+ */
+const exprKind = {
+  id: 'expr',
+  arity: { points: '1+' },
+  spaces: '*',
+  unit: 'none',
+  params: [{ name: 'terms' }],
+  syntax: '<coeff>*<measure> <points…> (+|-) <coeff>*<measure> <points…>',
+  description: 'Linear combination of scalar measures (e.g. routed tendon length sum)',
+  measure(coords, space, params, constraint) {
+    const terms = params?.terms;
+    if (!Array.isArray(terms) || terms.length === 0) {
+      console.error('[measures:exprKind] Missing or empty params.terms:', params);
+      throw new Error('expr constraint requires a non-empty params.terms array');
+    }
+    let total = 0;
+    for (const term of terms) {
+      const kind =
+        defaultRegistry.hasConstraintKind(term.type)
+          ? defaultRegistry.getConstraintKind(term.type)
+          : getConstraintKind(term.type);
+      if (!kind) {
+        console.error(`[measures:exprKind] Unknown sub-measure '${term.type}'`);
+        throw new Error(`Unknown sub-measure '${term.type}' in compound expression`);
+      }
+      const subCoords = term.indices.map((idx) => coords[idx]);
+      let val = kind.measure(subCoords, space, term.params ?? {}, constraint);
+      if (Array.isArray(val)) val = Math.hypot(...val);
+      total += (term.coeff ?? 1) * val;
+    }
+    return total;
+  },
+  glyph({ g, coords, constraint, evaluation, viewport, frame, svgEl, cls }) {
+    const terms = constraint?.params?.terms;
+    if (!Array.isArray(terms) || terms.length === 0) return;
+    const distTerms = [];
+    for (const term of terms) {
+      const subCoords = term.indices.map((idx) => coords[idx]).filter(Boolean);
+      if (term.type === 'distance' && subCoords.length === 2) {
+        distTerms.push({ term, a: subCoords[0], b: subCoords[1] });
+      } else if (term.type === 'angle' && subCoords.length === 3) {
+        viewport.drawAngle(g, frame, subCoords, '', cls);
+      }
+    }
+    const midIdx = Math.floor(distTerms.length / 2);
+    distTerms.forEach((dt, i) => {
+      const seg = viewport.segment(dt.a, dt.b, frame);
+      if (!seg) return;
+      g.append(
+        svgEl('line', {
+          x1: seg[0].x,
+          y1: seg[0].y,
+          x2: seg[1].x,
+          y2: seg[1].y,
+          class: `pc-glyph pc-tendon ${cls}`,
+        })
+      );
+      if (i === midIdx && evaluation?.measure != null) {
+        const mx = (seg[0].x + seg[1].x) / 2;
+        const my = (seg[0].y + seg[1].y) / 2 - 6;
+        const val =
+          typeof evaluation.measure === 'number'
+            ? String(Math.round(evaluation.measure * 100) / 100)
+            : '';
+        if (val) {
+          g.append(svgEl('text', { x: mx, y: my, class: `pc-glyph-label ${cls}` }, val));
+        }
+      }
+    });
+  },
+};
+
+const builtinConstraintKinds = [distanceKind, angleKind, exprKind];
 
 const constraintKindRegistry = new Map(builtinConstraintKinds.map((kind) => [kind.id, kind]));
 
@@ -1902,6 +2008,7 @@ __exp["getConstraintKind"] = getConstraintKind;
 __exp["registerConstraintKind"] = registerConstraintKind;
 __exp["distanceKind"] = distanceKind;
 __exp["angleKind"] = angleKind;
+__exp["exprKind"] = exprKind;
 __exp["builtinConstraintKinds"] = builtinConstraintKinds;
 
   },
@@ -2407,6 +2514,21 @@ function validateSketch(sketch, registry) {
         err(`constraints[${i}].params`, `'${c.type}' needs parameter '${prm.name}'`);
       else if (Array.isArray(prm.values) && !prm.values.includes(c.params[prm.name]))
         err(`constraints[${i}].params`, `'${prm.name}' must be one of ${prm.values.join(', ')}`);
+    }
+    if (c.type === 'expr') {
+      const terms = c.params?.terms;
+      if (!Array.isArray(terms) || terms.length === 0) {
+        err(`constraints[${i}].params.terms`, 'Compound expr constraint needs at least 1 term');
+      } else {
+        terms.forEach((term, ti) => {
+          if (!registry.hasConstraintKind(term.type)) {
+            err(`constraints[${i}].params.terms[${ti}]`, `Unknown measure kind '${term.type}'`);
+          }
+          if (!Array.isArray(term.indices) || term.indices.some((idx) => idx < 0 || idx >= c.points.length)) {
+            err(`constraints[${i}].params.terms[${ti}]`, 'Invalid point index in expr term');
+          }
+        });
+      }
     }
     const t = c.target ?? kind.defaultTarget ?? { kind: 'value', value: 0 };
     if (!TARGET_KINDS.includes(t.kind))
@@ -4511,6 +4633,239 @@ function applyPathSample(sketch, sample) {
   return sketch;
 }
 
+/** Canonical edge key for a directed pair of scenarios. */
+function edgeKey(fromId, toId) {
+  return `${fromId}->${toId}`;
+}
+
+/** Look up an edge `(fromId, toId)` in a ScenarioGraphResult (supporting reverse traversal). */
+function getScenarioEdge(graph, fromId, toId) {
+  if (!graph || !graph.edges) return null;
+  const fwd = graph.edges[edgeKey(fromId, toId)];
+  if (fwd) return { edge: fwd, reversed: false, key: edgeKey(fromId, toId) };
+  const rev = graph.edges[edgeKey(toId, fromId)];
+  if (rev) return { edge: rev, reversed: true, key: edgeKey(toId, fromId) };
+  return null;
+}
+
+function buildScenarioGraphResult(sketch, scenarioIds, edgesMap, t0Ms, options, aborted) {
+  const nodes = {};
+  const adjacency = Object.fromEntries(scenarioIds.map((id) => [id, []]));
+  const validAdjacency = Object.fromEntries(scenarioIds.map((id) => [id, []]));
+  const warnings = [];
+  let totalKeyframes = 0;
+  let totalSolves = 0;
+  let maxPointError = 0;
+  let maxVarError = 0;
+  let maxResidualError = 0;
+  let allWithinTolerance = !aborted;
+  let validEdgeCount = 0;
+
+  for (const [key, edge] of Object.entries(edgesMap)) {
+    const [a, b] = edge.scenarios;
+    if (!nodes[a] && edge.keyframes[0]) nodes[a] = edge.keyframes[0];
+    if (!nodes[b] && edge.keyframes.length) nodes[b] = edge.keyframes[edge.keyframes.length - 1];
+
+    if (!adjacency[a].includes(b)) adjacency[a].push(b);
+    if (!adjacency[b].includes(a)) adjacency[b].push(a);
+
+    const isValid = !(edge.segments ?? []).some(
+      (s) => s.status === 'infeasible' || s.status === 'discontinuity' || s.status === 'aborted'
+    );
+    edge.valid = isValid;
+    if (isValid) {
+      validEdgeCount++;
+      if (!validAdjacency[a].includes(b)) validAdjacency[a].push(b);
+      if (!validAdjacency[b].includes(a)) validAdjacency[b].push(a);
+    }
+
+    totalKeyframes += edge.stats?.keyframeCount ?? 0;
+    totalSolves += edge.stats?.solveCount ?? 0;
+    if ((edge.stats?.maxPointError ?? 0) > maxPointError) maxPointError = edge.stats.maxPointError;
+    if ((edge.stats?.maxVarError ?? 0) > maxVarError) maxVarError = edge.stats.maxVarError;
+    if ((edge.stats?.maxResidualError ?? 0) > maxResidualError)
+      maxResidualError = edge.stats.maxResidualError;
+    if (!edge.stats?.allWithinTolerance) allWithinTolerance = false;
+    for (const w of edge.stats?.warnings ?? []) warnings.push(`[${key}] ${w}`);
+  }
+
+  return {
+    kind: 'graph',
+    scenarios: scenarioIds.slice(),
+    space: sketch.space,
+    options,
+    nodes,
+    edges: edgesMap,
+    adjacency,
+    validAdjacency,
+    stats: {
+      nodeCount: scenarioIds.length,
+      edgeCount: Object.keys(edgesMap).length,
+      validEdgeCount,
+      totalKeyframes,
+      totalSolves,
+      maxPointError,
+      maxVarError,
+      maxResidualError,
+      allWithinTolerance,
+      aborted,
+      warnings,
+      durationMs: Date.now() - t0Ms,
+    },
+  };
+}
+
+function resolveGraphScenarioIds(sketch, scenarioIds) {
+  const list =
+    Array.isArray(scenarioIds) && scenarioIds.length
+      ? scenarioIds
+      : (sketch.scenarios ?? []).map((s) => s.id);
+  const unique = [...new Set(list)];
+  if (unique.length < 2) {
+    throw new Error('Scenario graph requires at least 2 distinct scenarios');
+  }
+  for (const id of unique) resolveScenarioRef(sketch, id);
+  return unique;
+}
+
+/**
+ * Synchronously refine all pairwise transitions between the given scenarios
+ * (complete state graph) so any pair `(A, B)` can be linearly mixed within tolerance.
+ */
+function refineScenarioGraph(sketch, scenarioIds = null, reg = defaultRegistry, options = {}) {
+  const t0Ms = Date.now();
+  const ids = resolveGraphScenarioIds(sketch, scenarioIds);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  }
+
+  const edges = {};
+  let aborted = false;
+  for (let idx = 0; idx < pairs.length; idx++) {
+    if (options.signal?.aborted) {
+      aborted = true;
+      break;
+    }
+    const [a, b] = pairs[idx];
+    const edge = refinePath(sketch, { scenarios: [a, b], closed: false }, reg, options);
+    edges[edgeKey(a, b)] = edge;
+    if (edge.stats?.aborted) {
+      aborted = true;
+      break;
+    }
+  }
+  return buildScenarioGraphResult(sketch, ids, edges, t0Ms, options, aborted);
+}
+
+/**
+ * Asynchronously refine all pairwise transitions between the given scenarios,
+ * yielding cleanly between chunks so browser UIs remain responsive.
+ */
+async function refineScenarioGraphAsync(
+  sketch,
+  scenarioIds = null,
+  reg = defaultRegistry,
+  options = {}
+) {
+  const t0Ms = Date.now();
+  const ids = resolveGraphScenarioIds(sketch, scenarioIds);
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) {
+    for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  }
+
+  const edges = {};
+  let aborted = false;
+  let totalSolves = 0;
+  let totalKeyframes = 0;
+
+  for (let idx = 0; idx < pairs.length; idx++) {
+    if (options.signal?.aborted) {
+      aborted = true;
+      break;
+    }
+    const [a, b] = pairs[idx];
+    const edge = await refinePathAsync(sketch, { scenarios: [a, b], closed: false }, reg, {
+      ...options,
+      onProgress: (p) => {
+        if (typeof options.onProgress === 'function') {
+          options.onProgress({
+            edgeIndex: idx,
+            totalEdges: pairs.length,
+            from: a,
+            to: b,
+            keyframeCount: totalKeyframes + p.keyframeCount,
+            solveCount: totalSolves + p.solveCount,
+          });
+        }
+      },
+    });
+    edges[edgeKey(a, b)] = edge;
+    totalSolves += edge.stats?.solveCount ?? 0;
+    totalKeyframes += edge.stats?.keyframeCount ?? 0;
+    if (edge.stats?.aborted) {
+      aborted = true;
+      break;
+    }
+  }
+  return buildScenarioGraphResult(sketch, ids, edges, t0Ms, options, aborted);
+}
+
+/**
+ * Linearly mix any pair of scenarios `(fromId, toId)` in a refined ScenarioGraphResult
+ * at mixing factor `t` in [0, 1] using O(log N) piecewise-linear sampling.
+ */
+function sampleScenarioPair(graph, fromId, toId, t, spaceOrRegistry = defaultRegistry) {
+  if (!graph || graph.kind !== 'graph') {
+    throw new TypeError('sampleScenarioPair requires a ScenarioGraphResult');
+  }
+  const clampedT = Math.max(0, Math.min(1, Number(t) || 0));
+  if (fromId === toId) {
+    const node = graph.nodes?.[fromId];
+    if (!node) throw new Error(`Unknown scenario '${fromId}' in scenario graph`);
+    return {
+      from: fromId,
+      to: toId,
+      u: clampedT,
+      t: clampedT,
+      points: Object.fromEntries(Object.entries(node.points).map(([k, v]) => [k, v.slice()])),
+      variables: { ...node.variables },
+      segmentIndex: 0,
+      segmentStatus: 'ok',
+    };
+  }
+  const found = getScenarioEdge(graph, fromId, toId);
+  if (!found) {
+    throw new Error(`No refined transition between '${fromId}' and '${toId}'`);
+  }
+  const u = found.reversed ? 1 - clampedT : clampedT;
+  const sample = samplePath(found.edge, u, spaceOrRegistry);
+  return {
+    ...sample,
+    from: fromId,
+    to: toId,
+    t: clampedT,
+    reversed: found.reversed,
+    edgeKey: found.key,
+  };
+}
+
+/**
+ * Choose the next random target scenario from `currentId` along valid edges of
+ * a ScenarioGraphResult, avoiding immediate backtracking to `prevId` when possible.
+ */
+function chooseNextWalkTarget(graph, currentId, prevId = null, rng = Math.random) {
+  if (!graph || graph.kind !== 'graph') return null;
+  const validNeighbors = graph.validAdjacency?.[currentId] ?? [];
+  const allNeighbors = graph.adjacency?.[currentId] ?? [];
+  const pool = validNeighbors.length > 0 ? validNeighbors : allNeighbors;
+  if (pool.length === 0) return null;
+  const preferred = prevId != null && pool.length > 1 ? pool.filter((id) => id !== prevId) : pool;
+  const idx = Math.floor(rng() * preferred.length);
+  return preferred[Math.min(preferred.length - 1, Math.max(0, idx))];
+}
+
 __exp["defaultPathTolerance"] = defaultPathTolerance;
 __exp["interpolateScenarioParams"] = interpolateScenarioParams;
 __exp["interpolateState"] = interpolateState;
@@ -4519,6 +4874,12 @@ __exp["refinePath"] = refinePath;
 __exp["refinePathAsync"] = refinePathAsync;
 __exp["samplePath"] = samplePath;
 __exp["applyPathSample"] = applyPathSample;
+__exp["edgeKey"] = edgeKey;
+__exp["getScenarioEdge"] = getScenarioEdge;
+__exp["refineScenarioGraph"] = refineScenarioGraph;
+__exp["refineScenarioGraphAsync"] = refineScenarioGraphAsync;
+__exp["sampleScenarioPair"] = sampleScenarioPair;
+__exp["chooseNextWalkTarget"] = chooseNextWalkTarget;
 
   },
   "lang/index.js": function(__req, __exp, __node) {
@@ -4710,7 +5071,7 @@ const NUMBER_RE = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 const IDENT_START = /[A-Za-z_]/;
 const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*/;
 const PUNCT = new Set(['(', ')', ',', '+', '-', '*', '/', '=', '{', '}', '%']);
-const PUNCT2 = new Set(['->', '>=', '<=']);
+const PUNCT2 = new Set(['->', '>=', '<=', '==']);
 
 // `#rrggbb` colour literals share their prefix with comments. A hex literal
 // is only recognised where a value is expected (after `at`, `to`, `(`, `,`,
@@ -5076,6 +5437,7 @@ class Parser {
   parseStatement() {
     const tok = this.peek();
     if (tok.type === 'error') throw this.error(tok.value);
+    if (this.startsMeasureExpr()) return this.parseConstraint();
     if (tok.type !== 'ident') throw this.error(`Unexpected ${describe(tok)}`);
     const w = tok.value;
     switch (w) {
@@ -5120,9 +5482,35 @@ class Parser {
         throw e;
       }
     }
-    if (reg.hasConstraintKind(w)) return this.parseConstraint();
+    if (this.resolveMeasureKind(w)) return this.parseConstraint();
     if (findMacro(this.ctx.sketch, w)) return this.parseMacroCall();
     throw this.error(`Unknown statement '${w}'`);
+  }
+
+  resolveMeasureKind(word) {
+    if (!word) return null;
+    const canonical = word === 'dist' ? 'distance' : word;
+    const reg = this.ctx.registry;
+    return reg.hasConstraintKind(canonical) ? reg.getConstraintKind(canonical) : null;
+  }
+
+  /** True when the current token stream begins a measure term (optionally prefixed with sign/coeff '*'). */
+  startsMeasureExpr() {
+    let off = 0;
+    if (this.peek(off).type === 'punct' && (this.peek(off).value === '+' || this.peek(off).value === '-'))
+      off++;
+    if (
+      this.peek(off).type === 'number' &&
+      this.peek(off + 1).type === 'punct' &&
+      this.peek(off + 1).value === '*'
+    ) {
+      off += 2;
+    }
+    const tok = this.peek(off);
+    if (tok.type !== 'ident') return false;
+    const w = tok.value;
+    if (STATEMENT_WORDS.has(w) || this.ctx.registry.hasStatement(w)) return false;
+    return Boolean(this.resolveMeasureKind(w));
   }
 
   // ---- expressions (seed / scalar) ------------------------------------
@@ -5414,17 +5802,20 @@ class Parser {
     }
   }
 
-  /**
-   * `KIND params… points… target meta…`. Points beyond the kind's minimum
-   * are consumed while the next word is a point (variadic kinds); the
-   * target may be `=`, `>=`, `<=` (number or variable) or `->` min/max, and
-   * may be omitted when the kind declares a `defaultTarget`.
-   */
-  parseConstraint() {
+  /** Parse a single measure term: `[sign] [coeff '*'] KIND params… points…`. */
+  parseScaledMeasureTerm(sign = 1) {
     const sk = this.ctx.sketch;
     const reg = this.ctx.registry;
-    const kindTok = this.next();
-    const kind = reg.getConstraintKind(kindTok.value);
+    let coeff = sign;
+    if (this.accept('punct', '-')) coeff = -coeff;
+    else this.accept('punct', '+');
+    if (this.is('number') && this.peek(1).type === 'punct' && this.peek(1).value === '*') {
+      coeff *= Number(this.next().value);
+      this.next(); // consume '*'
+    }
+    const kindTok = this.expect('ident', undefined, 'measure kind');
+    const kind = this.resolveMeasureKind(kindTok.value);
+    if (!kind) throw this.error(`Unknown measure kind '${kindTok.value}'`, kindTok);
     if (!reg.kindSupportsSpace(kind, sk.space)) {
       const why = kind.requires?.length ? ` (needs ${kind.requires.join(', ')})` : '';
       throw this.error(`'${kind.id}' is not available in space '${sk.space}'${why}`, kindTok);
@@ -5446,8 +5837,12 @@ class Parser {
     const range = arityRange(kind);
     const points = [];
     while (points.length < range.max) {
-      if (points.length >= range.min && (!this.is('ident') || META_WORDS.has(this.peek().value)))
+      if (
+        points.length >= range.min &&
+        (!this.is('ident') || META_WORDS.has(this.peek().value) || this.resolveMeasureKind(this.peek().value))
+      ) {
         break;
+      }
       const tok = this.expect(
         'ident',
         undefined,
@@ -5457,7 +5852,32 @@ class Parser {
       if (!p) throw this.error(`Unknown point '${tok.value}'`, tok);
       points.push(p.id);
     }
+    return { coeff, kind, type: kind.id, params, points };
+  }
+
+  /**
+   * Parse a single constraint (`KIND params… points… target meta…`) or a
+   * compound linear combination of measures (`dist A B + dist B C == 5`,
+   * `2 * distance A B - distance C D = 0`, `distance A B = distance C D`).
+   */
+  parseConstraint() {
+    const sk = this.ctx.sketch;
+    const lhsTerms = [this.parseScaledMeasureTerm(1)];
+    while (this.is('punct', '+') || this.is('punct', '-')) {
+      const sign = this.next().value === '-' ? -1 : 1;
+      lhsTerms.push(this.parseScaledMeasureTerm(sign));
+    }
+
     const bound = (targetKind) => {
+      if (this.startsMeasureExpr()) {
+        // RHS is itself a measure expression: move negated terms onto LHS and target 0
+        lhsTerms.push(this.parseScaledMeasureTerm(-1));
+        while (this.is('punct', '+') || this.is('punct', '-')) {
+          const sign = this.next().value === '-' ? 1 : -1;
+          lhsTerms.push(this.parseScaledMeasureTerm(sign));
+        }
+        return { kind: targetKind, value: 0 };
+      }
       if (this.is('ident')) {
         const tok = this.next();
         const v = M.findVariable(sk, tok.value);
@@ -5466,8 +5886,9 @@ class Parser {
       }
       return { kind: targetKind, value: this.parseNumber('target value') };
     };
+
     let target;
-    if (this.accept('punct', '=')) target = bound('value');
+    if (this.accept('punct', '=') || this.accept('punct', '==')) target = bound('value');
     else if (this.accept('punct', '>=')) target = bound('atLeast');
     else if (this.accept('punct', '<=')) target = bound('atMost');
     else if (this.accept('punct', '->')) {
@@ -5475,11 +5896,39 @@ class Parser {
       if (tok.value === 'min' || tok.value === 'minimize') target = { kind: 'minimize' };
       else if (tok.value === 'max' || tok.value === 'maximize') target = { kind: 'maximize' };
       else throw this.error(`Expected 'min' or 'max', got ${describe(tok)}`, tok);
-    } else if (kind.defaultTarget) target = { ...kind.defaultTarget };
-    else
+    } else if (lhsTerms.length === 1 && lhsTerms[0].coeff === 1 && lhsTerms[0].kind.defaultTarget) {
+      target = { ...lhsTerms[0].kind.defaultTarget };
+    } else {
       throw this.error(
-        `Expected '=', '>=', '<=' or '->' after ${kind.id} points, got ${describe(this.peek())}`
+        `Expected '=', '==', '>=', '<=' or '->' after measure expression, got ${describe(this.peek())}`
       );
+    }
+
+    let cType;
+    let points;
+    let params;
+    if (lhsTerms.length === 1 && lhsTerms[0].coeff === 1) {
+      cType = lhsTerms[0].type;
+      points = lhsTerms[0].points;
+      params = lhsTerms[0].params;
+    } else {
+      cType = 'expr';
+      points = [];
+      const pointIndex = new Map();
+      const compiledTerms = lhsTerms.map((t) => {
+        const indices = t.points.map((pid) => {
+          if (!pointIndex.has(pid)) {
+            pointIndex.set(pid, points.length);
+            points.push(pid);
+          }
+          return pointIndex.get(pid);
+        });
+        const rec = { coeff: t.coeff, type: t.type, indices };
+        if (t.params && Object.keys(t.params).length) rec.params = t.params;
+        return rec;
+      });
+      params = { terms: compiledTerms };
+    }
 
     const meta = { weight: null, note: null, enabled: null, id: null };
     for (;;) {
@@ -5495,13 +5944,13 @@ class Parser {
       ? M.findConstraint(sk, meta.id)
       : sk.constraints.find(
           (c) =>
-            c.type === kind.id &&
+            c.type === cType &&
             c.points.length === points.length &&
             c.points.every((id, i) => id === points[i]) &&
             sameJSON(c.params, params)
         );
     if (existing) {
-      existing.type = kind.id;
+      existing.type = cType;
       existing.points = points;
       existing.target = target;
       if (Object.keys(params).length) existing.params = params;
@@ -5513,7 +5962,7 @@ class Parser {
     } else {
       const c = M.addConstraint(sk, {
         id: meta.id ?? undefined,
-        type: kind.id,
+        type: cType,
         points,
         params,
         target,
@@ -6376,12 +6825,34 @@ function emitWithMap(
   for (const c of constraints) keyCount.set(keyOf(c), (keyCount.get(keyOf(c)) ?? 0) + 1);
   for (const c of constraints) {
     const kind = kindOf(c.type);
-    const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
-    const parts = [
-      c.type,
-      ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
-      ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
-    ];
+    let parts;
+    if (c.type === 'expr' && Array.isArray(c.params?.terms)) {
+      const exprStr = c.params.terms
+        .map((t, idx) => {
+          const subKind = kindOf(t.type);
+          const subParamNames = subKind?.params?.map((p) => p.name) ?? Object.keys(t.params ?? {});
+          const subPts = (t.indices ?? []).map((i) => pointIdent.get(c.points[i]) ?? c.points[i]);
+          const call = [
+            t.type,
+            ...subParamNames.map((k) => String(t.params?.[k] ?? '')).filter(Boolean),
+            ...subPts,
+          ].join(' ');
+          const coeff = t.coeff ?? 1;
+          const absCoeff = Math.abs(coeff);
+          const scaled = Math.abs(absCoeff - 1) < 1e-12 ? call : `${fmtNum(absCoeff)} * ${call}`;
+          if (idx === 0) return coeff < 0 ? `- ${scaled}` : scaled;
+          return `${coeff < 0 ? '-' : '+'} ${scaled}`;
+        })
+        .join(' ');
+      parts = [exprStr];
+    } else {
+      const paramNames = kind?.params?.map((p) => p.name) ?? Object.keys(c.params ?? {});
+      parts = [
+        c.type,
+        ...paramNames.map((k) => String(c.params?.[k] ?? '')).filter(Boolean),
+        ...(c.points ?? []).map((id) => pointIdent.get(id) ?? id),
+      ];
+    }
     const tt = targetText(c, kind, varIdent);
     if (tt) parts.push(tt);
     let line = parts.join(' ');
@@ -6603,15 +7074,15 @@ try {
 } catch (err) {
   console.error('[theme-extension] Automatic registration with default registry failed:', err);
 }
-const __re_p6xogs = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_p6xogs["oklab"];
+const __re_l82iqv = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_l82iqv["oklab"];
 Object.assign(__exp, __req("extensions/theme/measures-color.js"));
 Object.assign(__exp, __req("extensions/theme/constraints-color.js"));
 Object.assign(__exp, __req("extensions/theme/themes.js"));
-const __re_6b9xap = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_6b9xap["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_6b9xap["emitPathKeyframesCSS"];
-const __re_yreaa8 = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_yreaa8["emitTokens"]; __exp["emitTokensString"] = __re_yreaa8["emitTokensString"];
-const __re_ugeoga = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_ugeoga["emitGuide"]; __exp["resolveCssOptions"] = __re_ugeoga["resolveCssOptions"];
-const __re_s1hte0 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_s1hte0["emitManifest"]; __exp["emitManifestJS"] = __re_s1hte0["emitManifestJS"]; __exp["humanizeThemeId"] = __re_s1hte0["humanizeThemeId"];
-const __re_hqa0gr = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_hqa0gr["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_hqa0gr["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_hqa0gr["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_hqa0gr["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_hqa0gr["formatThemeModule"];
+const __re_e2ii3x = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_e2ii3x["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_e2ii3x["emitPathKeyframesCSS"];
+const __re_i28dyb = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_i28dyb["emitTokens"]; __exp["emitTokensString"] = __re_i28dyb["emitTokensString"];
+const __re_qv1uu6 = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_qv1uu6["emitGuide"]; __exp["resolveCssOptions"] = __re_qv1uu6["resolveCssOptions"];
+const __re_sxj686 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_sxj686["emitManifest"]; __exp["emitManifestJS"] = __re_sxj686["emitManifestJS"]; __exp["humanizeThemeId"] = __re_sxj686["humanizeThemeId"];
+const __re_j2r0fm = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_j2r0fm["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_j2r0fm["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_j2r0fm["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_j2r0fm["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_j2r0fm["formatThemeModule"];
 
 __exp["registerTheme"] = registerTheme;
 

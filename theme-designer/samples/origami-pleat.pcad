@@ -1,0 +1,66 @@
+# Rigid-Foldable Origami V-Pleat Arch — 3D kinetic folding structure
+# Two rigid triangular panels hinged along a central mountain crease fold smoothly
+# in 3D as the base foot span compresses from flat to steep arch.
+space euclidean3
+units mm deg
+
+var sideL  = 100 locked     # panel edge length
+var ridgeL = 90  locked     # central mountain ridge length
+var diagL  = 134.53624 locked # sqrt(100^2 + 90^2) rigid panel diagonal
+var spanX  = 180 locked     # driven horizontal base span between left/right feet
+var archH  = 45             # free: solved ridge height
+
+# Fixed base left-front anchor & rear left anchor (along Y)
+point L0 at (0, 0, 0)       fixed label "leftFront"
+point L1 at (0, 90, 0)      fixed label "leftBack"
+
+# Driven right-side sliding feet (move inward along X as the fold closes)
+point R0 at (180, 0, 0)     fixed label "rightFront"
+point R1 at (180, 90, 0)    fixed label "rightBack"
+
+# Free central mountain-fold ridge vertices (rise in +Z as spanX shrinks)
+point M0 at (90, 0, 44)           label "ridgeFront"
+point M1 at (90, 90, 44)          label "ridgeBack"
+
+# Left rigid rectangular panel (L0-L1-M1-M0)
+distance L0 M0 = sideL
+distance L1 M1 = sideL
+distance M0 M1 = ridgeL
+distance L0 M1 = diagL
+distance L1 M0 = diagL
+
+# Right rigid rectangular panel (R0-R1-M1-M0)
+distance R0 M0 = sideL
+distance R1 M1 = sideL
+distance R0 M1 = diagL
+distance R1 M0 = diagL
+
+# Measure fold height via diagonal from base midpoint concept (distance L0 M0 is fixed,
+# so track dihedral angle L0-M0-R0 instead)
+angle L0 M0 R0 = archH note "fold angle"
+
+scenario flat {
+  R0 at (194, 0, 0)
+  R1 at (194, 90, 0)
+  var spanX = 194
+}
+scenario shallow {
+  R0 at (165, 0, 0)
+  R1 at (165, 90, 0)
+  var spanX = 165
+}
+scenario pitched {
+  R0 at (120, 0, 0)
+  R1 at (120, 90, 0)
+  var spanX = 120
+}
+scenario steep {
+  R0 at (65, 0, 0)
+  R1 at (65, 90, 0)
+  var spanX = 65
+}
+
+path foldCycle flat -> shallow -> pitched -> steep closed tolerance 0.25
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (250, -210, 175) target (75, 45, 40) up (0, 0, 1) perspective

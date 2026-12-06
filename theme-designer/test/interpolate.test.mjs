@@ -17,7 +17,11 @@ import {
   euclidean3,
   refinePath,
   refinePathAsync,
+  refineScenarioGraph,
+  refineScenarioGraphAsync,
   samplePath,
+  sampleScenarioPair,
+  chooseNextWalkTarget,
   evaluateConstraints,
 } from '../core/index.js';
 import { parse, emit } from '../lang/index.js';
@@ -311,5 +315,60 @@ describe('refinePath — core interpolation engine', () => {
     assert.equal(res.id, 'stroke');
     assert.equal(res.stats.allWithinTolerance, true);
     assert.ok(res.stats.maxPointError <= 0.25);
+  });
+
+  it('closes the end -> start transition loop seamlessly when closed: true', () => {
+    const src = fs.readFileSync(path.join(DESIGNER_DIR, 'samples/four-bar.pcad'), 'utf8');
+    const parsed = parse(src, { registry });
+
+    const res = refinePath(
+      parsed.sketch,
+      { scenarios: ['crank0', 'crank60', 'crank120'], closed: true },
+      registry,
+      { tolerance: 0.25 }
+    );
+    assert.equal(res.closed, true);
+    assert.equal(res.stats.allWithinTolerance, true);
+
+    const start = samplePath(res, 0, registry);
+    const end = samplePath(res, 1, registry);
+    assert.ok(
+      euclidean3.distance(start.points.B, end.points.B) < 1e-4,
+      'closed loop must return to start state at u=1'
+    );
+
+    // Verify return leg (leg 2: crank120 -> crank0, u in [2/3, 1]) keeps rocker length == 80
+    const retMid = samplePath(res, 5 / 6, registry);
+    assert.equal(retMid.leg, 2);
+    const rockerLen = euclidean3.distance(retMid.points.O4, retMid.points.B);
+    assert.ok(Math.abs(rockerLen - 80) <= 0.35, `return leg rocker length drift: ${rockerLen}`);
+  });
+
+  it('refines all pairwise transitions, supports symmetric pair mixing, and walks valid state grid', async () => {
+    const src = fs.readFileSync(path.join(DESIGNER_DIR, 'samples/four-bar.pcad'), 'utf8');
+    const parsed = parse(src, { registry });
+
+    const graph = await refineScenarioGraphAsync(parsed.sketch, null, registry, {
+      tolerance: 0.25,
+    });
+    assert.equal(graph.kind, 'graph');
+    assert.equal(graph.stats.nodeCount, 3);
+    assert.equal(graph.stats.edgeCount, 3); // C(3, 2) = 3 pairs
+    assert.equal(graph.stats.validEdgeCount, 3);
+    assert.equal(graph.stats.allWithinTolerance, true);
+
+    // Symmetric forward & reverse linear mixing on non-adjacent pair (crank0 <-> crank120)
+    const fwd = sampleScenarioPair(graph, 'crank0', 'crank120', 0.3, registry);
+    const rev = sampleScenarioPair(graph, 'crank120', 'crank0', 0.7, registry);
+    assert.ok(euclidean3.distance(fwd.points.B, rev.points.B) < 1e-9);
+    assert.ok(Math.abs(euclidean3.distance(fwd.points.O4, fwd.points.B) - 80) <= 0.35);
+
+    // Self-mix returns exact node state
+    const selfMix = sampleScenarioPair(graph, 'crank60', 'crank60', 0.5, registry);
+    assert.ok(euclidean3.distance(selfMix.points.B, graph.nodes.crank60.points.B) < 1e-12);
+
+    // Random walk avoids immediate backtracking when degree >= 2
+    const next = chooseNextWalkTarget(graph, 'crank60', 'crank0', () => 0.42);
+    assert.equal(next, 'crank120');
   });
 });

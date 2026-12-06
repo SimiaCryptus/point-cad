@@ -18,7 +18,7 @@ const NUMBER_RE = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/;
 const IDENT_START = /[A-Za-z_]/;
 const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*/;
 const PUNCT = new Set(['(', ')', ',', '+', '-', '*', '/', '=', '{', '}', '%']);
-const PUNCT2 = new Set(['->', '>=', '<=']);
+const PUNCT2 = new Set(['->', '>=', '<=', '==']);
 
 // `#rrggbb` colour literals share their prefix with comments. A hex literal
 // is only recognised where a value is expected (after `at`, `to`, `(`, `,`,

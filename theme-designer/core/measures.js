@@ -1,6 +1,7 @@
 // Built-in constraint kinds. `measure(coords, space)` receives the
 // coordinate arrays of the constrained points (in constraint order) and the
 // active space; it never touches coordinates directly.
+import { registry as defaultRegistry } from './registry.js';
 
 /**
  * Built-in distance constraint kind.
@@ -98,7 +99,85 @@ export const angleKind = {
   },
 };
 
-export const builtinConstraintKinds = [distanceKind, angleKind];
+/**
+ * Built-in compound linear-combination constraint kind (`expr`).
+ * Evaluates sum_k(coeff_k * measure_k(subCoords)) across any registered scalar
+ * measures — e.g. routed multi-segment tendons `distance A B + distance B C = L`,
+ * pulley ratios `2 * distance A B + distance B C = L`, or differential lengths
+ * `distance A B - distance C D = 0`.
+ */
+export const exprKind = {
+  id: 'expr',
+  arity: { points: '1+' },
+  spaces: '*',
+  unit: 'none',
+  params: [{ name: 'terms' }],
+  syntax: '<coeff>*<measure> <points…> (+|-) <coeff>*<measure> <points…>',
+  description: 'Linear combination of scalar measures (e.g. routed tendon length sum)',
+  measure(coords, space, params, constraint) {
+    const terms = params?.terms;
+    if (!Array.isArray(terms) || terms.length === 0) {
+      console.error('[measures:exprKind] Missing or empty params.terms:', params);
+      throw new Error('expr constraint requires a non-empty params.terms array');
+    }
+    let total = 0;
+    for (const term of terms) {
+      const kind =
+        defaultRegistry.hasConstraintKind(term.type)
+          ? defaultRegistry.getConstraintKind(term.type)
+          : getConstraintKind(term.type);
+      if (!kind) {
+        console.error(`[measures:exprKind] Unknown sub-measure '${term.type}'`);
+        throw new Error(`Unknown sub-measure '${term.type}' in compound expression`);
+      }
+      const subCoords = term.indices.map((idx) => coords[idx]);
+      let val = kind.measure(subCoords, space, term.params ?? {}, constraint);
+      if (Array.isArray(val)) val = Math.hypot(...val);
+      total += (term.coeff ?? 1) * val;
+    }
+    return total;
+  },
+  glyph({ g, coords, constraint, evaluation, viewport, frame, svgEl, cls }) {
+    const terms = constraint?.params?.terms;
+    if (!Array.isArray(terms) || terms.length === 0) return;
+    const distTerms = [];
+    for (const term of terms) {
+      const subCoords = term.indices.map((idx) => coords[idx]).filter(Boolean);
+      if (term.type === 'distance' && subCoords.length === 2) {
+        distTerms.push({ term, a: subCoords[0], b: subCoords[1] });
+      } else if (term.type === 'angle' && subCoords.length === 3) {
+        viewport.drawAngle(g, frame, subCoords, '', cls);
+      }
+    }
+    const midIdx = Math.floor(distTerms.length / 2);
+    distTerms.forEach((dt, i) => {
+      const seg = viewport.segment(dt.a, dt.b, frame);
+      if (!seg) return;
+      g.append(
+        svgEl('line', {
+          x1: seg[0].x,
+          y1: seg[0].y,
+          x2: seg[1].x,
+          y2: seg[1].y,
+          class: `pc-glyph pc-tendon ${cls}`,
+        })
+      );
+      if (i === midIdx && evaluation?.measure != null) {
+        const mx = (seg[0].x + seg[1].x) / 2;
+        const my = (seg[0].y + seg[1].y) / 2 - 6;
+        const val =
+          typeof evaluation.measure === 'number'
+            ? String(Math.round(evaluation.measure * 100) / 100)
+            : '';
+        if (val) {
+          g.append(svgEl('text', { x: mx, y: my, class: `pc-glyph-label ${cls}` }, val));
+        }
+      }
+    });
+  },
+};
+
+export const builtinConstraintKinds = [distanceKind, angleKind, exprKind];
 
 const constraintKindRegistry = new Map(builtinConstraintKinds.map((kind) => [kind.id, kind]));
 

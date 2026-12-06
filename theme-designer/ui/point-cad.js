@@ -10,10 +10,12 @@ import {
   evaluateConstraints,
   fromJSON,
   refinePathAsync,
+  refineScenarioGraphAsync,
   registry as defaultRegistry,
   removeEntity,
   resetSolution,
   samplePath,
+  sampleScenarioPair,
   sniffFormat,
   toJSON,
   validateSketch,
@@ -63,7 +65,11 @@ export class PointCad extends HTMLElement {
     this._result = null;
     this._activeScenario = null;
     this._pathResult = null;
+    this._pathGraph = null;
     this._pathU = 0;
+    this._pairFrom = null;
+    this._pairTo = null;
+    this._pairT = 0;
     this._pathSample = null;
     this._selection = new Set();
     this._pick = null;
@@ -95,7 +101,11 @@ export class PointCad extends HTMLElement {
     this._result = null;
     this._activeScenario = null;
     this._pathResult = null;
+    this._pathGraph = null;
     this._pathU = 0;
+    this._pairFrom = null;
+    this._pairTo = null;
+    this._pairT = 0;
     this._pathSample = null;
     this._selection.clear();
     this._commit('set');
@@ -109,6 +119,10 @@ export class PointCad extends HTMLElement {
     return this._pathResult;
   }
 
+  get pathGraph() {
+    return this._pathGraph;
+  }
+
   get pathParam() {
     return this._pathU;
   }
@@ -119,8 +133,15 @@ export class PointCad extends HTMLElement {
     return res;
   }
 
+  async refineScenarioGraph(scenarioIds = null, options = {}) {
+    const graph = await refineScenarioGraphAsync(this._sketch, scenarioIds, this.registry, options);
+    this.setPathGraph(graph);
+    return graph;
+  }
+
   setPathResult(res) {
     this._pathResult = res ?? null;
+    if (res) this._pathGraph = null;
     this._pathU = 0;
     this._pathSample = null;
     if (this._pathResult) {
@@ -128,7 +149,25 @@ export class PointCad extends HTMLElement {
     } else {
       this._refresh();
     }
-    this._dispatch('pointcad:path', { pathResult: this._pathResult });
+    this._dispatch('pointcad:path', { pathResult: this._pathResult, pathGraph: this._pathGraph });
+  }
+
+  setPathGraph(graph) {
+    this._pathGraph = graph ?? null;
+    if (graph) this._pathResult = null;
+    this._pathSample = null;
+    if (this._pathGraph && this._pathGraph.scenarios?.length >= 2) {
+      this._pairFrom = this._pathGraph.scenarios[0];
+      this._pairTo = this._pathGraph.scenarios[1];
+      this._pairT = 0;
+      this.setPairMix(this._pairFrom, this._pairTo, 0);
+    } else {
+      this._pairFrom = null;
+      this._pairTo = null;
+      this._pairT = 0;
+      this._refresh();
+    }
+    this._dispatch('pointcad:path', { pathResult: this._pathResult, pathGraph: this._pathGraph });
   }
 
   setPathParam(u) {
@@ -140,6 +179,25 @@ export class PointCad extends HTMLElement {
     applyPathSample(this._sketch, this._pathSample);
     this._refresh();
     this._dispatch('pointcad:path-sample', { u: clamped, sample: this._pathSample });
+    return this._pathSample;
+  }
+
+  setPairMix(fromId, toId, t) {
+    if (!this._pathGraph) return null;
+    const clamped = Math.max(0, Math.min(1, Number(t) || 0));
+    this._pairFrom = fromId;
+    this._pairTo = toId;
+    this._pairT = clamped;
+    const space = this.registry.getSpace(this._sketch.space);
+    this._pathSample = sampleScenarioPair(this._pathGraph, fromId, toId, clamped, space);
+    applyPathSample(this._sketch, this._pathSample);
+    this._refresh();
+    this._dispatch('pointcad:path-sample', {
+      from: fromId,
+      to: toId,
+      t: clamped,
+      sample: this._pathSample,
+    });
     return this._pathSample;
   }
 
@@ -504,14 +562,28 @@ export class PointCad extends HTMLElement {
       get pathResult() {
         return self._pathResult;
       },
+      get pathGraph() {
+        return self._pathGraph;
+      },
       get pathU() {
         return self._pathU;
+      },
+      get pairFrom() {
+        return self._pairFrom;
+      },
+      get pairTo() {
+        return self._pairTo;
+      },
+      get pairT() {
+        return self._pairT;
       },
       get pathSample() {
         return self._pathSample;
       },
       setPathResult: (res) => self.setPathResult(res),
+      setPathGraph: (graph) => self.setPathGraph(graph),
       setPathParam: (u) => self.setPathParam(u),
+      setPairMix: (fromId, toId, t) => self.setPairMix(fromId, toId, t),
       getSpace: () => self.registry.getSpace(self._sketch.space),
       evaluate: () => evaluateConstraints(self._sketch, self.registry),
       commit: (reason) => self._commit(reason),

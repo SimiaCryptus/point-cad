@@ -1,7 +1,16 @@
 // Path / Motion tool window: adaptive parametric scenario interpolation,
-// keyframe density bar, interactive 60 FPS scrubber and playback controls.
+// closed-loop cycle playback, all-pairs state-grid linear mixing, and dynamic
+// random-walk playback across the valid state grid.
 import { fmt, h, panelShell } from '../dom.js';
-import { defaultPathTolerance, refinePathAsync } from '../../core/index.js';
+import {
+  chooseNextWalkTarget,
+  defaultPathTolerance,
+  getScenarioEdge,
+  refinePathAsync,
+  refineScenarioGraphAsync,
+} from '../../core/index.js';
+
+const smoothstep = (x) => x * x * (3 - 2 * x);
 
 export function createPathPanel(ctx) {
   let abortCtrl = null;
@@ -9,9 +18,30 @@ export function createPathPanel(ctx) {
   let rafId = 0;
   let lastFrameMs = 0;
   let lastSpace = null;
+  let mode = 'cycle'; // 'cycle' | 'graph'
+  let walkPrev = null;
+  let walkProgress = 0;
+  let walkDwell = 0;
+
+  const modeSel = h(
+    'select',
+    {
+      class: 'pc-in',
+      onchange: () => {
+        stopPlay();
+        mode = modeSel.value;
+        update();
+      },
+    },
+    h('option', { value: 'cycle' }, 'Cycle (closed loop)'),
+    h('option', { value: 'graph' }, 'All pairs (state grid)')
+  );
 
   const sourceSel = h('select', { class: 'pc-in' });
-  const closedChk = h('input', { type: 'checkbox' });
+  const closedChk = h('input', { type: 'checkbox', checked: true });
+  const closedLabel = h('label', { class: 'pc-inline-check' }, closedChk, ' Closed loop');
+  const sourceRow = h('div', { class: 'pc-row pc-gap' }, h('label', {}, 'Path'), sourceSel);
+
   const tolIn = h('input', {
     type: 'number',
     step: 'any',
@@ -61,9 +91,35 @@ export function createPathPanel(ctx) {
       onclick: () => {
         stopPlay();
         ctx.setPathResult(null);
+        ctx.setPathGraph(null);
       },
     },
     'Clear'
+  );
+
+  // Pair mixer (visible in all-pairs state grid mode)
+  const fromSel = h('select', {
+    class: 'pc-in',
+    title: 'Source scenario state (t = 0)',
+    onchange: () => {
+      stopPlay();
+      if (ctx.pathGraph) ctx.setPairMix(fromSel.value, toSel.value, Number(slider.value));
+    },
+  });
+  const toSel = h('select', {
+    class: 'pc-in',
+    title: 'Target scenario state (t = 1)',
+    onchange: () => {
+      stopPlay();
+      if (ctx.pathGraph) ctx.setPairMix(fromSel.value, toSel.value, Number(slider.value));
+    },
+  });
+  const pairRow = h(
+    'div',
+    { class: 'pc-row pc-gap pc-pair-row', hidden: true },
+    fromSel,
+    h('span', { class: 'pc-muted' }, '→'),
+    toSel
   );
 
   // Scrubber & playback
@@ -77,8 +133,12 @@ export function createPathPanel(ctx) {
     class: 'pc-path-slider',
     disabled: true,
     oninput: () => {
-      const u = Number(slider.value);
-      ctx.setPathParam(u);
+      const val = Number(slider.value);
+      if (mode === 'graph' && ctx.pathGraph) {
+        ctx.setPairMix(fromSel.value, toSel.value, val);
+      } else if (ctx.pathResult) {
+        ctx.setPathParam(val);
+      }
     },
   });
   const playBtn = h(
@@ -92,21 +152,16 @@ export function createPathPanel(ctx) {
     'Play'
   );
   const loopChk = h('input', { type: 'checkbox', checked: true });
+  const loopLabel = h('label', { class: 'pc-inline-check' }, loopChk, ' Loop');
   const paramReadout = h('span', { class: 'pc-muted pc-path-readout' }, 'u = 0.000');
 
   const scrubberBox = h(
     'div',
     { class: 'pc-path-scrubber' },
+    pairRow,
     densityBar,
     slider,
-    h(
-      'div',
-      { class: 'pc-row pc-gap' },
-      playBtn,
-      h('label', { class: 'pc-inline-check' }, loopChk, ' Loop'),
-      h('span', { class: 'pc-spacer' }),
-      paramReadout
-    )
+    h('div', { class: 'pc-row pc-gap' }, playBtn, loopLabel, h('span', { class: 'pc-spacer' }), paramReadout)
   );
 
   const statsEl = h('div', { class: 'pc-path-stats pc-muted' });
@@ -115,7 +170,8 @@ export function createPathPanel(ctx) {
   const form = h(
     'div',
     { class: 'pc-path-form' },
-    h('div', { class: 'pc-row pc-gap' }, h('label', {}, 'Path'), sourceSel),
+    h('div', { class: 'pc-row pc-gap' }, h('label', {}, 'Mode'), modeSel),
+    sourceRow,
     h(
       'div',
       { class: 'pc-path-grid' },
@@ -124,19 +180,12 @@ export function createPathPanel(ctx) {
       h('label', {}, 'Max depth', depthIn),
       h('label', {}, 'Max keyframes', maxKfIn)
     ),
-    h(
-      'div',
-      { class: 'pc-row pc-gap' },
-      h('label', { class: 'pc-inline-check' }, closedChk, ' Closed loop'),
-      h('span', { class: 'pc-spacer' }),
-      refineBtn,
-      clearBtn
-    )
+    h('div', { class: 'pc-row pc-gap' }, closedLabel, h('span', { class: 'pc-spacer' }), refineBtn, clearBtn)
   );
 
   const body = h('div', { class: 'pc-path-body' }, form, scrubberBox, statsEl, warnEl);
   const el = panelShell('Path', body);
-  el.style.width = '340px';
+  el.style.width = '360px';
 
   function stopPlay() {
     playing = false;
@@ -144,10 +193,14 @@ export function createPathPanel(ctx) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
-    playBtn.textContent = 'Play';
+    playBtn.textContent = mode === 'graph' ? 'Random walk' : 'Play';
   }
 
   function startPlay() {
+    if (mode === 'graph') {
+      startRandomWalk();
+      return;
+    }
     if (!ctx.pathResult) return;
     playing = true;
     playBtn.textContent = 'Pause';
@@ -156,7 +209,7 @@ export function createPathPanel(ctx) {
       if (!playing || !ctx.pathResult) return;
       const dt = Math.min(0.1, (now - lastFrameMs) / 1000);
       lastFrameMs = now;
-      let u = ctx.pathU + dt * 0.25; // 4-second full sweep
+      let u = ctx.pathU + dt * 0.22; // ~4.5s full cycle
       if (u > 1) {
         if (loopChk.checked) u = u - Math.floor(u);
         else {
@@ -171,72 +224,140 @@ export function createPathPanel(ctx) {
     rafId = requestAnimationFrame(tick);
   }
 
+  function startRandomWalk() {
+    const graph = ctx.pathGraph;
+    if (!graph || graph.scenarios.length < 2) return;
+    playing = true;
+    playBtn.textContent = 'Pause walk';
+    let current = ctx.pairFrom ?? graph.scenarios[0];
+    let target =
+      ctx.pairTo && ctx.pairTo !== current
+        ? ctx.pairTo
+        : chooseNextWalkTarget(graph, current, walkPrev);
+    if (!target) {
+      stopPlay();
+      return;
+    }
+    walkProgress = ctx.pairT ?? 0;
+    walkDwell = 0;
+    lastFrameMs = performance.now();
+
+    const tick = (now) => {
+      if (!playing || !ctx.pathGraph) return;
+      const dt = Math.min(0.1, (now - lastFrameMs) / 1000);
+      lastFrameMs = now;
+      if (walkDwell > 0) {
+        walkDwell = Math.max(0, walkDwell - dt);
+      } else {
+        walkProgress += dt * 0.55; // ~1.8s per transition edge
+        if (walkProgress >= 1) {
+          ctx.setPairMix(current, target, 1);
+          walkPrev = current;
+          current = target;
+          target = chooseNextWalkTarget(ctx.pathGraph, current, walkPrev);
+          if (!target) {
+            stopPlay();
+            return;
+          }
+          walkProgress = 0;
+          walkDwell = 0.25; // brief pause at each scenario node
+        } else {
+          const eased = smoothstep(walkProgress);
+          slider.value = String(eased);
+          ctx.setPairMix(current, target, eased);
+        }
+      }
+      if (playing) rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
   function cancelRefine() {
     if (abortCtrl) {
       abortCtrl.abort();
       abortCtrl = null;
     }
-    refineBtn.textContent = 'Refine path';
+    refineBtn.textContent = mode === 'graph' ? 'Refine all pairs' : 'Refine path';
   }
 
   async function runRefine() {
     const sk = ctx.sketch;
     const scens = sk.scenarios ?? [];
     if (scens.length < 2) {
-      statsEl.textContent = 'Define at least 2 scenarios to interpolate a path.';
+      statsEl.textContent = 'Define at least 2 scenarios to interpolate.';
       return;
     }
     stopPlay();
-    const selVal = sourceSel.value;
-    let pathSpec;
-    if (selVal.startsWith('path:')) {
-      const pid = selVal.slice(5);
-      const declared = (sk.paths ?? []).find((p) => p.id === pid);
-      pathSpec = declared ? { ...declared, closed: closedChk.checked } : scens.map((s) => s.id);
-    } else if (selVal === 'pair' && scens.length >= 2) {
-      pathSpec = { scenarios: [scens[0].id, scens[1].id], closed: closedChk.checked };
-    } else {
-      pathSpec = { scenarios: scens.map((s) => s.id), closed: closedChk.checked };
-    }
 
     const tol = Number(tolIn.value);
     const resTol = resTolIn.value.trim() ? Number(resTolIn.value) : null;
     const maxDepth = Math.max(1, Math.round(Number(depthIn.value) || 8));
     const maxKeyframes = Math.max(4, Math.round(Number(maxKfIn.value) || 128));
+    const commonOpts = {
+      tolerance: Number.isFinite(tol) && tol > 0 ? tol : defaultPathTolerance(sk.space),
+      residualTolerance: Number.isFinite(resTol) && resTol > 0 ? resTol : null,
+      maxDepth,
+      maxKeyframes,
+    };
 
     abortCtrl = new AbortController();
     refineBtn.textContent = 'Cancel';
-    statsEl.textContent = 'Refining path…';
+    statsEl.textContent = mode === 'graph' ? 'Refining all scenario pairs…' : 'Refining path…';
     warnEl.replaceChildren();
 
     try {
-      const result = await refinePathAsync(sk, pathSpec, ctx.registry, {
-        tolerance: Number.isFinite(tol) && tol > 0 ? tol : defaultPathTolerance(sk.space),
-        residualTolerance: Number.isFinite(resTol) && resTol > 0 ? resTol : null,
-        maxDepth,
-        maxKeyframes,
-        signal: abortCtrl.signal,
-        onProgress: (p) => {
-          statsEl.textContent = `Refining… ${p.keyframeCount} keyframes (${p.solveCount} solves)`;
-        },
-      });
-      abortCtrl = null;
-      refineBtn.textContent = 'Refine path';
-      ctx.setPathResult(result);
+      if (mode === 'graph') {
+        const graph = await refineScenarioGraphAsync(sk, null, ctx.registry, {
+          ...commonOpts,
+          signal: abortCtrl.signal,
+          onProgress: (p) => {
+            statsEl.textContent = `Refining pair ${p.edgeIndex + 1}/${p.totalEdges} (${p.from} → ${p.to}) · ${p.keyframeCount} keyframes`;
+          },
+        });
+        abortCtrl = null;
+        refineBtn.textContent = 'Refine all pairs';
+        ctx.setPathGraph(graph);
+      } else {
+        const selVal = sourceSel.value;
+        let pathSpec;
+        if (selVal.startsWith('path:')) {
+          const pid = selVal.slice(5);
+          const declared = (sk.paths ?? []).find((p) => p.id === pid);
+          pathSpec = declared
+            ? { ...declared, closed: closedChk.checked }
+            : { scenarios: scens.map((s) => s.id), closed: closedChk.checked };
+        } else if (selVal === 'pair' && scens.length >= 2) {
+          pathSpec = { scenarios: [scens[0].id, scens[1].id], closed: closedChk.checked };
+        } else {
+          pathSpec = { scenarios: scens.map((s) => s.id), closed: closedChk.checked };
+        }
+        const result = await refinePathAsync(sk, pathSpec, ctx.registry, {
+          ...commonOpts,
+          signal: abortCtrl.signal,
+          onProgress: (p) => {
+            statsEl.textContent = `Refining… ${p.keyframeCount} keyframes (${p.solveCount} solves)`;
+          },
+        });
+        abortCtrl = null;
+        refineBtn.textContent = 'Refine path';
+        ctx.setPathResult(result);
+      }
     } catch (err) {
       abortCtrl = null;
-      refineBtn.textContent = 'Refine path';
-      console.error('[PathPanel] Path refinement failed:', err);
+      refineBtn.textContent = mode === 'graph' ? 'Refine all pairs' : 'Refine path';
+      console.error('[PathPanel] Refinement failed:', err);
       statsEl.textContent = `Error: ${err.message}`;
     }
   }
 
-  function renderDensity(res) {
+  function renderDensity(res, reversed = false) {
     densityBar.replaceChildren();
     if (!res || !res.keyframes?.length) return;
     for (const seg of res.segments ?? []) {
-      const left = `${(seg.u0 * 100).toFixed(3)}%`;
-      const width = `${Math.max(0.2, (seg.u1 - seg.u0) * 100).toFixed(3)}%`;
+      const u0 = reversed ? 1 - seg.u1 : seg.u0;
+      const u1 = reversed ? 1 - seg.u0 : seg.u1;
+      const left = `${(u0 * 100).toFixed(3)}%`;
+      const width = `${Math.max(0.2, (u1 - u0) * 100).toFixed(3)}%`;
       const cls =
         seg.status === 'ok'
           ? 'pc-seg-ok'
@@ -247,16 +368,17 @@ export function createPathPanel(ctx) {
         h('span', {
           class: `pc-path-seg ${cls}`,
           style: `left:${left};width:${width}`,
-          title: `u=[${seg.u0.toFixed(3)}, ${seg.u1.toFixed(3)}] err=${seg.maxPointError.toExponential(2)} (${seg.status})`,
+          title: `t=[${u0.toFixed(3)}, ${u1.toFixed(3)}] err=${seg.maxPointError.toExponential(2)} (${seg.status})`,
         })
       );
     }
     for (const kf of res.keyframes) {
+      const u = reversed ? 1 - kf.u : kf.u;
       densityBar.append(
         h('span', {
           class: `pc-path-tick${kf.scenario ? ' pc-path-tick-ep' : ''}`,
-          style: `left:${(kf.u * 100).toFixed(3)}%`,
-          title: kf.scenario ? `Scenario: ${kf.scenario} (u=${kf.u.toFixed(3)})` : `Keyframe u=${kf.u.toFixed(3)}`,
+          style: `left:${(u * 100).toFixed(3)}%`,
+          title: kf.scenario ? `Scenario: ${kf.scenario} (${u.toFixed(3)})` : `Keyframe (${u.toFixed(3)})`,
         })
       );
     }
@@ -271,6 +393,15 @@ export function createPathPanel(ctx) {
       lastSpace = sk.space;
       tolIn.value = String(defaultPathTolerance(sk.space));
     }
+
+    // Sync mode UI visibility
+    modeSel.value = mode;
+    sourceRow.hidden = mode === 'graph';
+    closedLabel.hidden = mode === 'graph';
+    pairRow.hidden = mode !== 'graph' || !ctx.pathGraph;
+    loopLabel.hidden = mode === 'graph';
+    if (!abortCtrl) refineBtn.textContent = mode === 'graph' ? 'Refine all pairs' : 'Refine path';
+    if (!playing) playBtn.textContent = mode === 'graph' ? 'Random walk' : 'Play';
 
     const prevSel = sourceSel.value;
     const opts = [];
@@ -293,27 +424,64 @@ export function createPathPanel(ctx) {
     const hasScenarios = scens.length >= 2;
     refineBtn.disabled = !hasScenarios && !abortCtrl;
 
+    if (mode === 'graph') {
+      const graph = ctx.pathGraph;
+      slider.disabled = !graph;
+      playBtn.disabled = !graph;
+      clearBtn.disabled = !graph && !ctx.pathResult;
+      if (graph) {
+        const scenIds = graph.scenarios;
+        fromSel.replaceChildren(...scenIds.map((id) => h('option', { value: id }, id)));
+        toSel.replaceChildren(...scenIds.map((id) => h('option', { value: id }, id)));
+        fromSel.value = ctx.pairFrom ?? scenIds[0];
+        toSel.value = ctx.pairTo ?? scenIds[1];
+        slider.value = String(ctx.pairT ?? 0);
+        const found = getScenarioEdge(graph, fromSel.value, toSel.value);
+        if (found) renderDensity(found.edge, found.reversed);
+        else densityBar.replaceChildren();
+        const sample = ctx.pathSample;
+        const segTag =
+          sample?.segmentStatus && sample.segmentStatus !== 'ok' ? ` [${sample.segmentStatus}]` : '';
+        paramReadout.textContent = `t = ${fmt(ctx.pairT ?? 0, 3)}${segTag}`;
+        const st = graph.stats;
+        statsEl.textContent =
+          `${st.edgeCount} pairs (${st.validEdgeCount} valid) · ${st.totalKeyframes} keyframes · max err ${st.maxPointError.toExponential(2)} · ${st.durationMs}ms`;
+        warnEl.replaceChildren(...(st.warnings ?? []).slice(0, 6).map((w) => h('li', {}, w)));
+      } else {
+        densityBar.replaceChildren();
+        paramReadout.textContent = 't = 0.000';
+        if (!abortCtrl) {
+          statsEl.textContent = hasScenarios
+            ? `Click "Refine all pairs" to solve all ${(scens.length * (scens.length - 1)) / 2} transitions.`
+            : 'Add at least 2 scenarios to build a state grid.';
+        }
+        warnEl.replaceChildren();
+      }
+      return;
+    }
+
     const res = ctx.pathResult;
     slider.disabled = !res;
     playBtn.disabled = !res;
-    clearBtn.disabled = !res;
+    clearBtn.disabled = !res && !ctx.pathGraph;
     if (res) {
       slider.value = String(ctx.pathU ?? 0);
       const sample = ctx.pathSample;
-      const segTag = sample?.segmentStatus && sample.segmentStatus !== 'ok' ? ` [${sample.segmentStatus}]` : '';
+      const segTag =
+        sample?.segmentStatus && sample.segmentStatus !== 'ok' ? ` [${sample.segmentStatus}]` : '';
       paramReadout.textContent = `u = ${fmt(ctx.pathU ?? 0, 3)}${segTag}`;
-      renderDensity(res);
+      renderDensity(res, false);
       const st = res.stats;
       statsEl.textContent =
         `${st.keyframeCount} keyframes · ${st.solveCount} solves · max err ${st.maxPointError.toExponential(2)} · ${st.durationMs}ms` +
         (st.allWithinTolerance ? ' · OK' : ' · partial');
-      warnEl.replaceChildren(...(st.warnings ?? []).map((w) => h('li', {}, w)));
+      warnEl.replaceChildren(...(st.warnings ?? []).slice(0, 6).map((w) => h('li', {}, w)));
     } else {
       densityBar.replaceChildren();
       paramReadout.textContent = 'u = 0.000';
       if (!abortCtrl) {
         statsEl.textContent = hasScenarios
-          ? 'Click "Refine path" to compute adaptive keyframes.'
+          ? 'Click "Refine path" to compute adaptive closed-loop keyframes.'
           : 'Add at least 2 scenarios to interpolate between them.';
       }
       warnEl.replaceChildren();

@@ -1,0 +1,78 @@
+# Pantograph Scissor Lift — highly nonlinear lead-screw elevation kinematics
+# Near stowed, vertical lift changes steeply per mm of screw travel, so adaptive
+# path refinement automatically packs keyframes near the bottom of the stroke.
+space euclidean3
+units mm deg
+
+var halfBar = 60  locked    # half-length of each scissor bar (full bar = 120 mm)
+var screw   = 104 locked    # driven horizontal distance between bottom feet
+var liftH   = 120           # free: solved total platform height
+
+# Ground anchors & planar reference
+point A0 at (0, 0, 0)       fixed label "footFixed"
+point Z0 at (0, 0, 100)     fixed label "planeZ"
+point X0 at (120, 0, 0)     fixed label "railX"
+
+# Driven sliding foot (moves along X rail via screw length)
+point B0 at (104, 0, 0)     fixed label "footSlider"
+
+# Stage 1 center pivot, mid-level joints, stage 2 pivot, and top platform joints
+point M1 at (52, 30, 0)           label "pivot1"
+point A1 at (0, 60, 0)            label "midLeft"
+point B1 at (104, 60, 0)          label "midRight"
+point M2 at (52, 90, 0)           label "pivot2"
+point A2 at (0, 120, 0)           label "topLeft"
+point B2 at (104, 120, 0)         label "topRight"
+
+# Keep mechanism in XY plane
+angle Z0 A0 M1 = 90
+angle Z0 A0 A1 = 90
+angle Z0 A0 B1 = 90
+angle Z0 A0 M2 = 90
+angle Z0 A0 A2 = 90
+angle Z0 A0 B2 = 90
+
+# Vertical guide rails for left column (x = 0)
+angle X0 A0 A1 = 90
+angle X0 A0 A2 = 90
+
+# Stage 1 scissor bars (each 120 mm, bisected at M1)
+distance A0 M1 = halfBar
+distance M1 B1 = halfBar
+distance B0 M1 = halfBar
+distance M1 A1 = halfBar
+angle A0 M1 B1 = 180
+angle B0 M1 A1 = 180
+
+# Stage 2 scissor bars (each 120 mm, bisected at M2)
+distance A1 M2 = halfBar
+distance M2 B2 = halfBar
+distance B1 M2 = halfBar
+distance M2 A2 = halfBar
+angle A1 M2 B2 = 180
+angle B1 M2 A2 = 180
+
+# Readout of total lift height
+distance A0 A2 = liftH note "platform height"
+
+scenario stowed {
+  B0 at (114, 0, 0)
+  var screw = 114
+}
+scenario low {
+  B0 at (98, 0, 0)
+  var screw = 98
+}
+scenario mid {
+  B0 at (72, 0, 0)
+  var screw = 72
+}
+scenario extended {
+  B0 at (40, 0, 0)
+  var screw = 40
+}
+
+path liftCycle stowed -> low -> mid -> extended closed tolerance 0.25
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (60, -240, 120) target (55, 85, 0) up (0, 0, 1) perspective

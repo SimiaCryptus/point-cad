@@ -1,0 +1,76 @@
+# 3-Bone Pneumatic Muscle Biped Leg — Femur, Tibia & Foot across 5 gait modes
+# Driven purely by 3 contractile muscle lengths (hipFlexor, hamstring, calfMuscle),
+# solving nonlinear 3-bone forward kinematics across 10 pairwise gait transitions.
+space euclidean3
+units mm deg
+
+var femurLen = 100 locked   # rigid thigh bone (Hip -> Knee)
+var tibiaLen = 95  locked   # rigid shin bone (Knee -> Ankle)
+var footLen  = 45  locked   # rigid foot bone (Ankle -> Toe)
+
+# 3 driven muscle lengths
+var hipFlexor  = 115 locked # PelvisFront -> Knee
+var hamstring  = 165 locked # Hip -> Ankle (controls knee bend)
+var calfMuscle = 115 locked # Knee -> Toe (controls ankle flexion)
+
+var kneeDeg = 130           # free: solved knee interior angle
+
+# Fixed pelvis frame (hip joint at origin, front/back muscle anchors)
+point Hip         at (0, 0, 0)       fixed label "hip"
+point PelvisFront at (50, 25, 0)     fixed label "pelvisFront"
+point PelvisBack  at (-45, 25, 0)    fixed label "pelvisBack"
+point PlaneZ      at (0, 0, 100)     fixed label "planeNormal"
+
+# Free leg joints (seeded in standing stance below hip)
+point Knee  at (30, -95, 0)                label "knee"
+point Ankle at (5, -185, 0)                label "ankle"
+point Toe   at (48, -192, 0)               label "toe"
+
+# Keep leg in XY sagittal plane
+angle PlaneZ Hip Knee  = 90
+angle PlaneZ Hip Ankle = 90
+angle PlaneZ Hip Toe   = 90
+
+# Rigid leg bones
+distance Hip Knee   = femurLen
+distance Knee Ankle = tibiaLen
+distance Ankle Toe  = footLen
+
+# 3 contractile muscles
+distance PelvisFront Knee = hipFlexor  note "hip flexor"
+distance Hip Ankle        = hamstring  note "hamstring"
+distance Knee Toe         = calfMuscle note "calf muscle"
+
+# Knee angle readout
+angle Hip Knee Ankle = kneeDeg note "knee angle"
+
+scenario stand {
+  var hipFlexor  = 122
+  var hamstring  = 170
+  var calfMuscle = 110
+}
+scenario crouch {
+  var hipFlexor  = 90
+  var hamstring  = 112
+  var calfMuscle = 98
+}
+scenario highKick {
+  var hipFlexor  = 72
+  var hamstring  = 166
+  var calfMuscle = 118
+}
+scenario pushOff {
+  var hipFlexor  = 142
+  var hamstring  = 164
+  var calfMuscle = 122
+}
+scenario tuckJump {
+  var hipFlexor  = 78
+  var hamstring  = 96
+  var calfMuscle = 116
+}
+
+path gait stand -> crouch -> highKick -> pushOff -> tuckJump closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (55, -340, 145) target (40, -90, 0) up (0, 0, 1) perspective

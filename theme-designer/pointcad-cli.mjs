@@ -23,6 +23,7 @@ import {
     findPath,
     pointPosition,
     refinePath,
+    refineScenarioGraph,
 } from './core/index.js';
 import {parse, emit as emitPcad} from './lang/index.js';
 // Also register the OKLab / theme extension so `space oklab` sketches work seamlessly.
@@ -52,6 +53,7 @@ Options:
   --scenarios <s0,s1,...>   (interpolate) Ordered comma-separated scenario ids or "all"
   --path <id>               (interpolate) Declared path id from the sketch
   --closed                  (interpolate) Close the path from last scenario back to first
+  --all-pairs               (interpolate) Refine all pairwise transitions between scenarios (state grid)
   --var-tolerance <n>       (interpolate) Max free-variable linear interpolation error
   --residual-tolerance <n>  (interpolate) Max constraint residual at interpolated probes
   --max-depth <n>           (interpolate) Max bisection depth per leg (default: 10)
@@ -96,6 +98,8 @@ function parseArgs(argv) {
             flags.noSolve = true;
         } else if (a === '--closed') {
             flags.closed = true;
+        } else if (a === '--all-pairs') {
+            flags.allPairs = true;
         } else if (a === '--path') {
             flags.path = argv[++i];
         } else if (a === '--scenarios') {
@@ -709,6 +713,35 @@ async function runInterpolate(inputSpec, flags) {
     if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
     if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
     if (flags.sharedPolicy) opts.sharedPolicy = flags.sharedPolicy;
+
+    if (flags.allPairs) {
+        const scenarioIds =
+            flags.scenarios && flags.scenarios !== 'all'
+                ? flags.scenarios.split(',').map((s) => s.trim()).filter(Boolean)
+                : null;
+        const graph = refineScenarioGraph(sketch, scenarioIds, registry, opts);
+        const serialized = JSON.stringify(graph, null, 2) + '\n';
+        const filesWritten = [];
+        if (flags.out && !flags.check) {
+            const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+            writeFileEnsuringDir(outPath, serialized);
+            filesWritten.push(outPath);
+        }
+        if (flags.stdout) {
+            process.stdout.write(serialized);
+        } else if (flags.json) {
+            console.log(JSON.stringify({ok: graph.stats.allWithinTolerance, input: loaded.absPath || loaded.inputSpec, filesWritten, ...graph}, null, 2));
+        } else {
+            const st = graph.stats;
+            console.log(
+                `Interpolated all-pairs state grid (${graph.scenarios.join(', ')}): ${st.edgeCount} pairs (${st.validEdgeCount} valid), ${st.totalKeyframes} keyframes, ${st.totalSolves} solves, ${st.durationMs}ms`
+            );
+            console.log(`  Max point error: ${st.maxPointError.toExponential(3)}, max var error: ${st.maxVarError.toExponential(3)}`);
+            if (filesWritten.length) console.log(`  Wrote: ${filesWritten.join(', ')}`);
+        }
+        if (flags.strict && !graph.stats.allWithinTolerance) process.exitCode = 1;
+        return;
+    }
 
     const pathResult = refinePath(sketch, pathSpec, registry, opts);
     const fmt = flags.format

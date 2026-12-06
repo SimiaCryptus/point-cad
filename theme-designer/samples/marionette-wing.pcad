@@ -1,0 +1,63 @@
+# Coupled Bi-Articular Tendon Wing — 5 avian flight phases
+# Uses compound angle coupling (angle Up Shoulder Elbow - angle Shoulder Elbow Tip = foldBias)
+# and a continuous chest-to-wingtip tendon (dist Chest Elbow + dist Elbow Tip = wingTendon)
+# to coordinate inner-wing lift and outer-wing folding across 5 flight phases.
+space euclidean3
+units mm deg
+
+var innerWing  = 95  locked   # rigid humerus wing spar
+var outerWing  = 110 locked   # rigid forearm/feather spar
+var wingTendon = 250 locked   # continuous Chest -> Elbow -> Wingtip tendon
+var foldBias   = 20  locked   # coupled angle differential between shoulder & elbow
+var spanReach  = 190          # free: solved horizontal wingspan reach
+
+# Fixed sternum / shoulder frame
+point Shoulder at (0, 0, 0)       fixed label "shoulder"
+point Chest    at (0, -55, 0)     fixed label "sternum"
+point UpRef    at (0, 100, 0)     fixed label "verticalUp"
+point PlaneZ   at (0, 0, 100)     fixed label "planeNormal"
+
+# Free wing joints
+point Elbow at (85, 42, 0)              label "wingElbow"
+point Tip   at (185, 55, 0)             label "wingtip"
+
+# Keep wing in XY flapping plane
+angle PlaneZ Shoulder Elbow = 90
+angle PlaneZ Shoulder Tip   = 90
+
+# Rigid wing bones
+distance Shoulder Elbow = innerWing
+distance Elbow Tip      = outerWing
+
+# Continuous routed wing tendon & coupled bi-articular joint angle expression
+dist Chest Elbow + dist Elbow Tip == wingTendon           note "routed wing tendon"
+angle UpRef Shoulder Elbow - angle Shoulder Elbow Tip == foldBias note "coupled fold ratio"
+
+# Wingspan reach readout
+distance Shoulder Tip = spanReach note "wingspan"
+
+scenario glide {
+  var wingTendon = 228
+  var foldBias   = -78
+}
+scenario upstroke {
+  var wingTendon = 254
+  var foldBias   = -105
+}
+scenario downstroke {
+  var wingTendon = 192
+  var foldBias   = -52
+}
+scenario tuckDive {
+  var wingTendon = 220
+  var foldBias   = -15
+}
+scenario flareLand {
+  var wingTendon = 242
+  var foldBias   = -38
+}
+
+path flightCycle glide -> upstroke -> downstroke -> tuckDive -> flareLand closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (90, -310, 150) target (85, 10, 0) up (0, 0, 1) perspective

@@ -275,7 +275,7 @@
       <a class="raw-md" href="./pointcad-language.md" title="Raw Markdown source (ideal for AI agents)">Raw .md</a>
   </header>
   <div class="layout">
-    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-mental-model">1. Mental Model</a></li><li><a href="#2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</a></li><li><a href="#3-space-units">3. Space &amp; Units</a></li><li><a href="#4-variables">4. Variables</a></li><li><a href="#5-points">5. Points</a></li><li><a href="#6-built-in-constraints">6. Built-in Constraints</a></li><li><a href="#7-macros-def">7. Macros (<code>def</code>)</a></li><li><a href="#8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</a></li><li><a href="#9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</a></li><li><a href="#10-console-interactive-commands">10. Console &amp; Interactive Commands</a></li><li><a href="#11-complete-example">11. Complete Example</a></li><li><a href="#scenario-path-interpolation-path">Scenario Path Interpolation (<code>path</code>)</a></li></ul></nav>
+    <nav class="toc" aria-label="On this page"><h2>Contents</h2><ul><li><a href="#1-mental-model">1. Mental Model</a></li><li><a href="#2-lexical-rules-expressions">2. Lexical Rules &amp; Expressions</a></li><li><a href="#3-space-units">3. Space &amp; Units</a></li><li><a href="#4-variables">4. Variables</a></li><li><a href="#5-points">5. Points</a></li><li><a href="#6-built-in-constraints">6. Built-in Constraints</a></li><li><a href="#7-macros-def">7. Macros (<code>def</code>)</a></li><li><a href="#8-scenarios-scenario">8. Scenarios (<code>scenario</code>)</a></li><li><a href="#9-solver-viewport-configuration">9. Solver &amp; Viewport Configuration</a></li><li><a href="#10-console-interactive-commands">10. Console &amp; Interactive Commands</a></li><li><a href="#11-complete-example">11. Complete Example</a></li><li><a href="#scenario-path-interpolation-path">Scenario Path Interpolation (<code>path</code>)</a></li><li><a href="#compound-measure-expressions-routed-tendons-pulleys-coupled-joints">Compound Measure Expressions (Routed Tendons, Pulleys &amp; Coupled Joints)</a></li></ul></nav>
     <article>
 <h1 id="point-cad-language-reference-pcs">Point-CAD — Language Reference (PCS)</h1>
 <p>_For humans and AI coding agents._ Complete specification of the core <strong>Point-CAD Sketch (PCS)</strong> constraint language for 3D Euclidean geometry and general point spaces (<code>.pcad</code> files).</p>
@@ -433,6 +433,26 @@ view camera (300, 250, 400) target (50, 40, 20) up (0, 0, 1) perspective</code><
 path fullCycle crank0 -&gt; crank60 -&gt; crank120 closed tolerance 0.25 max-keyframes 128 shared lock</code></pre>
 <div class="table-wrap"><table><thead><tr><th>Option</th><th>Meaning</th></tr></thead><tbody><tr><td><code>closed</code></td><td>Append a closing leg from the last scenario back to the first.</td></tr><tr><td><code>tolerance &lt;n&gt;</code></td><td>Maximum allowed point chord error between linearly interpolated keyframes.</td></tr><tr><td><code>var-tolerance &lt;n&gt;</code></td><td>Maximum allowed free-variable linear interpolation error (defaults to <code>tolerance</code>).</td></tr><tr><td><code>residual-tolerance &lt;n&gt;</code></td><td>Optional maximum constraint residual checked at interpolated quarter/midpoint probes.</td></tr><tr><td><code>max-depth &lt;n&gt;</code></td><td>Maximum adaptive bisection depth per leg (default <code>10</code>).</td></tr><tr><td><code>max-keyframes &lt;n&gt;</code></td><td>Total keyframe budget (default <code>256</code>).</td></tr><tr><td>`shared lock\</td><td>interpolate\</td><td>free`</td><td>Policy for <code>shared</code> variables during intermediate solves (default <code>lock</code>).</td></tr></tbody></table></div>
 <p>Adaptive refinement warm-starts intermediate solves along the path and inserts keyframes only where the solved manifold deviates from linear interpolation beyond tolerance.</p>
+<hr/>
+<h2 id="compound-measure-expressions-routed-tendons-pulleys-coupled-joints">Compound Measure Expressions (Routed Tendons, Pulleys &amp; Coupled Joints)</h2>
+<p>Any scalar measures can be combined in linear arithmetic expressions using <code>+</code>, <code>-</code>, and leading scalar multipliers (<code>coeff * measure</code>), with <code>=</code>, <code>==</code>, <code>&gt;=</code>, <code>&lt;=</code>, or <code>-&gt; min</code> / <code>-&gt; max</code>. <code>dist</code> is accepted as a shorthand alias for <code>distance</code>, and a measure expression may also appear on the right-hand side of <code>=</code>, <code>==</code>, <code>&gt;=</code>, or <code>&lt;=</code>:</p>
+<pre><code class="language-pcad"># Continuous multi-segment routed tendon / string
+dist BaseL Eye1L + dist Eye1L Eye2L + dist Eye2L Eye3L == totalLeft
+
+# 2:1 mechanical-advantage pulley counterweight
+2 * dist Tower1 Carriage + dist Tower1 Counterweight == hoistRope
+
+# Differential length or equal-length constraints
+distance A B = distance C D
+dist T1 P - dist T2 P == diffAB
+
+# Coupled bi-articular joint angle expression
+angle Up Shoulder Elbow - angle Shoulder Elbow Tip == foldBias
+
+# Slack cable upper bound or minimum total cable energy
+distance A B + distance B C &lt;= maxCable
+distance A B + distance B C -&gt; min</code></pre>
+<p>Internally, compound expressions compile to the built-in <code>expr</code> constraint kind, render routed <code>distance</code> sub-terms as dashed cable glyphs in the 3D viewport, round-trip cleanly through <code>emit()</code>, and work seamlessly with multi-scenario solves and adaptive path/state-grid interpolation.</p>
     </article>
   </div>
   <script type="module">

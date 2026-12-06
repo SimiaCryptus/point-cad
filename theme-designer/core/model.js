@@ -500,6 +500,21 @@ export function validateSketch(sketch, registry) {
       else if (Array.isArray(prm.values) && !prm.values.includes(c.params[prm.name]))
         err(`constraints[${i}].params`, `'${prm.name}' must be one of ${prm.values.join(', ')}`);
     }
+    if (c.type === 'expr') {
+      const terms = c.params?.terms;
+      if (!Array.isArray(terms) || terms.length === 0) {
+        err(`constraints[${i}].params.terms`, 'Compound expr constraint needs at least 1 term');
+      } else {
+        terms.forEach((term, ti) => {
+          if (!registry.hasConstraintKind(term.type)) {
+            err(`constraints[${i}].params.terms[${ti}]`, `Unknown measure kind '${term.type}'`);
+          }
+          if (!Array.isArray(term.indices) || term.indices.some((idx) => idx < 0 || idx >= c.points.length)) {
+            err(`constraints[${i}].params.terms[${ti}]`, 'Invalid point index in expr term');
+          }
+        });
+      }
+    }
     const t = c.target ?? kind.defaultTarget ?? { kind: 'value', value: 0 };
     if (!TARGET_KINDS.includes(t.kind))
       err(`constraints[${i}].target`, `Unknown target kind '${t.kind}'`);

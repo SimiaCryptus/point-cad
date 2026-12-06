@@ -1,0 +1,50 @@
+# Piston Crank-Slider Engine — angle-driven crank pin & nonlinear harmonic piston
+# Both the crank pin (exact circular arc) and piston head (harmonic slide) are
+# solved free points driven by a single scalar crank angle variable.
+space euclidean3
+units mm deg
+
+var crankR  = 45  locked    # crank radius
+var rodLen  = 125 locked    # connecting rod length
+var crankDeg = 20 locked    # driven crank angle (deg from +X)
+var pistonX = 165           # free: solved piston distance from crank center
+
+# Fixed crank center & reference axes
+point O at (0, 0, 0)        fixed label "crankCenter"
+point X at (100, 0, 0)      fixed label "cylinderAxis"
+point Z at (0, 0, 100)      fixed label "planeNormal"
+
+# Free crank pin and sliding piston head
+point Pin    at (42, 15, 0)       label "crankPin"
+point Piston at (165, 0, 0)       label "piston"
+
+# Keep mechanism in XY plane
+angle Z O Pin    = 90
+angle Z O Piston = 90
+
+# Crank arm driven by angle variable
+distance O Pin   = crankR
+angle X O Pin    = crankDeg note "crank angle"
+
+# Connecting rod & linear cylinder bore along +X
+distance Pin Piston = rodLen
+angle X O Piston    = 0
+distance O Piston   = pistonX note "piston position"
+
+scenario tdc {
+  var crankDeg = 15
+}
+scenario midStroke {
+  var crankDeg = 60
+}
+scenario peakAccel {
+  var crankDeg = 105
+}
+scenario bdc {
+  var crankDeg = 148
+}
+
+path stroke tdc -> midStroke -> peakAccel -> bdc closed tolerance 0.2
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (85, -240, 130) target (85, 15, 0) up (0, 0, 1) perspective

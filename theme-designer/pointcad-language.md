@@ -352,3 +352,31 @@ path fullCycle crank0 -> crank60 -> crank120 closed tolerance 0.25 max-keyframes
 | `shared lock\|interpolate\|free` | Policy for `shared` variables during intermediate solves (default `lock`). |
 
 Adaptive refinement warm-starts intermediate solves along the path and inserts keyframes only where the solved manifold deviates from linear interpolation beyond tolerance.
+
+
+---
+
+## Compound Measure Expressions (Routed Tendons, Pulleys & Coupled Joints)
+
+Any scalar measures can be combined in linear arithmetic expressions using `+`, `-`, and leading scalar multipliers (`coeff * measure`), with `=`, `==`, `>=`, `<=`, or `-> min` / `-> max`. `dist` is accepted as a shorthand alias for `distance`, and a measure expression may also appear on the right-hand side of `=`, `==`, `>=`, or `<=`:
+
+```pcad
+# Continuous multi-segment routed tendon / string
+dist BaseL Eye1L + dist Eye1L Eye2L + dist Eye2L Eye3L == totalLeft
+
+# 2:1 mechanical-advantage pulley counterweight
+2 * dist Tower1 Carriage + dist Tower1 Counterweight == hoistRope
+
+# Differential length or equal-length constraints
+distance A B = distance C D
+dist T1 P - dist T2 P == diffAB
+
+# Coupled bi-articular joint angle expression
+angle Up Shoulder Elbow - angle Shoulder Elbow Tip == foldBias
+
+# Slack cable upper bound or minimum total cable energy
+distance A B + distance B C <= maxCable
+distance A B + distance B C -> min
+```
+
+Internally, compound expressions compile to the built-in `expr` constraint kind, render routed `distance` sub-terms as dashed cable glyphs in the 3D viewport, round-trip cleanly through `emit()`, and work seamlessly with multi-scenario solves and adaptive path/state-grid interpolation.

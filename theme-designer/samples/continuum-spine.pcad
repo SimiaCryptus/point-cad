@@ -1,0 +1,112 @@
+# 3D Cable-Driven Continuum Spine — 2 stacked rigid vertebrae & 6 antagonistic muscles
+# Each vertebra is a rigid tetrahedral bone pivoted on a central ball joint and
+# actuated purely by 3 longitudinal muscle cables across 5 distinct 3D postures.
+space euclidean3
+units mm deg
+
+# Rigid vertebra geometry: triangle radius 42 mm, side = 42*sqrt(3) = 72.746134
+# Disc height from pivot to rib plane = 55 mm; rib-to-pivot = sqrt(42^2 + 55^2) = 69.202601
+var ribSide   = 72.746134 locked
+var pivotToRib = 69.202601 locked
+var discH     = 55        locked
+
+# Lower-segment muscle cable lengths (Base ribs -> Vertebra 1 ribs)
+var m1L = 55 locked
+var m1R = 55 locked
+var m1F = 55 locked
+
+# Upper-segment muscle cable lengths (Vertebra 1 ribs -> Vertebra 2 ribs)
+var m2L = 55 locked
+var m2R = 55 locked
+var m2F = 55 locked
+
+# Fixed pelvic base plate on z = 0
+point B0 at (0, 0, 0)                  fixed label "pelvisCenter"
+point BL at (-36.373067, -21, 0)       fixed label "baseLeft"
+point BR at (36.373067, -21, 0)        fixed label "baseRight"
+point BF at (0, 42, 0)                 fixed label "baseFront"
+
+# Vertebra 1: rigid bone anchored at ball joint B0 (3 rotational DOF driven by m1L/R/F)
+point V1L at (-36.37, -21, 55)               label "v1Left"
+point V1R at (36.37, -21, 55)                label "v1Right"
+point V1F at (0, 42, 55)                     label "v1Front"
+point C1  at (0, 0, 55)                      label "joint1"
+
+# Vertebra 2: rigid bone pivoted on C1 (3 rotational DOF driven by m2L/R/F)
+point V2L at (-36.37, -21, 110)              label "v2Left"
+point V2R at (36.37, -21, 110)               label "v2Right"
+point V2F at (0, 42, 110)                    label "v2Front"
+
+# Rigid bone macro for one vertebra (equilateral rib plate + central disc pivot)
+def vertebraBone(Pivot, RibL, RibR, RibF) {
+  distance RibL RibR  = ribSide
+  distance RibR RibF  = ribSide
+  distance RibF RibL  = ribSide
+  distance Pivot RibL = pivotToRib
+  distance Pivot RibR = pivotToRib
+  distance Pivot RibF = pivotToRib
+}
+
+# Vertebra 1 rigid bone + upper ball-joint socket C1 (centered in V1 rib plane)
+vertebraBone B0 V1L V1R V1F
+distance B0 C1  = discH
+distance C1 V1L = 42
+distance C1 V1R = 42
+distance C1 V1F = 42
+
+# Vertebra 2 rigid bone pivoted on C1
+vertebraBone C1 V2L V2R V2F
+
+# 6 longitudinal muscle cables
+distance BL V1L  = m1L note "lower left muscle"
+distance BR V1R  = m1R note "lower right muscle"
+distance BF V1F  = m1F note "lower front muscle"
+distance V1L V2L = m2L note "upper left muscle"
+distance V1R V2R = m2R note "upper right muscle"
+distance V1F V2F = m2F note "upper front muscle"
+
+scenario neutral {
+  var m1L = 55
+  var m1R = 55
+  var m1F = 55
+  var m2L = 55
+  var m2R = 55
+  var m2F = 55
+}
+scenario bowForward {
+  var m1L = 64
+  var m1R = 64
+  var m1F = 38
+  var m2L = 65
+  var m2R = 65
+  var m2F = 37
+}
+scenario archBack {
+  var m1L = 47
+  var m1R = 47
+  var m1F = 73
+  var m2L = 47
+  var m2R = 47
+  var m2F = 73
+}
+scenario sCurve {
+  var m1L = 43
+  var m1R = 68
+  var m1F = 56
+  var m2L = 68
+  var m2R = 43
+  var m2F = 56
+}
+scenario spiralReach {
+  var m1L = 48
+  var m1R = 70
+  var m1F = 50
+  var m2L = 62
+  var m2R = 46
+  var m2F = 68
+}
+
+path spineDance neutral -> bowForward -> archBack -> sCurve -> spiralReach closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (230, -220, 165) target (0, 0, 58) up (0, 0, 1) perspective

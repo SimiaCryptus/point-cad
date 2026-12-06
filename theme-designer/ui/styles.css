@@ -1059,8 +1059,23 @@
 .pc-path-line {
   stroke: var(--pc-accent);
   stroke-width: 1.6;
-  stroke-opacity: 0.7;
+  stroke-opacity: 0.75;
   fill: none;
+}
+
+.pc-glyph.pc-tendon {
+  stroke-dasharray: 5 3;
+  stroke-width: 1.8;
+}
+
+.pc-path-line.pc-path-line-bg {
+  stroke-width: 1.1;
+  stroke-opacity: 0.25;
+}
+
+.pc-pair-row > select {
+  flex: 1;
+  min-width: 0;
 }
 
 .pc-path-line.pc-path-warn {

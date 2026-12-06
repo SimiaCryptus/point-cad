@@ -232,6 +232,7 @@ export class Parser {
   parseStatement() {
     const tok = this.peek();
     if (tok.type === 'error') throw this.error(tok.value);
+    if (this.startsMeasureExpr()) return this.parseConstraint();
     if (tok.type !== 'ident') throw this.error(`Unexpected ${describe(tok)}`);
     const w = tok.value;
     switch (w) {
@@ -276,9 +277,35 @@ export class Parser {
         throw e;
       }
     }
-    if (reg.hasConstraintKind(w)) return this.parseConstraint();
+    if (this.resolveMeasureKind(w)) return this.parseConstraint();
     if (findMacro(this.ctx.sketch, w)) return this.parseMacroCall();
     throw this.error(`Unknown statement '${w}'`);
+  }
+
+  resolveMeasureKind(word) {
+    if (!word) return null;
+    const canonical = word === 'dist' ? 'distance' : word;
+    const reg = this.ctx.registry;
+    return reg.hasConstraintKind(canonical) ? reg.getConstraintKind(canonical) : null;
+  }
+
+  /** True when the current token stream begins a measure term (optionally prefixed with sign/coeff '*'). */
+  startsMeasureExpr() {
+    let off = 0;
+    if (this.peek(off).type === 'punct' && (this.peek(off).value === '+' || this.peek(off).value === '-'))
+      off++;
+    if (
+      this.peek(off).type === 'number' &&
+      this.peek(off + 1).type === 'punct' &&
+      this.peek(off + 1).value === '*'
+    ) {
+      off += 2;
+    }
+    const tok = this.peek(off);
+    if (tok.type !== 'ident') return false;
+    const w = tok.value;
+    if (STATEMENT_WORDS.has(w) || this.ctx.registry.hasStatement(w)) return false;
+    return Boolean(this.resolveMeasureKind(w));
   }
 
   // ---- expressions (seed / scalar) ------------------------------------
@@ -570,17 +597,20 @@ export class Parser {
     }
   }
 
-  /**
-   * `KIND params… points… target meta…`. Points beyond the kind's minimum
-   * are consumed while the next word is a point (variadic kinds); the
-   * target may be `=`, `>=`, `<=` (number or variable) or `->` min/max, and
-   * may be omitted when the kind declares a `defaultTarget`.
-   */
-  parseConstraint() {
+  /** Parse a single measure term: `[sign] [coeff '*'] KIND params… points…`. */
+  parseScaledMeasureTerm(sign = 1) {
     const sk = this.ctx.sketch;
     const reg = this.ctx.registry;
-    const kindTok = this.next();
-    const kind = reg.getConstraintKind(kindTok.value);
+    let coeff = sign;
+    if (this.accept('punct', '-')) coeff = -coeff;
+    else this.accept('punct', '+');
+    if (this.is('number') && this.peek(1).type === 'punct' && this.peek(1).value === '*') {
+      coeff *= Number(this.next().value);
+      this.next(); // consume '*'
+    }
+    const kindTok = this.expect('ident', undefined, 'measure kind');
+    const kind = this.resolveMeasureKind(kindTok.value);
+    if (!kind) throw this.error(`Unknown measure kind '${kindTok.value}'`, kindTok);
     if (!reg.kindSupportsSpace(kind, sk.space)) {
       const why = kind.requires?.length ? ` (needs ${kind.requires.join(', ')})` : '';
       throw this.error(`'${kind.id}' is not available in space '${sk.space}'${why}`, kindTok);
@@ -602,8 +632,12 @@ export class Parser {
     const range = arityRange(kind);
     const points = [];
     while (points.length < range.max) {
-      if (points.length >= range.min && (!this.is('ident') || META_WORDS.has(this.peek().value)))
+      if (
+        points.length >= range.min &&
+        (!this.is('ident') || META_WORDS.has(this.peek().value) || this.resolveMeasureKind(this.peek().value))
+      ) {
         break;
+      }
       const tok = this.expect(
         'ident',
         undefined,
@@ -613,7 +647,32 @@ export class Parser {
       if (!p) throw this.error(`Unknown point '${tok.value}'`, tok);
       points.push(p.id);
     }
+    return { coeff, kind, type: kind.id, params, points };
+  }
+
+  /**
+   * Parse a single constraint (`KIND params… points… target meta…`) or a
+   * compound linear combination of measures (`dist A B + dist B C == 5`,
+   * `2 * distance A B - distance C D = 0`, `distance A B = distance C D`).
+   */
+  parseConstraint() {
+    const sk = this.ctx.sketch;
+    const lhsTerms = [this.parseScaledMeasureTerm(1)];
+    while (this.is('punct', '+') || this.is('punct', '-')) {
+      const sign = this.next().value === '-' ? -1 : 1;
+      lhsTerms.push(this.parseScaledMeasureTerm(sign));
+    }
+
     const bound = (targetKind) => {
+      if (this.startsMeasureExpr()) {
+        // RHS is itself a measure expression: move negated terms onto LHS and target 0
+        lhsTerms.push(this.parseScaledMeasureTerm(-1));
+        while (this.is('punct', '+') || this.is('punct', '-')) {
+          const sign = this.next().value === '-' ? 1 : -1;
+          lhsTerms.push(this.parseScaledMeasureTerm(sign));
+        }
+        return { kind: targetKind, value: 0 };
+      }
       if (this.is('ident')) {
         const tok = this.next();
         const v = M.findVariable(sk, tok.value);
@@ -622,8 +681,9 @@ export class Parser {
       }
       return { kind: targetKind, value: this.parseNumber('target value') };
     };
+
     let target;
-    if (this.accept('punct', '=')) target = bound('value');
+    if (this.accept('punct', '=') || this.accept('punct', '==')) target = bound('value');
     else if (this.accept('punct', '>=')) target = bound('atLeast');
     else if (this.accept('punct', '<=')) target = bound('atMost');
     else if (this.accept('punct', '->')) {
@@ -631,11 +691,39 @@ export class Parser {
       if (tok.value === 'min' || tok.value === 'minimize') target = { kind: 'minimize' };
       else if (tok.value === 'max' || tok.value === 'maximize') target = { kind: 'maximize' };
       else throw this.error(`Expected 'min' or 'max', got ${describe(tok)}`, tok);
-    } else if (kind.defaultTarget) target = { ...kind.defaultTarget };
-    else
+    } else if (lhsTerms.length === 1 && lhsTerms[0].coeff === 1 && lhsTerms[0].kind.defaultTarget) {
+      target = { ...lhsTerms[0].kind.defaultTarget };
+    } else {
       throw this.error(
-        `Expected '=', '>=', '<=' or '->' after ${kind.id} points, got ${describe(this.peek())}`
+        `Expected '=', '==', '>=', '<=' or '->' after measure expression, got ${describe(this.peek())}`
       );
+    }
+
+    let cType;
+    let points;
+    let params;
+    if (lhsTerms.length === 1 && lhsTerms[0].coeff === 1) {
+      cType = lhsTerms[0].type;
+      points = lhsTerms[0].points;
+      params = lhsTerms[0].params;
+    } else {
+      cType = 'expr';
+      points = [];
+      const pointIndex = new Map();
+      const compiledTerms = lhsTerms.map((t) => {
+        const indices = t.points.map((pid) => {
+          if (!pointIndex.has(pid)) {
+            pointIndex.set(pid, points.length);
+            points.push(pid);
+          }
+          return pointIndex.get(pid);
+        });
+        const rec = { coeff: t.coeff, type: t.type, indices };
+        if (t.params && Object.keys(t.params).length) rec.params = t.params;
+        return rec;
+      });
+      params = { terms: compiledTerms };
+    }
 
     const meta = { weight: null, note: null, enabled: null, id: null };
     for (;;) {
@@ -651,13 +739,13 @@ export class Parser {
       ? M.findConstraint(sk, meta.id)
       : sk.constraints.find(
           (c) =>
-            c.type === kind.id &&
+            c.type === cType &&
             c.points.length === points.length &&
             c.points.every((id, i) => id === points[i]) &&
             sameJSON(c.params, params)
         );
     if (existing) {
-      existing.type = kind.id;
+      existing.type = cType;
       existing.points = points;
       existing.target = target;
       if (Object.keys(params).length) existing.params = params;
@@ -669,7 +757,7 @@ export class Parser {
     } else {
       const c = M.addConstraint(sk, {
         id: meta.id ?? undefined,
-        type: kind.id,
+        type: cType,
         points,
         params,
         target,

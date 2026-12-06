@@ -281,3 +281,5 @@ pointcad interpolate sketch.pcad --path stroke --format csv --stdout
 | `--shared <lock\|interpolate\|free>` | Policy for `shared` variables (default `lock`). |
 | `--format <json\|csv>` | Output format (JSON `PathResult` or flat CSV keyframe table). |
 | `--strict` | Exit with code `1` if any segment exceeds tolerance or is infeasible. |
+
+- `--all-pairs`: Refine all $\binom{M}{2}$ pairwise transitions between scenarios into a complete state-grid JSON (`ScenarioGraphResult`) for arbitrary pair mixing and random-walk playback.

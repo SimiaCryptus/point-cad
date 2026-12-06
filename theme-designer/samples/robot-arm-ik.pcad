@@ -1,0 +1,48 @@
+# 3-DOF Articulated Robot Arm — 4-waypoint inverse kinematics state grid
+# Open the Path panel to animate the closed-loop patrol cycle, or switch to
+# "All pairs (state grid)" to mix any two waypoints and run Random Walk!
+space euclidean3
+units mm deg
+
+var baseH    = 40  locked   # pedestal height
+var upperLen = 95  locked   # shoulder -> elbow link
+var foreLen  = 85  locked   # elbow -> wrist link
+var elbowDeg = 95           # free: solved elbow interior angle
+
+# Fixed pedestal & vertical plane reference
+point Base     at (0, 0, 0)       fixed label "base"
+point Shoulder at (0, 0, 40)      fixed label "shoulder"
+point UpRef    at (0, 0, 140)     fixed label "upAxis"
+
+# Wrist target waypoint (overridden per scenario)
+point Wrist    at (110, 0, 90)    fixed label "wrist"
+
+# Free elbow joint (seeded upward/outward for elbow-up branch)
+point Elbow    at (45, 0, 125)          label "elbow"
+
+# Keep shoulder-elbow-wrist in the vertical plane containing Shoulder and Wrist
+# (achieved by fixing a small lateral offset reference or constraining elbow above)
+distance Base Shoulder     = baseH
+distance Shoulder Elbow    = upperLen
+distance Elbow Wrist       = foreLen
+angle Shoulder Elbow Wrist = elbowDeg note "elbow angle"
+# Keep elbow high (elbow-up assembly preference via gentle height objective)
+distance Base Elbow -> max weight 0.05
+
+scenario ready {
+  Wrist at (110, 0, 90)
+}
+scenario reachHigh {
+  Wrist at (85, 65, 145)
+}
+scenario pickLow {
+  Wrist at (120, -55, 35)
+}
+scenario swingLeft {
+  Wrist at (-40, 115, 80)
+}
+
+path patrol ready -> reachHigh -> pickLow -> swingLeft closed tolerance 0.35
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (250, -230, 185) target (35, 15, 75) up (0, 0, 1) perspective

@@ -1,26 +1,26 @@
 WEBVTT
 
 1
-00:00:02.827 --> 00:00:10.667
+00:00:02.815 --> 00:00:10.735
 Because Point-CAD only needs points and measures, the exact same solver can design colour themes in perceptual OKLab space.
 
 2
-00:00:11.296 --> 00:00:20.416
+00:00:11.353 --> 00:00:20.473
 Here is ThemeCAD. Every point in the 3D viewport is a colour token, shown live beside the Swatches board, UI Preview, and constraint script.
 
 3
-00:00:20.887 --> 00:00:31.607
+00:00:20.946 --> 00:00:31.666
 Click through the solved scenarios — light, dim, midnight, high contrast, and paper — all derived from shared brand hue and WCAG contrast floors.
 
 4
-00:00:32.214 --> 00:00:40.054
+00:00:32.266 --> 00:00:40.106
 Running Solve themes re-optimizes every scenario simultaneously and updates the emitted CSS custom properties immediately.
 
 5
-00:01:29.578 --> 00:01:36.858
+00:01:29.731 --> 00:01:36.931
 Orbiting the OKLab colour solid reveals how lightness, chroma, and hue relationships hold across every token.
 
 6
-00:01:37.467 --> 00:01:43.627
+00:01:37.542 --> 00:01:43.782
 Instead of tweaking hex codes by hand, ThemeCAD solves accessible multi-theme palettes from intent.
 

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-import {registry, fromJSON, findPath, refinePath} from './core/index.js';
+import {registry, fromJSON, findPath, refinePath, refineScenarioGraph} from './core/index.js';
 import {parse, emit as emitPcad} from './lang/index.js';
 import {
     solveThemes,
@@ -114,6 +114,8 @@ function parseArgs(argv) {
             flags.scenarios = argv[++i];
         } else if (a === '--closed') {
             flags.closed = true;
+        } else if (a === '--all-pairs') {
+            flags.allPairs = true;
         } else if (a === '--residual-tolerance') {
             flags.residualTolerance = Number(argv[++i]);
         } else if (a === '--max-depth') {
@@ -644,6 +646,31 @@ async function runInterpolate(inputSpec, flags) {
     if (Number.isFinite(flags.residualTolerance)) opts.residualTolerance = flags.residualTolerance;
     if (Number.isFinite(flags.maxDepth)) opts.maxDepth = flags.maxDepth;
     if (Number.isFinite(flags.maxKeyframes)) opts.maxKeyframes = flags.maxKeyframes;
+
+    if (flags.allPairs) {
+        const scenarioIds =
+            flags.scenarios && flags.scenarios !== 'all'
+                ? String(flags.scenarios).split(',').map((s) => s.trim()).filter(Boolean)
+                : null;
+        const graph = refineScenarioGraph(sketch, scenarioIds, registry, opts);
+        const serialized = JSON.stringify(graph, null, 2) + '\n';
+        const filesWritten = [];
+        if (flags.out && !flags.check) {
+            const outPath = path.isAbsolute(flags.out) ? flags.out : path.resolve(process.cwd(), flags.out);
+            writeFileEnsuringDir(outPath, serialized);
+            filesWritten.push(outPath);
+        }
+        if (flags.stdout) process.stdout.write(serialized);
+        else if (flags.json) console.log(JSON.stringify({ok: graph.stats.allWithinTolerance, filesWritten, ...graph}, null, 2));
+        else {
+            const st = graph.stats;
+            console.log(
+                `Interpolated all-pairs theme grid (${graph.scenarios.join(', ')}): ${st.edgeCount} pairs (${st.validEdgeCount} valid), ${st.totalKeyframes} keyframes, max ΔE=${st.maxPointError.toExponential(3)}`
+            );
+        }
+        if (flags.strict && !graph.stats.allWithinTolerance) process.exitCode = 1;
+        return;
+    }
 
     const pathResult = refinePath(sketch, pathSpec, registry, opts);
     const cssOpts = resolveCssOptions(sketch, loaded.doc ?? {}, flags);

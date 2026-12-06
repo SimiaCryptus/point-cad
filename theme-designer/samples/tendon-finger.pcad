@@ -1,0 +1,76 @@
+# 3-Phalanx Tendon-Driven Robotic Finger — 5 distinct grip & gesture modes
+# Three rigid phalanx bones (proximal, middle, distal) actuated by 3 flexor/extensor
+# tendon lengths across openFlat, hookGrip, pinch, powerFist, and poisedArc.
+space euclidean3
+units mm deg
+
+var proxLen = 55 locked     # rigid proximal phalanx (MCP -> PIP)
+var midLen  = 38 locked     # rigid middle phalanx (PIP -> DIP)
+var distLen = 26 locked     # rigid distal phalanx (DIP -> Tip)
+
+# 3 tendon / muscle lengths controlling MCP, PIP, and DIP curl
+var flexMCP = 72 locked     # PalmAnchor -> PIP
+var flexPIP = 88 locked     # MCP -> DIP
+var flexDIP = 61 locked     # PIP -> Tip
+
+var tipDist = 115           # free: solved reach from knuckle to fingertip
+
+# Fixed palm / metacarpal frame
+point Wrist      at (-45, 0, 0)     fixed label "wrist"
+point MCP        at (0, 0, 0)       fixed label "knuckle"
+point PalmAnchor at (-15, -32, 0)   fixed label "palmAnchor"
+point PlaneZ     at (0, 0, 100)     fixed label "planeNormal"
+
+# Free finger joints (seeded gently curved downward in -Y)
+point PIP at (53, -12, 0)                 label "pipJoint"
+point DIP at (86, -28, 0)                 label "dipJoint"
+point Tip at (104, -46, 0)                label "fingertip"
+
+# Keep finger in XY flexion plane
+angle PlaneZ MCP PIP = 90
+angle PlaneZ MCP DIP = 90
+angle PlaneZ MCP Tip = 90
+
+# Rigid phalanx bones
+distance MCP PIP = proxLen
+distance PIP DIP = midLen
+distance DIP Tip = distLen
+
+# 3 tendon actuators
+distance PalmAnchor PIP = flexMCP note "MCP tendon"
+distance MCP DIP        = flexPIP note "PIP tendon"
+distance PIP Tip        = flexDIP note "DIP tendon"
+
+# Tip reach readout
+distance MCP Tip = tipDist note "tip reach"
+
+scenario openFlat {
+  var flexMCP = 76
+  var flexPIP = 85
+  var flexDIP = 58
+}
+scenario hookGrip {
+  var flexMCP = 74
+  var flexPIP = 68
+  var flexDIP = 46
+}
+scenario pinch {
+  var flexMCP = 56
+  var flexPIP = 82
+  var flexDIP = 55
+}
+scenario powerFist {
+  var flexMCP = 50
+  var flexPIP = 62
+  var flexDIP = 45
+}
+scenario poisedArc {
+  var flexMCP = 80
+  var flexPIP = 80
+  var flexDIP = 54
+}
+
+path gripCycle openFlat -> hookGrip -> pinch -> powerFist -> poisedArc closed tolerance 0.25
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (45, -220, 110) target (42, -32, 0) up (0, 0, 1) perspective

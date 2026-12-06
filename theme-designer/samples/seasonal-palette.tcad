@@ -1,0 +1,134 @@
+# Four-Season Adaptive Theme (.tcad) — lightweight 8-token OKLab palette
+# Designed for fast closed-loop seasonal transitions AND all-pairs state-grid
+# random-walk morphing in ThemeCAD's Path panel!
+space oklab
+units none deg
+gamut srgb
+project "Four-Season Adaptive Palette"
+template html "preview.html"
+template css "preview.css"
+
+var canvasL  = 0.96   locked
+var canvasC  = 0.014  locked
+var canvasH  = 130    locked
+var stepL    = -0.032 locked
+var brandL   = 0.52   locked
+var brandC   = 0.13   locked
+var brandH   = 150    locked
+var accentDH = 50     locked
+var textL    = 0.22   locked
+
+point canvas    at oklch(96% 0.014 130)   derived
+point brand     at oklch(52% 0.13 150)    derived
+point surface1  at oklch(92.8% 0.014 130) derived
+point surface2  at oklch(89.6% 0.014 130) derived
+point text      at oklch(22% 0.014 130)   derived
+point textMuted at oklch(45% 0.014 130)   derived
+point accent2   at oklch(52% 0.12 200)    derived
+point onAccent  at oklch(96% 0.014 130)   derived
+
+# Pin anchors
+L canvas = canvasL weight 20
+C canvas = canvasC weight 20
+H canvas = canvasH weight 20
+L brand  = brandL  weight 20
+C brand  = brandC  weight 20
+H brand  = brandH  weight 20
+
+# Surface ramp
+dL canvas surface1   = stepL weight 5
+dL surface1 surface2 = stepL weight 5
+lock H canvas surface1 surface2 weight 0.5
+lock C canvas surface1 surface2
+
+# Accessible reading tones
+L text = textL weight 10
+lock H canvas text textMuted weight 0.3
+lock C canvas text textMuted weight 0.5
+contrast text canvas       >= 7
+contrast text surface2     >= 6
+contrast textMuted canvas  >= 4.5
+
+# Accent harmony & filled-button contrast
+dH brand accent2 = accentDH
+lock L brand accent2 weight 0.5
+lock C brand accent2 weight 0.5
+contrast accent2 canvas >= 3.5
+lock L canvas onAccent weight 5
+lock C canvas onAccent weight 5
+lock H canvas onAccent weight 5
+contrast onAccent brand >= 4.5
+
+theme spring {
+  var canvasL  = 0.965
+  var canvasC  = 0.014
+  var canvasH  = 130
+  var stepL    = -0.032
+  var brandL   = 0.52
+  var brandC   = 0.13
+  var brandH   = 150
+  var accentDH = 50
+  var textL    = 0.22
+}
+
+theme summer {
+  var canvasL  = 0.97
+  var canvasC  = 0.015
+  var canvasH  = 85
+  var stepL    = -0.032
+  var brandL   = 0.53
+  var brandC   = 0.12
+  var brandH   = 48
+  var accentDH = 160
+  var textL    = 0.21
+  canvas   at oklch(97% 0.015 85)
+  brand    at oklch(53% 0.12 48)
+  accent2  at oklch(53% 0.12 208)
+  onAccent at oklch(97% 0.015 85)
+}
+
+theme autumn {
+  var canvasL  = 0.20
+  var canvasC  = 0.02
+  var canvasH  = 42
+  var stepL    = 0.038
+  var brandL   = 0.72
+  var brandC   = 0.13
+  var brandH   = 50
+  var accentDH = -28
+  var textL    = 0.93
+  canvas    at oklch(20% 0.02 42)
+  surface1  at oklch(23.8% 0.02 42)
+  surface2  at oklch(27.6% 0.02 42)
+  text      at oklch(93% 0.02 42)
+  textMuted at oklch(72% 0.02 42)
+  brand     at oklch(72% 0.13 50)
+  accent2   at oklch(72% 0.13 22)
+  onAccent  at oklch(20% 0.02 42)
+}
+
+theme winter {
+  var canvasL  = 0.16
+  var canvasC  = 0.018
+  var canvasH  = 252
+  var stepL    = 0.04
+  var brandL   = 0.72
+  var brandC   = 0.13
+  var brandH   = 230
+  var accentDH = 55
+  var textL    = 0.94
+  canvas    at oklch(16% 0.018 252)
+  surface1  at oklch(20% 0.018 252)
+  surface2  at oklch(24% 0.018 252)
+  text      at oklch(94% 0.018 252)
+  textMuted at oklch(72% 0.018 252)
+  brand     at oklch(72% 0.13 230)
+  accent2   at oklch(72% 0.13 285)
+  onAccent  at oklch(16% 0.018 252)
+}
+
+path seasons spring -> summer -> autumn -> winter closed tolerance 0.04 max-depth 3
+
+solver gauss-newton iterations 200 tolerance 1e-6
+view camera (300, 250, 400) target (0, 0, 200) up (0, 0, 1) perspective
+view grid none show labels axes hide seeds

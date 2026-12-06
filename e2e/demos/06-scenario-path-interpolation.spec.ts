@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   demoClick,
+  demoSelect,
   installDemoCursor,
   positionPanel,
   setupEpisode,
@@ -11,19 +12,21 @@ import {
 
 const NARRATION = {
   intro:
-    "Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD can adaptively refine a piecewise-linear path between scenarios until every segment stays within tolerance.",
-  fourBarRefine:
-    "Starting with the Four-Bar Linkage, open the Path window and click Refine path. The solver warm-starts midpoints and clusters keyframes where the coupler curve bends most.",
+    "Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD adaptively refines closed-loop cycles and full all-pairs state grids until every segment is linearly interpolable within tolerance.",
+  fourBarCycle:
+    "Starting with the Four-Bar Linkage, Cycle mode closes the loop by default — solving not only crank zero to sixty to one hundred twenty, but also the return transition back to start.",
   fourBarScrub:
-    "Once refined, scrubbing the slider evaluates any intermediate state in microseconds with zero solver overhead, keeping every rigid link length intact along the trajectory.",
-  fourBarPlay:
-    "Press Play to animate the linkage smoothly along its refined manifold, with colour-coded segments and keyframe knots drawn right in the viewport.",
+    "Scrubbing the slider evaluates any point along the closed trajectory in microseconds, including the end-to-start return leg, while Play loops seamlessly with zero jump.",
+  allPairsRefine:
+    "Switching to All pairs mode solves every pairwise transition across all scenarios at once, turning the discrete scenarios into a complete, linearly mixable state grid.",
+  allPairsMix:
+    "Pick any two scenarios in the pair mixer to blend directly between them, or press Random walk to dynamically roam across valid edges of the state grid.",
   themeRefine:
-    "The exact same engine works in perceptual OKLab colour space. Here in ThemeCAD, we open Path beside the live UI Preview and refine a transition across themes.",
+    "The exact same closed-loop engine works in perceptual OKLab colour space. Here in ThemeCAD, we refine the dark to light to dark cycle beside the live UI Preview.",
   themeScrub:
-    "Scrubbing the refined colour path morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.",
+    "Scrubbing the refined colour cycle morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.",
   closing:
-    "Adaptive path interpolation bridges discrete parametric scenarios and smooth, guaranteed-accurate motion across both geometry and colour.",
+    "Closed-loop cycles, all-pairs linear mixing, and random-walk playback turn discrete parametric scenarios into a continuous, verified design space.",
 } as const;
 
 let ep: EpisodeContext | undefined;
@@ -33,7 +36,7 @@ let passed = false;
 test.beforeAll(async () => {
   ep = await setupEpisode({
     slug: "06-scenario-path-interpolation",
-    title: "Episode 6 — Adaptive Parametric Scenario Path Interpolation",
+    title: "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
     narrationLines: Object.values(NARRATION),
   });
 });
@@ -76,7 +79,7 @@ async function scrubSlider(
   }
 }
 
-test("Episode 6: Adaptive parametric scenario path interpolation", async ({
+test("Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk", async ({
   page,
 }) => {
   if (!ep) throw new Error("Episode context not initialized");
@@ -90,11 +93,11 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
     badge: "Episode 6",
     title: "Adaptive Path Interpolation",
     subtitle:
-      "Refine continuous paths between parametric scenarios until optimized states are linearly interpolable within tolerance.",
-    commands: ["path stroke", "Refine path", "60 FPS Scrubber", "Theme Morph"],
+      "Closed-loop scenario cycles, all-pairs linear state mixing, and dynamic random-walk playback across valid state grids.",
+    commands: ["Closed Loop", "All Pairs Grid", "Pair Mixer", "Random Walk"],
   });
 
-  // ---- Part 1: Four-Bar Linkage ----------------------------------------
+  // ---- Part 1: Four-Bar Linkage (Default Closed-Loop Cycle) ------------
   await page.goto(`${appUrl}/demo/index.html?sample=four-bar`);
   await expect(page.locator("#sample-title")).toHaveText("Four-Bar Linkage");
 
@@ -105,9 +108,19 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
 
   await narrator.say(page, NARRATION.intro);
 
-  // Open Path panel and position it neatly to the right
+  // Close Script & Constraints so the viewport + Path panel are completely unobstructed
+  for (const name of ["Script", "Constraints"]) {
+    const btn = windowBar.getByRole("button", { name, exact: true });
+    if ((await btn.getAttribute("aria-pressed")) === "true") {
+      await btn.click();
+    }
+  }
   await demoClick(page, pathToggle, paced, 300);
   await positionPanel(page, "path", 1040, 64);
+
+  // Closed loop should be checked by default
+  const closedChk = cad.locator('.pc-path-form input[type="checkbox"]').first();
+  await expect(closedChk).toBeChecked();
 
   const refineBtn = cad.getByRole("button", { name: "Refine path", exact: true });
   const slider = cad.locator(".pc-path-slider");
@@ -115,44 +128,81 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
   const ticks = cad.locator(".pc-path-tick");
   const trajLines = cad.locator(".pc-path-line");
 
-  await narrator.speakDuring(page, NARRATION.fourBarRefine, async () => {
+  await narrator.speakDuring(page, NARRATION.fourBarCycle, async () => {
     await demoClick(page, refineBtn, paced, 400);
     await expect(slider).toBeEnabled({ timeout: 15000 });
     await expect(stats).toContainText("keyframes");
   });
 
-  const tickCount = await ticks.count();
-  expect(tickCount).toBeGreaterThanOrEqual(4);
-  const lineCount = await trajLines.count();
-  expect(lineCount).toBeGreaterThan(0);
+  expect(await ticks.count()).toBeGreaterThanOrEqual(6);
+  expect(await trajLines.count()).toBeGreaterThan(0);
 
   await demo.capture(
     page,
-    "01-four-bar-refined-path",
-    "Four-Bar Linkage with adaptive refined trajectory, keyframe knots, and density bar.",
+    "01-four-bar-closed-loop",
+    "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
   );
 
+  // Scrub through forward and return legs, then play seamless closed loop
   await narrator.speakDuring(page, NARRATION.fourBarScrub, async () => {
-    await scrubSlider(page, slider, 0, 0.5, paced ? 24 : 6, paced ? 45 : 10);
-  });
-  await expect(cad.locator(".pc-path-readout")).toContainText("u = 0.5");
-  await demo.capture(
-    page,
-    "02-four-bar-mid-scrub",
-    "Four-Bar Linkage scrubbed to u = 0.500 along its linearly interpolable coupler trajectory.",
-  );
-
-  const playBtn = cad.getByRole("button", { name: "Play", exact: true });
-  await narrator.speakDuring(page, NARRATION.fourBarPlay, async () => {
-    await demoClick(page, playBtn, paced, 250);
-    await page.waitForTimeout(paced ? 1400 : 250);
+    await scrubSlider(page, slider, 0, 0.85, paced ? 24 : 6, paced ? 40 : 10);
+    const playBtn = cad.getByRole("button", { name: "Play", exact: true });
+    await demoClick(page, playBtn, paced, 200);
+    await page.waitForTimeout(paced ? 1100 : 220);
     const pauseBtn = cad.getByRole("button", { name: "Pause", exact: true });
     if ((await pauseBtn.count()) > 0) {
-      await demoClick(page, pauseBtn, paced, 200);
+      await demoClick(page, pauseBtn, paced, 150);
     }
   });
+  await demo.capture(
+    page,
+    "02-four-bar-return-leg",
+    "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
+  );
 
-  // ---- Part 2: ThemeCAD Continuous Theme Morphing ----------------------
+  // ---- Part 2: All-Pairs State Grid, Pair Mixer & Random Walk ----------
+  const modeSel = cad.locator(".pc-path-form select").first();
+  await narrator.speakDuring(page, NARRATION.allPairsRefine, async () => {
+    await demoSelect(page, modeSel, "graph", paced, 300);
+    const refinePairsBtn = cad.getByRole("button", {
+      name: "Refine all pairs",
+      exact: true,
+    });
+    await demoClick(page, refinePairsBtn, paced, 350);
+    await expect(slider).toBeEnabled({ timeout: 15000 });
+    await expect(stats).toContainText("3 pairs (3 valid)");
+  });
+
+  const fromSel = cad.locator(".pc-pair-row select").nth(0);
+  const toSel = cad.locator(".pc-pair-row select").nth(1);
+  await expect(fromSel).toBeVisible();
+  await expect(toSel).toBeVisible();
+
+  await narrator.speakDuring(page, NARRATION.allPairsMix, async () => {
+    // Mix non-adjacent pair crank0 -> crank120 directly
+    await demoSelect(page, fromSel, "crank0", paced, 200);
+    await demoSelect(page, toSel, "crank120", paced, 250);
+    await scrubSlider(page, slider, 0, 0.5, paced ? 16 : 5, paced ? 40 : 10);
+
+    // Start dynamic Random Walk playback across the valid state grid
+    const walkBtn = cad.getByRole("button", { name: "Random walk", exact: true });
+    await demoClick(page, walkBtn, paced, 250);
+    await page.waitForTimeout(paced ? 1400 : 300);
+    const pauseWalkBtn = cad.getByRole("button", {
+      name: "Pause walk",
+      exact: true,
+    });
+    if ((await pauseWalkBtn.count()) > 0) {
+      await demoClick(page, pauseWalkBtn, paced, 150);
+    }
+  });
+  await demo.capture(
+    page,
+    "03-four-bar-state-grid-walk",
+    "All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback.",
+  );
+
+  // ---- Part 3: ThemeCAD Closed-Loop Transition -------------------------
   await page.goto(`${appUrl}/index.html`);
   await expect(page.locator("header h1")).toHaveText("Theme CAD");
 
@@ -160,7 +210,6 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
   const tWindowBar = tCad.locator('[aria-label="Tool windows"]');
   await expect(tCad.locator(".pc-theme-tabs button").first()).toBeVisible();
 
-  // Close Script & Swatches so Preview (left), OKLab 3D (center), and Path (right) have room
   for (const name of ["Script", "Swatches"]) {
     const btn = tWindowBar.getByRole("button", { name, exact: true });
     if ((await btn.getAttribute("aria-pressed")) === "true") {
@@ -171,7 +220,6 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
   await positionPanel(page, "preview", 16, 56);
   await positionPanel(page, "path", 1040, 56);
 
-  // Set brisk refinement settings for the multi-theme OKLab model
   const tTolIn = tCad.locator(".pc-path-grid input").nth(0);
   const tDepthIn = tCad.locator(".pc-path-grid input").nth(2);
   const tMaxKfIn = tCad.locator(".pc-path-grid input").nth(3);
@@ -185,23 +233,17 @@ test("Episode 6: Adaptive parametric scenario path interpolation", async ({
 
   await narrator.speakDuring(page, NARRATION.themeRefine, async () => {
     await demoClick(page, tRefineBtn, paced, 350);
-    await expect(tSlider).toBeEnabled({ timeout: 30000 });
+    await expect(tSlider).toBeEnabled({ timeout: 45000 });
     await expect(tStats).toContainText("keyframes");
   });
 
-  await demo.capture(
-    page,
-    "03-themecad-refined-path",
-    "ThemeCAD adaptive colour path refined across themes with trajectories in the 3D OKLab solid.",
-  );
-
   await narrator.speakDuring(page, NARRATION.themeScrub, async () => {
-    await scrubSlider(page, tSlider, 0, 0.35, paced ? 20 : 5, paced ? 50 : 10);
+    await scrubSlider(page, tSlider, 0, 0.35, paced ? 18 : 5, paced ? 45 : 10);
   });
   await demo.capture(
     page,
-    "04-themecad-live-morph",
-    "ThemeCAD live UI Preview morphing continuously at an intermediate parameter along the refined OKLab path.",
+    "04-themecad-closed-loop-morph",
+    "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle.",
   );
 
   await narrator.say(page, NARRATION.closing);

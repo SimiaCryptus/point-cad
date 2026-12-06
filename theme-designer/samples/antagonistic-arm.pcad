@@ -1,0 +1,62 @@
+# Antagonistic Tendon Arm — 2-bone humerus/forearm driven by shoulder & biceps muscles
+# Five non-interpolating postures (relaxed, curl, reachOut, salute, overhead) give
+# 10 pairwise curved bone trajectories for closed-loop cycles or all-pairs random walk.
+space euclidean3
+units mm deg
+
+var humerus = 95 locked     # rigid upper-arm bone (Shoulder -> Elbow)
+var forearm = 85 locked     # rigid forearm bone (Elbow -> Wrist)
+var deltoid = 120 locked    # shoulder elevator muscle (ScapTop -> Elbow)
+var biceps  = 145 locked    # elbow flexor muscle (Shoulder -> Wrist)
+var elbowDeg = 110          # free: solved elbow interior angle
+
+# Fixed torso / scapula bone frame (vertical spine on x = 0)
+point ScapBot  at (0, -60, 0)     fixed label "scapulaBase"
+point Shoulder at (0, 0, 0)       fixed label "shoulder"
+point ScapTop  at (-25, 70, 0)    fixed label "scapulaTop"
+point PlaneZ   at (0, 0, 100)     fixed label "planeNormal"
+
+# Free articulated arm joints (seeded in +X front workspace)
+point Elbow at (55, -75, 0)             label "elbow"
+point Wrist at (125, -40, 0)            label "wrist"
+
+# Keep arm in XY sagittal plane
+angle PlaneZ Shoulder Elbow = 90
+angle PlaneZ Shoulder Wrist = 90
+
+# Rigid bones
+distance Shoulder Elbow = humerus
+distance Elbow Wrist    = forearm
+
+# Contractile muscles (variable lengths overridden per mode)
+distance ScapTop Elbow  = deltoid note "deltoid muscle"
+distance Shoulder Wrist = biceps  note "biceps tendon"
+
+# Readout of elbow joint angle
+angle Shoulder Elbow Wrist = elbowDeg note "elbow angle"
+
+scenario relaxed {
+  var deltoid = 152
+  var biceps  = 155
+}
+scenario curl {
+  var deltoid = 148
+  var biceps  = 74
+}
+scenario reachOut {
+  var deltoid = 112
+  var biceps  = 154
+}
+scenario salute {
+  var deltoid = 80
+  var biceps  = 74
+}
+scenario overhead {
+  var deltoid = 74
+  var biceps  = 150
+}
+
+path routine relaxed -> curl -> reachOut -> salute -> overhead closed tolerance 0.3
+
+solver gauss-newton iterations 200 tolerance 1e-6 frame none
+view camera (70, -280, 150) target (65, 15, 0) up (0, 0, 1) perspective
