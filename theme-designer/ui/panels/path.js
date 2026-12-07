@@ -18,7 +18,9 @@ export function createPathPanel(ctx) {
   let rafId = 0;
   let lastFrameMs = 0;
   let lastSpace = null;
-  let mode = 'cycle'; // 'cycle' | 'graph'
+  let mode = 'cycle'; // 'cycle' | 'pair' | 'graph'
+  let lastPairStart = null;
+  let lastPairEnd = null;
   let walkPrev = null;
   let walkProgress = 0;
   let walkDwell = 0;
@@ -34,6 +36,7 @@ export function createPathPanel(ctx) {
       },
     },
     h('option', { value: 'cycle' }, 'Cycle (closed loop)'),
+    h('option', { value: 'pair' }, 'State to state (A → B)'),
     h('option', { value: 'graph' }, 'All pairs (state grid)')
   );
 
@@ -41,6 +44,56 @@ export function createPathPanel(ctx) {
   const closedChk = h('input', { type: 'checkbox', checked: true });
   const closedLabel = h('label', { class: 'pc-inline-check' }, closedChk, ' Closed loop');
   const sourceRow = h('div', { class: 'pc-row pc-gap' }, h('label', {}, 'Path'), sourceSel);
+
+  // State-to-state selectors (visible in 'pair' mode)
+  const pairStartSel = h('select', {
+    class: 'pc-in',
+    title: 'Start scenario state (u = 0)',
+    onchange: () => {
+      if (pairStartSel.value === pairEndSel.value && lastPairStart && lastPairStart !== pairStartSel.value) {
+        pairEndSel.value = lastPairStart;
+      }
+      lastPairStart = pairStartSel.value;
+      lastPairEnd = pairEndSel.value;
+      update();
+    },
+  });
+  const swapPairBtn = h(
+    'button',
+    {
+      class: 'pc-btn',
+      type: 'button',
+      title: 'Swap start and end states',
+      onclick: () => {
+        const a = pairStartSel.value;
+        pairStartSel.value = pairEndSel.value;
+        pairEndSel.value = a;
+        lastPairStart = pairStartSel.value;
+        lastPairEnd = pairEndSel.value;
+        update();
+      },
+    },
+    '⇄'
+  );
+  const pairEndSel = h('select', {
+    class: 'pc-in',
+    title: 'End scenario state (u = 1)',
+    onchange: () => {
+      if (pairEndSel.value === pairStartSel.value && lastPairEnd && lastPairEnd !== pairEndSel.value) {
+        pairStartSel.value = lastPairEnd;
+      }
+      lastPairStart = pairStartSel.value;
+      lastPairEnd = pairEndSel.value;
+      update();
+    },
+  });
+  const statePairRow = h(
+    'div',
+    { class: 'pc-row pc-gap pc-pair-row', hidden: true },
+    pairStartSel,
+    swapPairBtn,
+    pairEndSel
+  );
 
   const tolIn = h('input', {
     type: 'number',
@@ -172,6 +225,7 @@ export function createPathPanel(ctx) {
     { class: 'pc-path-form' },
     h('div', { class: 'pc-row pc-gap' }, h('label', {}, 'Mode'), modeSel),
     sourceRow,
+    statePairRow,
     h(
       'div',
       { class: 'pc-path-grid' },
@@ -317,6 +371,31 @@ export function createPathPanel(ctx) {
         abortCtrl = null;
         refineBtn.textContent = 'Refine all pairs';
         ctx.setPathGraph(graph);
+      } else if (mode === 'pair') {
+        const fromId = pairStartSel.value;
+        const toId = pairEndSel.value;
+        if (!fromId || !toId || fromId === toId) {
+          abortCtrl = null;
+          refineBtn.textContent = 'Refine path';
+          statsEl.textContent = 'Select two different scenarios to interpolate between.';
+          return;
+        }
+        statsEl.textContent = `Refining ${fromId} → ${toId}…`;
+        const result = await refinePathAsync(
+          sk,
+          { scenarios: [fromId, toId], closed: false },
+          ctx.registry,
+          {
+            ...commonOpts,
+            signal: abortCtrl.signal,
+            onProgress: (p) => {
+              statsEl.textContent = `Refining ${fromId} → ${toId}… ${p.keyframeCount} keyframes (${p.solveCount} solves)`;
+            },
+          }
+        );
+        abortCtrl = null;
+        refineBtn.textContent = 'Refine path';
+        ctx.setPathResult(result);
       } else {
         const selVal = sourceSel.value;
         let pathSpec;
@@ -396,12 +475,37 @@ export function createPathPanel(ctx) {
 
     // Sync mode UI visibility
     modeSel.value = mode;
-    sourceRow.hidden = mode === 'graph';
-    closedLabel.hidden = mode === 'graph';
+    sourceRow.hidden = mode !== 'cycle';
+    statePairRow.hidden = mode !== 'pair';
+    closedLabel.hidden = mode !== 'cycle';
     pairRow.hidden = mode !== 'graph' || !ctx.pathGraph;
     loopLabel.hidden = mode === 'graph';
     if (!abortCtrl) refineBtn.textContent = mode === 'graph' ? 'Refine all pairs' : 'Refine path';
     if (!playing) playBtn.textContent = mode === 'graph' ? 'Random walk' : 'Play';
+
+    // Sync state-to-state selectors
+    const scenIdsAll = scens.map((s) => s.id);
+    const prevStart = pairStartSel.value || lastPairStart;
+    const prevEnd = pairEndSel.value || lastPairEnd;
+    if (scenIdsAll.length >= 2) {
+      pairStartSel.replaceChildren(...scenIdsAll.map((id) => h('option', { value: id }, id)));
+      pairEndSel.replaceChildren(...scenIdsAll.map((id) => h('option', { value: id }, id)));
+      pairStartSel.value = scenIdsAll.includes(prevStart) ? prevStart : scenIdsAll[0];
+      const fallbackEnd = scenIdsAll.find((id) => id !== pairStartSel.value) ?? scenIdsAll[1];
+      pairEndSel.value =
+        scenIdsAll.includes(prevEnd) && prevEnd !== pairStartSel.value ? prevEnd : fallbackEnd;
+      lastPairStart = pairStartSel.value;
+      lastPairEnd = pairEndSel.value;
+      pairStartSel.disabled = false;
+      pairEndSel.disabled = false;
+      swapPairBtn.disabled = false;
+    } else {
+      pairStartSel.replaceChildren(h('option', { value: '' }, 'Need ≥ 2 scenarios'));
+      pairEndSel.replaceChildren(h('option', { value: '' }, 'Need ≥ 2 scenarios'));
+      pairStartSel.disabled = true;
+      pairEndSel.disabled = true;
+      swapPairBtn.disabled = true;
+    }
 
     const prevSel = sourceSel.value;
     const opts = [];
@@ -422,7 +526,9 @@ export function createPathPanel(ctx) {
     if ([...sourceSel.options].some((o) => o.value === prevSel)) sourceSel.value = prevSel;
 
     const hasScenarios = scens.length >= 2;
-    refineBtn.disabled = !hasScenarios && !abortCtrl;
+    const invalidPair =
+      mode === 'pair' && (!pairStartSel.value || !pairEndSel.value || pairStartSel.value === pairEndSel.value);
+    refineBtn.disabled = (!hasScenarios || invalidPair) && !abortCtrl;
 
     if (mode === 'graph') {
       const graph = ctx.pathGraph;
@@ -481,7 +587,9 @@ export function createPathPanel(ctx) {
       paramReadout.textContent = 'u = 0.000';
       if (!abortCtrl) {
         statsEl.textContent = hasScenarios
-          ? 'Click "Refine path" to compute adaptive closed-loop keyframes.'
+          ? mode === 'pair'
+            ? `Click "Refine path" to interpolate from ${pairStartSel.value} to ${pairEndSel.value}.`
+            : 'Click "Refine path" to compute adaptive closed-loop keyframes.'
           : 'Add at least 2 scenarios to interpolate between them.';
       }
       warnEl.replaceChildren();

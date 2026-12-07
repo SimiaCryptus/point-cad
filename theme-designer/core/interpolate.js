@@ -7,6 +7,74 @@ import { registry as defaultRegistry } from './registry.js';
 import { findPath, findPoint, findScenario, findVariable } from './model.js';
 
 const EPS_U = 1e-12;
+const DEFAULT_SEED_PERTURBATION = 1e-3;
+
+/** Deterministic 32-bit FNV-1a hash for reproducible symmetry-breaking directions. */
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Deterministic unit vector in R^dim derived from `key`, non-zero on every axis. */
+function symmetryBreakingDirection(key, dim) {
+  let state = hashString(String(key)) || 1;
+  const dir = new Array(dim);
+  let normSq = 0;
+  for (let k = 0; k < dim; k++) {
+    state = (state + 0x9e3779b9) >>> 0;
+    let z = state;
+    z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+    z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+    z = (z ^ (z >>> 16)) >>> 0;
+    const u = z / 0xffffffff;
+    const sign = z & 1 ? 1 : -1;
+    const mag = 0.2 + 0.8 * u;
+    dir[k] = sign * mag;
+    normSq += dir[k] * dir[k];
+  }
+  const inv = normSq > 0 ? 1 / Math.sqrt(normSq) : 1;
+  for (let k = 0; k < dim; k++) dir[k] *= inv;
+  return dir;
+}
+
+/**
+ * Perturb free interpolated points by a deterministic vector whose magnitude is
+ * `scale * space.distance(pA, pB)` to break symmetric constraint-violating saddles
+ * (goes identically to 0 for stationary points where `distance(pA, pB) === 0`).
+ */
+export function perturbInterpolatedState(
+  interpState,
+  stateA,
+  stateB,
+  sketch,
+  space,
+  scale = DEFAULT_SEED_PERTURBATION
+) {
+  if (!interpState || !(scale > 0) || !Number.isFinite(scale)) return interpState;
+  const points = { ...(interpState.points ?? {}) };
+  let changed = false;
+
+  for (const p of sketch.points ?? []) {
+    if (p.fixed) continue;
+    const pMid = points[p.id];
+    const pA = stateA?.points?.[p.id];
+    const pB = stateB?.points?.[p.id];
+    if (!pMid || !pA || !pB) continue;
+    const dist = space.distance(pA, pB);
+    if (!(dist > 0) || !Number.isFinite(dist)) continue;
+    const amp = scale * dist;
+    const dir = symmetryBreakingDirection(p.id, pMid.length);
+    const next = pMid.map((v, k) => v + amp * dir[k]);
+    points[p.id] = typeof space.normalize === 'function' ? space.normalize(next) : next;
+    changed = true;
+  }
+
+  return changed ? { ...interpState, points } : interpState;
+}
 
 /** Sensible default chord-error tolerance for a given space id. */
 export function defaultPathTolerance(spaceId) {
@@ -376,6 +444,8 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       ? options.probeAlphas
       : [0.25, 0.5, 0.75],
     wrapVariables: options.wrapVariables ?? null,
+    seedPerturbation:
+      options.seedPerturbation != null ? Number(options.seedPerturbation) : DEFAULT_SEED_PERTURBATION,
     keepVerificationSamples: Boolean(options.keepVerificationSamples),
     solverOptions: {
       maxIterations: sketch.solver?.maxIterations ?? 200,
@@ -394,6 +464,9 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   }
   if (opts.residualTolerance != null && (!(opts.residualTolerance > 0) || !Number.isFinite(opts.residualTolerance))) {
     throw new Error(`Invalid residualTolerance: ${opts.residualTolerance}`);
+  }
+  if (!(opts.seedPerturbation >= 0) || !Number.isFinite(opts.seedPerturbation)) {
+    throw new Error(`Invalid seedPerturbation: ${opts.seedPerturbation}`);
   }
 
   const resolvedScenarios = scenarioIds.map((ref) => resolveScenarioRef(sketch, ref));
@@ -514,7 +587,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   const lockedSharedIds = new Set(lockedSharedMap.keys());
 
   /** Solve a single intermediate state at (leg, t) warm-started from `seedState`. */
-  function solveAt(leg, t, seedState, fallbackSeedState = null) {
+  function solveAt(leg, t, seedState, fallbackSeedState = null, alignRefState = seedState) {
     const synth = interpolateScenarioParams(workSketch, leg.s0, leg.s1, t, reg, {
       wrapVariables: opts.wrapVariables,
     });
@@ -555,7 +628,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       iterations: res.iterations,
     };
     if (needsContinuousAlign) {
-      st = alignStateToReference(st, seedState, sketch, space, fixedPoints);
+      st = alignStateToReference(st, alignRefState ?? seedState, sketch, space, fixedPoints);
     }
     return st;
   }
@@ -582,8 +655,16 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       else if (r > resAtQuarters) resAtQuarters = r;
     }
 
-    // 2. Warm-started midpoint solve
-    const midState = solveAt(leg, tMid, interpMid, kfA);
+    // 2. Warm-started midpoint solve (with symmetry-breaking seed perturbation)
+    const perturbedMid = perturbInterpolatedState(
+      interpMid,
+      kfA,
+      kfB,
+      sketch,
+      space,
+      opts.seedPerturbation
+    );
+    const midState = solveAt(leg, tMid, perturbedMid, kfA, interpMid);
     const err = stateError(interpMid, midState, sketch, space, { lockedSharedIds });
 
     const normPt = err.maxPointError / opts.tolerance;
@@ -671,8 +752,9 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
     const sub = opts.minSubdivisions;
     for (let s = 1; s < sub; s++) {
       const t = s / sub;
-      const seed = interpolateState(startEp, endEp, t, space);
-      const midKf = solveAt(leg, t, seed, legList[legList.length - 1]);
+      const interp = interpolateState(startEp, endEp, t, space);
+      const seed = perturbInterpolatedState(interp, startEp, endEp, sketch, space, opts.seedPerturbation);
+      const midKf = solveAt(leg, t, seed, legList[legList.length - 1], interp);
       keyframes.push(midKf);
       legList.push(midKf);
     }
@@ -900,6 +982,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
         maxKeyframes: opts.maxKeyframes,
         maxSolves: opts.maxSolves,
         sharedPolicy: opts.sharedPolicy,
+        seedPerturbation: opts.seedPerturbation,
       },
       sharedVariables: Object.fromEntries(lockedSharedMap),
       keyframes: deduped,

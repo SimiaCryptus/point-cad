@@ -15,6 +15,8 @@ import {
   findPoint,
   validateSketch,
   euclidean3,
+  interpolateState,
+  perturbInterpolatedState,
   refinePath,
   refinePathAsync,
   refineScenarioGraph,
@@ -370,5 +372,79 @@ describe('refinePath — core interpolation engine', () => {
     // Random walk avoids immediate backtracking when degree >= 2
     const next = chooseNextWalkTarget(graph, 'crank60', 'crank0', () => 0.42);
     assert.equal(next, 'crank120');
+  });
+
+  it('perturbInterpolatedState scales proportionally to interval distance and vanishes for stationary points', () => {
+    const sketch = createSketch({ space: 'euclidean3' });
+    addPoint(sketch, { id: 'F', seed: [0, 0, 0], fixed: true });
+    addPoint(sketch, { id: 'S', seed: [3, 4, 5], fixed: false });
+    addPoint(sketch, { id: 'M', seed: [10, 0, 0], fixed: false });
+
+    const stateA = { points: { F: [0, 0, 0], S: [3, 4, 5], M: [10, 0, 0] }, variables: {} };
+    const stateB = { points: { F: [5, 0, 0], S: [3, 4, 5], M: [-10, 0, 0] }, variables: {} };
+    const mid = interpolateState(stateA, stateB, 0.5, euclidean3);
+
+    const scale = 1e-3;
+    const p1 = perturbInterpolatedState(mid, stateA, stateB, sketch, euclidean3, scale);
+    const p2 = perturbInterpolatedState(mid, stateA, stateB, sketch, euclidean3, scale);
+
+    // Deterministic
+    assert.deepEqual(p1.points.M, p2.points.M);
+    // Fixed and stationary points are unperturbed
+    assert.deepEqual(p1.points.F, mid.points.F);
+    assert.deepEqual(p1.points.S, mid.points.S);
+    // Moving point perturbation magnitude equals scale * distance(M_A, M_B) = 0.001 * 20 = 0.02
+    const delta = euclidean3.distance(p1.points.M, mid.points.M);
+    assert.ok(Math.abs(delta - scale * 20) < 1e-12, `expected ${scale * 20}, got ${delta}`);
+
+    // Halving interval distance halves the perturbation
+    const stateBHalf = { points: { F: [5, 0, 0], S: [3, 4, 5], M: [0, 0, 0] }, variables: {} };
+    const midHalf = interpolateState(stateA, stateBHalf, 0.5, euclidean3);
+    const pHalf = perturbInterpolatedState(midHalf, stateA, stateBHalf, sketch, euclidean3, scale);
+    const deltaHalf = euclidean3.distance(pHalf.points.M, midHalf.points.M);
+    assert.ok(Math.abs(deltaHalf - scale * 10) < 1e-12, `expected ${scale * 10}, got ${deltaHalf}`);
+
+    // scale = 0 disables perturbation
+    const pZero = perturbInterpolatedState(mid, stateA, stateB, sketch, euclidean3, 0);
+    assert.deepEqual(pZero.points.M, mid.points.M);
+  });
+
+  it('breaks symmetric constraint-violating midpoints so antipodal paths stay on the manifold', () => {
+    const sketch = createSketch({
+      space: 'euclidean3',
+      solver: { frame: 'none', tolerance: 1e-8 },
+    });
+    const O = addPoint(sketch, { id: 'O', seed: [0, 0, 0], fixed: true });
+    const X = addPoint(sketch, { id: 'X', seed: [10, 0, 0], fixed: true });
+    const Z = addPoint(sketch, { id: 'Z', seed: [0, 0, 10], fixed: true });
+    const P = addPoint(sketch, { id: 'P', seed: [10, 0.1, 0], fixed: false });
+    const theta = addVariable(sketch, { id: 'theta', name: 'theta', value: 0, locked: true });
+    addConstraint(sketch, { type: 'distance', points: [O.id, P.id], target: { kind: 'value', value: 10 } });
+    addConstraint(sketch, { type: 'angle', points: [X.id, O.id, P.id], target: { kind: 'variable', ref: theta.id } });
+    addConstraint(sketch, { type: 'angle', points: [Z.id, O.id, P.id], target: { kind: 'value', value: 90 } });
+
+    // Antipodal 0° -> 180° endpoints whose linear midpoint lands squarely on the singular origin [0, 0, 0]
+    defineScenario(sketch, { id: 'a0', points: { P: [10, 0, 0] }, variables: { theta: 0 } });
+    defineScenario(sketch, { id: 'a180', points: { P: [-10, 0, 0] }, variables: { theta: 180 } });
+
+    const unperturbed = refinePath(sketch, ['a0', 'a180'], registry, {
+      tolerance: 0.1,
+      seedPerturbation: 0,
+    });
+    assert.equal(unperturbed.stats.allWithinTolerance, false);
+
+    const result = refinePath(sketch, ['a0', 'a180'], registry, {
+      tolerance: 0.1,
+    });
+    assert.equal(result.stats.allWithinTolerance, true);
+    assert.ok(result.stats.keyframeCount > 2, 'antipodal path must arc around origin');
+    assert.equal(result.stats.warnings.length, 0);
+    for (const kf of result.keyframes) {
+      const r = euclidean3.distance(kf.points.O, kf.points.P);
+      assert.ok(Math.abs(r - 10) < 1e-4, `keyframe at u=${kf.u} drifted off circle: r=${r}`);
+    }
+    const mid = samplePath(result, 0.5, registry);
+    assert.ok(Math.abs(euclidean3.distance(mid.points.O, mid.points.P) - 10) < 1e-4);
+    assert.ok(Math.abs(mid.points.P[0]) < 1e-4 && Math.abs(Math.abs(mid.points.P[1]) - 10) < 1e-4);
   });
 });

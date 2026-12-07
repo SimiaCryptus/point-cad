@@ -110,6 +110,7 @@ export {
   defaultPathTolerance,
   interpolateScenarioParams,
   interpolateState,
+  perturbInterpolatedState,
   stateError,
   refinePath,
   refinePathAsync,
