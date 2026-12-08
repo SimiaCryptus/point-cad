@@ -826,14 +826,14 @@ try {
 }
 
 const solvers = { gaussNewton: gaussNewtonSolver };
-const __re_q82ogl = __req("core/registry.js"); __exp["registry"] = __re_q82ogl["registry"]; __exp["Registry"] = __re_q82ogl["Registry"]; __exp["arityRange"] = __re_q82ogl["arityRange"]; __exp["arityText"] = __re_q82ogl["arityText"];
-const __re_76mxcc = __req("core/events.js"); __exp["Emitter"] = __re_76mxcc["Emitter"];
-const __re_soep5h = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_soep5h["euclidean3"];
-const __re_h29569 = __req("core/measures.js"); __exp["distanceKind"] = __re_h29569["distanceKind"]; __exp["angleKind"] = __re_h29569["angleKind"]; __exp["exprKind"] = __re_h29569["exprKind"]; __exp["builtinConstraintKinds"] = __re_h29569["builtinConstraintKinds"];
-const __re_f2xz07 = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_f2xz07["gaussNewtonSolver"]; __exp["solveLinear"] = __re_f2xz07["solveLinear"]; __exp["matrixRank"] = __re_f2xz07["matrixRank"];
-const __re_9p3syr = __req("core/problem.js"); __exp["buildProblem"] = __re_9p3syr["buildProblem"]; __exp["evaluateConstraints"] = __re_9p3syr["evaluateConstraints"]; __exp["statusFor"] = __re_9p3syr["statusFor"]; __exp["alignSketchFrame"] = __re_9p3syr["alignSketchFrame"]; __exp["resolveScenarios"] = __re_9p3syr["resolveScenarios"]; __exp["effectiveConstraints"] = __re_9p3syr["effectiveConstraints"]; __exp["residualFor"] = __re_9p3syr["residualFor"]; __exp["isObjectiveTarget"] = __re_9p3syr["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_9p3syr["isInequalityTarget"];
-const __re_knreiv = __req("core/serialize.js"); __exp["toJSON"] = __re_knreiv["toJSON"]; __exp["toJSONString"] = __re_knreiv["toJSONString"]; __exp["fromJSON"] = __re_knreiv["fromJSON"]; __exp["migrate"] = __re_knreiv["migrate"]; __exp["sniffFormat"] = __re_knreiv["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_knreiv["CURRENT_VERSION"];
-const __re_fo24g1 = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_fo24g1["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_fo24g1["interpolateScenarioParams"]; __exp["interpolateState"] = __re_fo24g1["interpolateState"]; __exp["stateError"] = __re_fo24g1["stateError"]; __exp["refinePath"] = __re_fo24g1["refinePath"]; __exp["refinePathAsync"] = __re_fo24g1["refinePathAsync"]; __exp["samplePath"] = __re_fo24g1["samplePath"]; __exp["applyPathSample"] = __re_fo24g1["applyPathSample"]; __exp["edgeKey"] = __re_fo24g1["edgeKey"]; __exp["getScenarioEdge"] = __re_fo24g1["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_fo24g1["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_fo24g1["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_fo24g1["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_fo24g1["chooseNextWalkTarget"];
+const __re_rkcf4r = __req("core/registry.js"); __exp["registry"] = __re_rkcf4r["registry"]; __exp["Registry"] = __re_rkcf4r["Registry"]; __exp["arityRange"] = __re_rkcf4r["arityRange"]; __exp["arityText"] = __re_rkcf4r["arityText"];
+const __re_cf0e4j = __req("core/events.js"); __exp["Emitter"] = __re_cf0e4j["Emitter"];
+const __re_2d7xa0 = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_2d7xa0["euclidean3"];
+const __re_uyc5rw = __req("core/measures.js"); __exp["distanceKind"] = __re_uyc5rw["distanceKind"]; __exp["angleKind"] = __re_uyc5rw["angleKind"]; __exp["exprKind"] = __re_uyc5rw["exprKind"]; __exp["builtinConstraintKinds"] = __re_uyc5rw["builtinConstraintKinds"];
+const __re_cxrwy7 = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_cxrwy7["gaussNewtonSolver"]; __exp["solveLinear"] = __re_cxrwy7["solveLinear"]; __exp["matrixRank"] = __re_cxrwy7["matrixRank"];
+const __re_5wlkht = __req("core/problem.js"); __exp["buildProblem"] = __re_5wlkht["buildProblem"]; __exp["evaluateConstraints"] = __re_5wlkht["evaluateConstraints"]; __exp["statusFor"] = __re_5wlkht["statusFor"]; __exp["alignSketchFrame"] = __re_5wlkht["alignSketchFrame"]; __exp["resolveScenarios"] = __re_5wlkht["resolveScenarios"]; __exp["effectiveConstraints"] = __re_5wlkht["effectiveConstraints"]; __exp["residualFor"] = __re_5wlkht["residualFor"]; __exp["isObjectiveTarget"] = __re_5wlkht["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_5wlkht["isInequalityTarget"];
+const __re_uq0h87 = __req("core/serialize.js"); __exp["toJSON"] = __re_uq0h87["toJSON"]; __exp["toJSONString"] = __re_uq0h87["toJSONString"]; __exp["fromJSON"] = __re_uq0h87["fromJSON"]; __exp["migrate"] = __re_uq0h87["migrate"]; __exp["sniffFormat"] = __re_uq0h87["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_uq0h87["CURRENT_VERSION"];
+const __re_8pe091 = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_8pe091["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_8pe091["interpolateScenarioParams"]; __exp["interpolateState"] = __re_8pe091["interpolateState"]; __exp["perturbInterpolatedState"] = __re_8pe091["perturbInterpolatedState"]; __exp["stateError"] = __re_8pe091["stateError"]; __exp["refinePath"] = __re_8pe091["refinePath"]; __exp["refinePathAsync"] = __re_8pe091["refinePathAsync"]; __exp["samplePath"] = __re_8pe091["samplePath"]; __exp["applyPathSample"] = __re_8pe091["applyPathSample"]; __exp["edgeKey"] = __re_8pe091["edgeKey"]; __exp["getScenarioEdge"] = __re_8pe091["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_8pe091["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_8pe091["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_8pe091["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_8pe091["chooseNextWalkTarget"];
 Object.assign(__exp, __req("core/model.js"));
 
 __exp["registerBuiltins"] = registerBuiltins;
@@ -3592,6 +3592,74 @@ const {registry: defaultRegistry} = __req("core/registry.js");
 const {findPath, findPoint, findScenario, findVariable} = __req("core/model.js");
 
 const EPS_U = 1e-12;
+const DEFAULT_SEED_PERTURBATION = 1e-3;
+
+/** Deterministic 32-bit FNV-1a hash for reproducible symmetry-breaking directions. */
+function hashString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Deterministic unit vector in R^dim derived from `key`, non-zero on every axis. */
+function symmetryBreakingDirection(key, dim) {
+  let state = hashString(String(key)) || 1;
+  const dir = new Array(dim);
+  let normSq = 0;
+  for (let k = 0; k < dim; k++) {
+    state = (state + 0x9e3779b9) >>> 0;
+    let z = state;
+    z = Math.imul(z ^ (z >>> 16), 0x85ebca6b) >>> 0;
+    z = Math.imul(z ^ (z >>> 13), 0xc2b2ae35) >>> 0;
+    z = (z ^ (z >>> 16)) >>> 0;
+    const u = z / 0xffffffff;
+    const sign = z & 1 ? 1 : -1;
+    const mag = 0.2 + 0.8 * u;
+    dir[k] = sign * mag;
+    normSq += dir[k] * dir[k];
+  }
+  const inv = normSq > 0 ? 1 / Math.sqrt(normSq) : 1;
+  for (let k = 0; k < dim; k++) dir[k] *= inv;
+  return dir;
+}
+
+/**
+ * Perturb free interpolated points by a deterministic vector whose magnitude is
+ * `scale * space.distance(pA, pB)` to break symmetric constraint-violating saddles
+ * (goes identically to 0 for stationary points where `distance(pA, pB) === 0`).
+ */
+function perturbInterpolatedState(
+  interpState,
+  stateA,
+  stateB,
+  sketch,
+  space,
+  scale = DEFAULT_SEED_PERTURBATION
+) {
+  if (!interpState || !(scale > 0) || !Number.isFinite(scale)) return interpState;
+  const points = { ...(interpState.points ?? {}) };
+  let changed = false;
+
+  for (const p of sketch.points ?? []) {
+    if (p.fixed) continue;
+    const pMid = points[p.id];
+    const pA = stateA?.points?.[p.id];
+    const pB = stateB?.points?.[p.id];
+    if (!pMid || !pA || !pB) continue;
+    const dist = space.distance(pA, pB);
+    if (!(dist > 0) || !Number.isFinite(dist)) continue;
+    const amp = scale * dist;
+    const dir = symmetryBreakingDirection(p.id, pMid.length);
+    const next = pMid.map((v, k) => v + amp * dir[k]);
+    points[p.id] = typeof space.normalize === 'function' ? space.normalize(next) : next;
+    changed = true;
+  }
+
+  return changed ? { ...interpState, points } : interpState;
+}
 
 /** Sensible default chord-error tolerance for a given space id. */
 function defaultPathTolerance(spaceId) {
@@ -3961,6 +4029,8 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       ? options.probeAlphas
       : [0.25, 0.5, 0.75],
     wrapVariables: options.wrapVariables ?? null,
+    seedPerturbation:
+      options.seedPerturbation != null ? Number(options.seedPerturbation) : DEFAULT_SEED_PERTURBATION,
     keepVerificationSamples: Boolean(options.keepVerificationSamples),
     solverOptions: {
       maxIterations: sketch.solver?.maxIterations ?? 200,
@@ -3979,6 +4049,9 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   }
   if (opts.residualTolerance != null && (!(opts.residualTolerance > 0) || !Number.isFinite(opts.residualTolerance))) {
     throw new Error(`Invalid residualTolerance: ${opts.residualTolerance}`);
+  }
+  if (!(opts.seedPerturbation >= 0) || !Number.isFinite(opts.seedPerturbation)) {
+    throw new Error(`Invalid seedPerturbation: ${opts.seedPerturbation}`);
   }
 
   const resolvedScenarios = scenarioIds.map((ref) => resolveScenarioRef(sketch, ref));
@@ -4099,7 +4172,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   const lockedSharedIds = new Set(lockedSharedMap.keys());
 
   /** Solve a single intermediate state at (leg, t) warm-started from `seedState`. */
-  function solveAt(leg, t, seedState, fallbackSeedState = null) {
+  function solveAt(leg, t, seedState, fallbackSeedState = null, alignRefState = seedState) {
     const synth = interpolateScenarioParams(workSketch, leg.s0, leg.s1, t, reg, {
       wrapVariables: opts.wrapVariables,
     });
@@ -4140,7 +4213,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       iterations: res.iterations,
     };
     if (needsContinuousAlign) {
-      st = alignStateToReference(st, seedState, sketch, space, fixedPoints);
+      st = alignStateToReference(st, alignRefState ?? seedState, sketch, space, fixedPoints);
     }
     return st;
   }
@@ -4167,8 +4240,16 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
       else if (r > resAtQuarters) resAtQuarters = r;
     }
 
-    // 2. Warm-started midpoint solve
-    const midState = solveAt(leg, tMid, interpMid, kfA);
+    // 2. Warm-started midpoint solve (with symmetry-breaking seed perturbation)
+    const perturbedMid = perturbInterpolatedState(
+      interpMid,
+      kfA,
+      kfB,
+      sketch,
+      space,
+      opts.seedPerturbation
+    );
+    const midState = solveAt(leg, tMid, perturbedMid, kfA, interpMid);
     const err = stateError(interpMid, midState, sketch, space, { lockedSharedIds });
 
     const normPt = err.maxPointError / opts.tolerance;
@@ -4256,8 +4337,9 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
     const sub = opts.minSubdivisions;
     for (let s = 1; s < sub; s++) {
       const t = s / sub;
-      const seed = interpolateState(startEp, endEp, t, space);
-      const midKf = solveAt(leg, t, seed, legList[legList.length - 1]);
+      const interp = interpolateState(startEp, endEp, t, space);
+      const seed = perturbInterpolatedState(interp, startEp, endEp, sketch, space, opts.seedPerturbation);
+      const midKf = solveAt(leg, t, seed, legList[legList.length - 1], interp);
       keyframes.push(midKf);
       legList.push(midKf);
     }
@@ -4485,6 +4567,7 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
         maxKeyframes: opts.maxKeyframes,
         maxSolves: opts.maxSolves,
         sharedPolicy: opts.sharedPolicy,
+        seedPerturbation: opts.seedPerturbation,
       },
       sharedVariables: Object.fromEntries(lockedSharedMap),
       keyframes: deduped,
@@ -4866,6 +4949,7 @@ function chooseNextWalkTarget(graph, currentId, prevId = null, rng = Math.random
   return preferred[Math.min(preferred.length - 1, Math.max(0, idx))];
 }
 
+__exp["perturbInterpolatedState"] = perturbInterpolatedState;
 __exp["defaultPathTolerance"] = defaultPathTolerance;
 __exp["interpolateScenarioParams"] = interpolateScenarioParams;
 __exp["interpolateState"] = interpolateState;
@@ -7074,15 +7158,15 @@ try {
 } catch (err) {
   console.error('[theme-extension] Automatic registration with default registry failed:', err);
 }
-const __re_l82iqv = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_l82iqv["oklab"];
+const __re_1g0qmi = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_1g0qmi["oklab"];
 Object.assign(__exp, __req("extensions/theme/measures-color.js"));
 Object.assign(__exp, __req("extensions/theme/constraints-color.js"));
 Object.assign(__exp, __req("extensions/theme/themes.js"));
-const __re_e2ii3x = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_e2ii3x["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_e2ii3x["emitPathKeyframesCSS"];
-const __re_i28dyb = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_i28dyb["emitTokens"]; __exp["emitTokensString"] = __re_i28dyb["emitTokensString"];
-const __re_qv1uu6 = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_qv1uu6["emitGuide"]; __exp["resolveCssOptions"] = __re_qv1uu6["resolveCssOptions"];
-const __re_sxj686 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_sxj686["emitManifest"]; __exp["emitManifestJS"] = __re_sxj686["emitManifestJS"]; __exp["humanizeThemeId"] = __re_sxj686["humanizeThemeId"];
-const __re_j2r0fm = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_j2r0fm["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_j2r0fm["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_j2r0fm["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_j2r0fm["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_j2r0fm["formatThemeModule"];
+const __re_3zu9ou = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_3zu9ou["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_3zu9ou["emitPathKeyframesCSS"];
+const __re_w8evec = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_w8evec["emitTokens"]; __exp["emitTokensString"] = __re_w8evec["emitTokensString"];
+const __re_p7lbb7 = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_p7lbb7["emitGuide"]; __exp["resolveCssOptions"] = __re_p7lbb7["resolveCssOptions"];
+const __re_q6dfh7 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_q6dfh7["emitManifest"]; __exp["emitManifestJS"] = __re_q6dfh7["emitManifestJS"]; __exp["humanizeThemeId"] = __re_q6dfh7["humanizeThemeId"];
+const __re_pdt3vz = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_pdt3vz["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_pdt3vz["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_pdt3vz["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_pdt3vz["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_pdt3vz["formatThemeModule"];
 
 __exp["registerTheme"] = registerTheme;
 
