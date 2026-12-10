@@ -3,40 +3,98 @@
   "slug": "06-scenario-path-interpolation",
   "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:17:22.508Z",
-  "clockOriginEpochMs": 1796894210881,
+  "generatedAt": "2026-12-10T12:36:14.088Z",
+  "clockOriginEpochMs": 1796906043204,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 31627
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 120400,
+    "rawVideoDurationMs": 119880
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 9,
+      "endMs": 2523,
+      "durationMs": 2514,
+      "label": "Adaptive Path Interpolation"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 31627,
-      "durationMs": 31627,
+      "startMs": 2523,
+      "endMs": 116058,
+      "durationMs": 113535,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 116058,
+      "endMs": 119937,
+      "durationMs": 3879,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk",
-        "status": "failed",
+        "status": "passed",
         "startMs": 0,
-        "endMs": 31490,
-        "durationMs": 31522
+        "endMs": 119940,
+        "durationMs": 119981
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "Adaptive Path Interpolation",
+      "startMs": 9,
+      "endMs": 2523,
+      "box": {
+        "x": 167.2,
+        "y": 313.7,
+        "width": 1105.6,
+        "height": 403.5,
+        "normX": 0.1161,
+        "normY": 0.3137,
+        "normWidth": 0.7678,
+        "normHeight": 0.4035
+      },
+      "data": {
+        "badge": "Episode 6",
+        "title": "Adaptive Path Interpolation",
+        "subtitle": "Closed-loop scenario cycles, all-pairs linear state mixing, and dynamic random-walk playback across valid state grids.",
+        "commands": [
+          "Closed Loop",
+          "All Pairs Grid",
+          "Pair Mixer",
+          "Random Walk"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2514
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2866,
+      "endMs": 18786,
+      "durationMs": 15920,
+      "data": {
+        "cueIndex": 1,
+        "text": "Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD adaptively refines closed-loop cycles and full all-pairs state grids until every segment is linearly interpolable within tolerance.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
       "kind": "click",
       "label": "Path",
-      "startMs": 241,
-      "endMs": 331,
+      "startMs": 20044,
+      "endMs": 20422,
       "point": {
         "x": 398.6,
         "y": 111.1,
@@ -59,16 +117,31 @@
         "text": "Path"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 19347
       },
-      "id": 1,
-      "durationMs": 90
+      "id": 3,
+      "durationMs": 378
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 20447,
+      "endMs": 31087,
+      "durationMs": 10640,
+      "data": {
+        "cueIndex": 2,
+        "text": "Starting with the Four-Bar Linkage, Cycle mode closes the loop by default — solving not only crank zero to sixty to one hundred twenty, but also the return transition back to start.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 4
     },
     {
       "kind": "click",
       "label": "Refine path",
-      "startMs": 347,
-      "endMs": 455,
+      "startMs": 21161,
+      "endMs": 21665,
       "point": {
         "x": 1283.4,
         "y": 390.6,
@@ -91,30 +164,45 @@
         "text": "Refine path"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 20447
       },
-      "id": 2,
-      "durationMs": 108
+      "id": 5,
+      "durationMs": 504
     },
     {
       "kind": "screenshot",
       "label": "01-four-bar-closed-loop",
-      "startMs": 505,
-      "endMs": 609,
+      "startMs": 31585,
+      "endMs": 31702,
       "data": {
         "slug": "01-four-bar-closed-loop",
         "narrative": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
         "imageRelPath": "screenshots/01-01-four-bar-closed-loop.png",
         "index": 1
       },
-      "id": 3,
-      "durationMs": 104
+      "id": 6,
+      "durationMs": 117
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 31702,
+      "endMs": 42022,
+      "durationMs": 10320,
+      "data": {
+        "cueIndex": 3,
+        "text": "Scrubbing the slider evaluates any point along the closed trajectory in microseconds, including the end-to-start return leg, while Play loops seamlessly with zero jump.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 7
     },
     {
       "kind": "click",
       "label": "Play",
-      "startMs": 845,
-      "endMs": 889,
+      "startMs": 34066,
+      "endMs": 34349,
       "point": {
         "x": 1083.6,
         "y": 481.8,
@@ -137,16 +225,17 @@
         "text": "Play"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 33407
       },
-      "id": 4,
-      "durationMs": 44
+      "id": 8,
+      "durationMs": 283
     },
     {
       "kind": "click",
       "label": "Pause",
-      "startMs": 1134,
-      "endMs": 1232,
+      "startMs": 36284,
+      "endMs": 36527,
       "point": {
         "x": 1089.4,
         "y": 481.8,
@@ -169,30 +258,45 @@
         "text": "Pause"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 35483
       },
-      "id": 5,
-      "durationMs": 98
+      "id": 9,
+      "durationMs": 243
     },
     {
       "kind": "screenshot",
       "label": "02-four-bar-return-leg",
-      "startMs": 1239,
-      "endMs": 1335,
+      "startMs": 42494,
+      "endMs": 42617,
       "data": {
         "slug": "02-four-bar-return-leg",
         "narrative": "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
         "imageRelPath": "screenshots/02-02-four-bar-return-leg.png",
         "index": 2
       },
-      "id": 6,
-      "durationMs": 96
+      "id": 10,
+      "durationMs": 123
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 42617,
+      "endMs": 53017,
+      "durationMs": 10400,
+      "data": {
+        "cueIndex": 4,
+        "text": "Switching to All pairs mode solves every pairwise transition across all scenarios at once, turning the discrete scenarios into a complete, linearly mixable state grid.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 11
     },
     {
       "kind": "select",
       "label": "select",
-      "startMs": 1335,
-      "endMs": 1365,
+      "startMs": 42618,
+      "endMs": 43657,
       "point": {
         "x": 1182.5,
         "y": 206.2,
@@ -217,14 +321,14 @@
       "data": {
         "value": "graph"
       },
-      "id": 7,
-      "durationMs": 30
+      "id": 12,
+      "durationMs": 1039
     },
     {
       "kind": "click",
       "label": "Refine all pairs",
-      "startMs": 1365,
-      "endMs": 1451,
+      "startMs": 44336,
+      "endMs": 44783,
       "point": {
         "x": 1273.6,
         "y": 333.8,
@@ -247,10 +351,292 @@
         "text": "Refine all pairs"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 43657
       },
-      "id": 8,
-      "durationMs": 86
+      "id": 13,
+      "durationMs": 447
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 53500,
+      "endMs": 62540,
+      "durationMs": 9040,
+      "data": {
+        "cueIndex": 5,
+        "text": "Pick any two scenarios in the pair mixer to blend directly between them, or press Random walk to dynamically roam across valid edges of the state grid.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 14
+    },
+    {
+      "kind": "select",
+      "label": "select",
+      "startMs": 53500,
+      "endMs": 54422,
+      "point": {
+        "x": 1134.3,
+        "y": 388.9,
+        "normX": 0.7877,
+        "normY": 0.3889
+      },
+      "box": {
+        "x": 1060,
+        "y": 374.9,
+        "width": 148.5,
+        "height": 28,
+        "normX": 0.7361,
+        "normY": 0.3749,
+        "normWidth": 0.1031,
+        "normHeight": 0.028
+      },
+      "target": {
+        "tag": "select",
+        "className": "pc-in",
+        "text": "crank0 crank60 crank120"
+      },
+      "data": {
+        "value": "crank0"
+      },
+      "id": 15,
+      "durationMs": 922
+    },
+    {
+      "kind": "select",
+      "label": "select",
+      "startMs": 54422,
+      "endMs": 55378,
+      "point": {
+        "x": 1307.8,
+        "y": 388.9,
+        "normX": 0.9082,
+        "normY": 0.3889
+      },
+      "box": {
+        "x": 1233.5,
+        "y": 374.9,
+        "width": 148.5,
+        "height": 28,
+        "normX": 0.8566,
+        "normY": 0.3749,
+        "normWidth": 0.1031,
+        "normHeight": 0.028
+      },
+      "target": {
+        "tag": "select",
+        "className": "pc-in",
+        "text": "crank0 crank60 crank120"
+      },
+      "data": {
+        "value": "crank120"
+      },
+      "id": 16,
+      "durationMs": 956
+    },
+    {
+      "kind": "click",
+      "label": "Random walk",
+      "startMs": 57107,
+      "endMs": 57426,
+      "point": {
+        "x": 1112.3,
+        "y": 469,
+        "normX": 0.7724,
+        "normY": 0.469
+      },
+      "box": {
+        "x": 1060,
+        "y": 454.9,
+        "width": 104.6,
+        "height": 28.2,
+        "normX": 0.7361,
+        "normY": 0.4549,
+        "normWidth": 0.0727,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn",
+        "text": "Random walk"
+      },
+      "data": {
+        "button": "left",
+        "glideStartMs": 56462
+      },
+      "id": 17,
+      "durationMs": 319
+    },
+    {
+      "kind": "click",
+      "label": "Pause walk",
+      "startMs": 59633,
+      "endMs": 59883,
+      "point": {
+        "x": 1105,
+        "y": 469,
+        "normX": 0.7673,
+        "normY": 0.469
+      },
+      "box": {
+        "x": 1060,
+        "y": 454.9,
+        "width": 90,
+        "height": 28.2,
+        "normX": 0.7361,
+        "normY": 0.4549,
+        "normWidth": 0.0625,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn",
+        "text": "Pause walk"
+      },
+      "data": {
+        "button": "left",
+        "glideStartMs": 58861
+      },
+      "id": 18,
+      "durationMs": 250
+    },
+    {
+      "kind": "screenshot",
+      "label": "03-four-bar-state-grid-walk",
+      "startMs": 63007,
+      "endMs": 63124,
+      "data": {
+        "slug": "03-four-bar-state-grid-walk",
+        "narrative": "All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback.",
+        "imageRelPath": "screenshots/03-03-four-bar-state-grid-walk.png",
+        "index": 3
+      },
+      "id": 19,
+      "durationMs": 117
+    },
+    {
+      "kind": "narration",
+      "label": "cue-6",
+      "startMs": 63669,
+      "endMs": 74469,
+      "durationMs": 10800,
+      "data": {
+        "cueIndex": 6,
+        "text": "The exact same closed-loop engine works in perceptual OKLab colour space. Here in ThemeCAD, we refine the dark to light to dark cycle beside the live UI Preview.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 20
+    },
+    {
+      "kind": "click",
+      "label": "Refine path",
+      "startMs": 64423,
+      "endMs": 93564,
+      "point": {
+        "x": 1283.4,
+        "y": 346.6,
+        "normX": 0.8913,
+        "normY": 0.3466
+      },
+      "box": {
+        "x": 1237.4,
+        "y": 332.5,
+        "width": 92,
+        "height": 28.2,
+        "normX": 0.8593,
+        "normY": 0.3325,
+        "normWidth": 0.0639,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-primary",
+        "text": "Refine path"
+      },
+      "data": {
+        "button": "left",
+        "glideStartMs": 63669
+      },
+      "id": 21,
+      "durationMs": 29141
+    },
+    {
+      "kind": "narration",
+      "label": "cue-7",
+      "startMs": 95621,
+      "endMs": 105381,
+      "durationMs": 9760,
+      "data": {
+        "cueIndex": 7,
+        "text": "Scrubbing the refined colour cycle morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 22
+    },
+    {
+      "kind": "screenshot",
+      "label": "04-themecad-closed-loop-morph",
+      "startMs": 105866,
+      "endMs": 106041,
+      "data": {
+        "slug": "04-themecad-closed-loop-morph",
+        "narrative": "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle.",
+        "imageRelPath": "screenshots/04-04-themecad-closed-loop-morph.png",
+        "index": 4
+      },
+      "id": 23,
+      "durationMs": 175
+    },
+    {
+      "kind": "narration",
+      "label": "cue-8",
+      "startMs": 106041,
+      "endMs": 115561,
+      "durationMs": 9520,
+      "data": {
+        "cueIndex": 8,
+        "text": "Closed-loop cycles, all-pairs linear mixing, and random-walk playback turn discrete parametric scenarios into a continuous, verified design space.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 24
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 116058,
+      "endMs": 119937,
+      "box": {
+        "x": 168.4,
+        "y": 276.8,
+        "width": 1103.2,
+        "height": 482.4,
+        "normX": 0.1169,
+        "normY": 0.2768,
+        "normWidth": 0.7661,
+        "normHeight": 0.4824
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "dark",
+        "qrBox": {
+          "x": 948.5,
+          "y": 378.6,
+          "width": 252.2,
+          "height": 278.8,
+          "normX": 0.6587,
+          "normY": 0.3786,
+          "normWidth": 0.1751,
+          "normHeight": 0.2788
+        }
+      },
+      "id": 25,
+      "durationMs": 3879
     }
   ]
 }

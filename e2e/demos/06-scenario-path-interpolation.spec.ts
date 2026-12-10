@@ -173,8 +173,8 @@ test("Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk", a
     await expect(stats).toContainText("3 pairs (3 valid)");
   });
 
-  const fromSel = cad.locator(".pc-pair-row select").nth(0);
-  const toSel = cad.locator(".pc-pair-row select").nth(1);
+  const fromSel = cad.locator('select[title="Source scenario state (t = 0)"]');
+  const toSel = cad.locator('select[title="Target scenario state (t = 1)"]');
   await expect(fromSel).toBeVisible();
   await expect(toSel).toBeVisible();
 

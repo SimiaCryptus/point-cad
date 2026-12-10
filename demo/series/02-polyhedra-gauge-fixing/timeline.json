@@ -3,40 +3,112 @@
   "slug": "02-polyhedra-gauge-fixing",
   "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:15:51.875Z",
-  "clockOriginEpochMs": 1796894150568,
+  "generatedAt": "2026-12-10T11:48:40.725Z",
+  "clockOriginEpochMs": 1796903260726,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 1307
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 55400,
+    "rawVideoDurationMs": 54880
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 2,
+      "endMs": 2495,
+      "durationMs": 2493,
+      "label": "3D Polyhedra & Gauge Fixing"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 1307,
-      "durationMs": 1307,
+      "startMs": 2495,
+      "endMs": 51021,
+      "durationMs": 48526,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 51021,
+      "endMs": 54895,
+      "durationMs": 3874,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 2: 3D polyhedra solving and rigid-body gauge fixing",
         "status": "passed",
         "startMs": 0,
-        "endMs": 1291,
-        "durationMs": 1325
+        "endMs": 54896,
+        "durationMs": 54967
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "3D Polyhedra & Gauge Fixing",
+      "startMs": 2,
+      "endMs": 2495,
+      "box": {
+        "x": 166.1,
+        "y": 311,
+        "width": 1107.7,
+        "height": 404.3,
+        "normX": 0.1154,
+        "normY": 0.311,
+        "normWidth": 0.7693,
+        "normHeight": 0.4043
+      },
+      "data": {
+        "badge": "Episode 2",
+        "title": "3D Polyhedra & Gauge Fixing",
+        "subtitle": "Solve unanchored 3D polyhedra with automatic origin centering and principal-axis alignment.",
+        "commands": [
+          "Tetrahedron",
+          "Gauge Fixing",
+          "Octahedron",
+          "Free Variables"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2493
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2677,
+      "endMs": 10277,
+      "durationMs": 7600,
+      "data": {
+        "cueIndex": 1,
+        "text": "What happens when you constrain a 3D shape without pinning any vertex to the origin? Let's load the Regular Tetrahedron.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 10737,
+      "endMs": 19777,
+      "durationMs": 9040,
+      "data": {
+        "cueIndex": 2,
+        "text": "Six equal-edge constraints define a tetrahedron, while rigid-body gauge fixing automatically centres it on the origin and aligns its principal axes.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 3
+    },
+    {
       "kind": "click",
       "label": "Solve",
-      "startMs": 153,
-      "endMs": 230,
+      "startMs": 11411,
+      "endMs": 11893,
       "point": {
         "x": 342.5,
         "y": 108.6,
@@ -59,16 +131,17 @@
         "text": "Solve"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 10737
       },
-      "id": 1,
-      "durationMs": 77
+      "id": 4,
+      "durationMs": 482
     },
     {
       "kind": "click",
       "label": "Center",
-      "startMs": 230,
-      "endMs": 284,
+      "startMs": 12614,
+      "endMs": 13090,
       "point": {
         "x": 1073.6,
         "y": 108.6,
@@ -91,30 +164,45 @@
         "text": "Center"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 11893
       },
-      "id": 2,
-      "durationMs": 54
+      "id": 5,
+      "durationMs": 476
     },
     {
       "kind": "screenshot",
       "label": "01-tetrahedron-gauge-fixed",
-      "startMs": 292,
-      "endMs": 402,
+      "startMs": 20249,
+      "endMs": 20361,
       "data": {
         "slug": "01-tetrahedron-gauge-fixed",
         "narrative": "Regular Tetrahedron solved with automatic rigid-body gauge fixing.",
         "imageRelPath": "screenshots/01-01-tetrahedron-gauge-fixed.png",
         "index": 1
       },
-      "id": 3,
-      "durationMs": 110
+      "id": 6,
+      "durationMs": 112
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 20361,
+      "endMs": 27721,
+      "durationMs": 7360,
+      "data": {
+        "cueIndex": 3,
+        "text": "Next, switch to the Regular Octahedron: six vertices, twelve equal edges, and a free diagonal variable.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 7
     },
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 402,
-      "endMs": 436,
+      "startMs": 20361,
+      "endMs": 21565,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -140,14 +228,28 @@
       "data": {
         "value": "octahedron"
       },
-      "id": 4,
-      "durationMs": 34
+      "id": 8,
+      "durationMs": 1204
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 28185,
+      "endMs": 35545,
+      "durationMs": 7360,
+      "data": {
+        "cueIndex": 4,
+        "text": "Open the Variables and Points windows to see the solver discover the exact diagonal length of edge times the square root of two.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 9
     },
     {
       "kind": "click",
       "label": "Constraints",
-      "startMs": 464,
-      "endMs": 547,
+      "startMs": 28880,
+      "endMs": 29270,
       "point": {
         "x": 204.7,
         "y": 108.6,
@@ -170,16 +272,17 @@
         "text": "Constraints"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 28186
       },
-      "id": 5,
-      "durationMs": 83
+      "id": 10,
+      "durationMs": 390
     },
     {
       "kind": "click",
       "label": "Script",
-      "startMs": 547,
-      "endMs": 611,
+      "startMs": 30006,
+      "endMs": 30389,
       "point": {
         "x": 283,
         "y": 108.6,
@@ -202,16 +305,17 @@
         "text": "Script"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 29270
       },
-      "id": 6,
-      "durationMs": 64
+      "id": 11,
+      "durationMs": 383
     },
     {
       "kind": "click",
       "label": "Variables",
-      "startMs": 611,
-      "endMs": 704,
+      "startMs": 31103,
+      "endMs": 31550,
       "point": {
         "x": 51.9,
         "y": 108.6,
@@ -234,16 +338,17 @@
         "text": "Variables"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 30389
       },
-      "id": 7,
-      "durationMs": 93
+      "id": 12,
+      "durationMs": 447
     },
     {
       "kind": "click",
       "label": "Points",
-      "startMs": 704,
-      "endMs": 789,
+      "startMs": 32249,
+      "endMs": 32680,
       "point": {
         "x": 124.8,
         "y": 108.6,
@@ -266,30 +371,45 @@
         "text": "Points"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 31550
       },
-      "id": 8,
-      "durationMs": 85
+      "id": 13,
+      "durationMs": 431
     },
     {
       "kind": "screenshot",
       "label": "02-octahedron-variables-points",
-      "startMs": 798,
-      "endMs": 934,
+      "startMs": 36018,
+      "endMs": 36157,
       "data": {
         "slug": "02-octahedron-variables-points",
         "narrative": "Regular Octahedron with Variables and Points panels showing the solved free diagonal.",
         "imageRelPath": "screenshots/02-02-octahedron-variables-points.png",
         "index": 2
       },
-      "id": 9,
-      "durationMs": 136
+      "id": 14,
+      "durationMs": 139
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 36157,
+      "endMs": 42797,
+      "durationMs": 6640,
+      "data": {
+        "cueIndex": 5,
+        "text": "Orbiting around the octahedron confirms a clean, symmetric 3D polyhedron with zero remaining error.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 15
     },
     {
       "kind": "click",
       "label": "Fit",
-      "startMs": 1084,
-      "endMs": 1150,
+      "startMs": 37948,
+      "endMs": 38390,
       "point": {
         "x": 1138.5,
         "y": 108.6,
@@ -312,24 +432,73 @@
         "text": "Fit"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 37246
       },
-      "id": 10,
-      "durationMs": 66
+      "id": 16,
+      "durationMs": 442
     },
     {
       "kind": "screenshot",
       "label": "03-octahedron-orbited",
-      "startMs": 1159,
-      "endMs": 1290,
+      "startMs": 43278,
+      "endMs": 43425,
       "data": {
         "slug": "03-octahedron-orbited",
         "narrative": "Orbited 3D view of the solved Regular Octahedron.",
         "imageRelPath": "screenshots/03-03-octahedron-orbited.png",
         "index": 3
       },
-      "id": 11,
-      "durationMs": 131
+      "id": 17,
+      "durationMs": 147
+    },
+    {
+      "kind": "narration",
+      "label": "cue-6",
+      "startMs": 43425,
+      "endMs": 50545,
+      "durationMs": 7120,
+      "data": {
+        "cueIndex": 6,
+        "text": "Rigid-body gauge fixing keeps unanchored 3D models tidy and reports true degrees of freedom without false slack.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 18
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 51021,
+      "endMs": 54895,
+      "box": {
+        "x": 168.4,
+        "y": 276.8,
+        "width": 1103.2,
+        "height": 482.4,
+        "normX": 0.1169,
+        "normY": 0.2768,
+        "normWidth": 0.7661,
+        "normHeight": 0.4824
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "dark",
+        "qrBox": {
+          "x": 948.5,
+          "y": 378.6,
+          "width": 252.2,
+          "height": 278.8,
+          "normX": 0.6587,
+          "normY": 0.3786,
+          "normWidth": 0.1751,
+          "normHeight": 0.2788
+        }
+      },
+      "id": 19,
+      "durationMs": 3874
     }
   ]
 }

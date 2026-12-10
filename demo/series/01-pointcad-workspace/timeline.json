@@ -3,54 +3,140 @@
   "slug": "01-pointcad-workspace",
   "title": "Episode 1 — 3D Parametric Sketching & Solver",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:15:50.490Z",
-  "clockOriginEpochMs": 1796894149129,
+  "generatedAt": "2026-12-10T11:47:40.607Z",
+  "clockOriginEpochMs": 1796903201184,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 1361
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 54800,
+    "rawVideoDurationMs": 54280
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 10,
+      "endMs": 2550,
+      "durationMs": 2540,
+      "label": "3D Parametric Sketching & Solver"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 1361,
-      "durationMs": 1361,
+      "startMs": 2550,
+      "endMs": 50441,
+      "durationMs": 47891,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 50441,
+      "endMs": 54330,
+      "durationMs": 3889,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 1: 3D parametric sketching, tool windows, and camera views",
         "status": "passed",
         "startMs": 0,
-        "endMs": 1343,
-        "durationMs": 1387
+        "endMs": 54332,
+        "durationMs": 54438
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "3D Parametric Sketching & Solver",
+      "startMs": 10,
+      "endMs": 2550,
+      "box": {
+        "x": 165.1,
+        "y": 308.5,
+        "width": 1109.7,
+        "height": 405,
+        "normX": 0.1147,
+        "normY": 0.3085,
+        "normWidth": 0.7706,
+        "normHeight": 0.405
+      },
+      "data": {
+        "badge": "Episode 1",
+        "title": "3D Parametric Sketching & Solver",
+        "subtitle": "Describe shapes by relationships, inspect live constraints and DOF, and explore the 3D viewport.",
+        "commands": [
+          "Roof Truss",
+          "Constraints & Script",
+          "Solve & DOF",
+          "3D Views"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2540
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2832,
+      "endMs": 10512,
+      "durationMs": 7680,
+      "data": {
+        "cueIndex": 1,
+        "text": "Welcome to Point-CAD, a parametric 3D sketcher where you describe relationships and the solver finds every coordinate.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
       "kind": "screenshot",
       "label": "01-roof-truss-overview",
-      "startMs": 400,
-      "endMs": 543,
+      "startMs": 10992,
+      "endMs": 11118,
       "data": {
         "slug": "01-roof-truss-overview",
         "narrative": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
         "imageRelPath": "screenshots/01-01-roof-truss-overview.png",
         "index": 1
       },
-      "id": 1,
-      "durationMs": 143
+      "id": 3,
+      "durationMs": 126
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 11119,
+      "endMs": 20319,
+      "durationMs": 9200,
+      "data": {
+        "cueIndex": 2,
+        "text": "Here is the Roof Truss sample: locked beam lengths, a free pitch angle, and a parallel macro, shown alongside live Constraints and Script windows.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 4
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 20787,
+      "endMs": 27427,
+      "durationMs": 6640,
+      "data": {
+        "cueIndex": 3,
+        "text": "Open the Solve window to inspect the least-squares residual, iteration count, and degrees-of-freedom breakdown.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 5
     },
     {
       "kind": "click",
       "label": "Script",
-      "startMs": 543,
-      "endMs": 635,
+      "startMs": 21478,
+      "endMs": 21913,
       "point": {
         "x": 283,
         "y": 108.6,
@@ -73,16 +159,17 @@
         "text": "Script"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 20787
       },
-      "id": 2,
-      "durationMs": 92
+      "id": 6,
+      "durationMs": 435
     },
     {
       "kind": "click",
       "label": "Solve",
-      "startMs": 635,
-      "endMs": 683,
+      "startMs": 22606,
+      "endMs": 23142,
       "point": {
         "x": 342.5,
         "y": 108.6,
@@ -105,30 +192,45 @@
         "text": "Solve"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 21913
       },
-      "id": 3,
-      "durationMs": 48
+      "id": 7,
+      "durationMs": 536
     },
     {
       "kind": "screenshot",
       "label": "02-solve-dof-panel",
-      "startMs": 694,
-      "endMs": 794,
+      "startMs": 27899,
+      "endMs": 28008,
       "data": {
         "slug": "02-solve-dof-panel",
         "narrative": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
         "imageRelPath": "screenshots/02-02-solve-dof-panel.png",
         "index": 2
       },
-      "id": 4,
-      "durationMs": 100
+      "id": 8,
+      "durationMs": 109
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 28008,
+      "endMs": 36008,
+      "durationMs": 8000,
+      "data": {
+        "cueIndex": 4,
+        "text": "Switch between Front, Top, and Isometric projections, or toggle Orthographic view to inspect the geometry from every angle.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 9
     },
     {
       "kind": "click",
       "label": "Front",
-      "startMs": 794,
-      "endMs": 871,
+      "startMs": 28687,
+      "endMs": 29175,
       "point": {
         "x": 1280.8,
         "y": 108.6,
@@ -151,16 +253,17 @@
         "text": "Front"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 28008
       },
-      "id": 5,
-      "durationMs": 77
+      "id": 10,
+      "durationMs": 488
     },
     {
       "kind": "click",
       "label": "Top",
-      "startMs": 871,
-      "endMs": 914,
+      "startMs": 29880,
+      "endMs": 30366,
       "point": {
         "x": 1227.5,
         "y": 108.6,
@@ -183,16 +286,17 @@
         "text": "Top"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 29175
       },
-      "id": 6,
-      "durationMs": 43
+      "id": 11,
+      "durationMs": 486
     },
     {
       "kind": "click",
       "label": "Iso",
-      "startMs": 914,
-      "endMs": 966,
+      "startMs": 31061,
+      "endMs": 31532,
       "point": {
         "x": 1181.1,
         "y": 108.6,
@@ -215,16 +319,17 @@
         "text": "Iso"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 30366
       },
-      "id": 7,
-      "durationMs": 52
+      "id": 12,
+      "durationMs": 471
     },
     {
       "kind": "click",
       "label": "Persp",
-      "startMs": 966,
-      "endMs": 1015,
+      "startMs": 32219,
+      "endMs": 32643,
       "point": {
         "x": 1398.6,
         "y": 108.6,
@@ -247,42 +352,57 @@
         "text": "Persp"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 31532
       },
-      "id": 8,
-      "durationMs": 49
+      "id": 13,
+      "durationMs": 424
     },
     {
       "kind": "screenshot",
       "label": "03-iso-ortho-view",
-      "startMs": 1022,
-      "endMs": 1132,
+      "startMs": 36479,
+      "endMs": 36611,
       "data": {
         "slug": "03-iso-ortho-view",
         "narrative": "Isometric orthographic projection of the solved Roof Truss.",
         "imageRelPath": "screenshots/03-03-iso-ortho-view.png",
         "index": 3
       },
-      "id": 9,
-      "durationMs": 110
+      "id": 14,
+      "durationMs": 132
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 36611,
+      "endMs": 43571,
+      "durationMs": 6960,
+      "data": {
+        "cueIndex": 5,
+        "text": "You can also orbit freely in three dimensions and re-run Solve at any time to verify every constraint holds.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 15
     },
     {
       "kind": "click",
       "label": "solve",
-      "startMs": 1263,
-      "endMs": 1342,
+      "startMs": 38359,
+      "endMs": 38859,
       "point": {
-        "x": 946.3,
+        "x": 947.3,
         "y": 23.5,
-        "normX": 0.6572,
+        "normX": 0.6578,
         "normY": 0.0235
       },
       "box": {
-        "x": 917.5,
+        "x": 918.5,
         "y": 11,
         "width": 57.6,
         "height": 25,
-        "normX": 0.6372,
+        "normX": 0.6378,
         "normY": 0.011,
         "normWidth": 0.04,
         "normHeight": 0.025
@@ -294,10 +414,59 @@
         "text": "Solve"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 37693
       },
-      "id": 10,
-      "durationMs": 79
+      "id": 16,
+      "durationMs": 500
+    },
+    {
+      "kind": "narration",
+      "label": "cue-6",
+      "startMs": 44032,
+      "endMs": 49952,
+      "durationMs": 5920,
+      "data": {
+        "cueIndex": 6,
+        "text": "Every window stays in sync with the readable script, so you can design visually or in plain text.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 17
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 50441,
+      "endMs": 54330,
+      "box": {
+        "x": 167.2,
+        "y": 273.7,
+        "width": 1105.6,
+        "height": 483.4,
+        "normX": 0.1161,
+        "normY": 0.2737,
+        "normWidth": 0.7678,
+        "normHeight": 0.4834
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "dark",
+        "qrBox": {
+          "x": 949.5,
+          "y": 373.2,
+          "width": 253.2,
+          "height": 279.9,
+          "normX": 0.6593,
+          "normY": 0.3732,
+          "normWidth": 0.1758,
+          "normHeight": 0.2799
+        }
+      },
+      "id": 18,
+      "durationMs": 3889
     }
   ]
 }

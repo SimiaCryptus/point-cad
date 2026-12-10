@@ -3,54 +3,126 @@
   "slug": "03-mechanisms-and-inequalities",
   "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:15:53.033Z",
-  "clockOriginEpochMs": 1796894151946,
+  "generatedAt": "2026-12-10T11:49:42.987Z",
+  "clockOriginEpochMs": 1796903320831,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 1087
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 57360,
+    "rawVideoDurationMs": 56840
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 4,
+      "endMs": 2489,
+      "durationMs": 2485,
+      "label": "Mechanisms & Inequalities"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 1087,
-      "durationMs": 1087,
+      "startMs": 2489,
+      "endMs": 53017,
+      "durationMs": 50528,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 53017,
+      "endMs": 56896,
+      "durationMs": 3879,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 3: Multi-scenario mechanisms and inequality constraints",
         "status": "passed",
         "startMs": 0,
-        "endMs": 1069,
-        "durationMs": 1100
+        "endMs": 56898,
+        "durationMs": 56961
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "Mechanisms & Inequalities",
+      "startMs": 4,
+      "endMs": 2489,
+      "box": {
+        "x": 166.1,
+        "y": 311,
+        "width": 1107.8,
+        "height": 404.3,
+        "normX": 0.1154,
+        "normY": 0.311,
+        "normWidth": 0.7693,
+        "normHeight": 0.4043
+      },
+      "data": {
+        "badge": "Episode 3",
+        "title": "Mechanisms & Inequalities",
+        "subtitle": "Step through multi-scenario kinematics and enforce first-class minimum and maximum bounds.",
+        "commands": [
+          "Four-Bar Linkage",
+          "Scenarios",
+          "Camera Tripod (>=",
+          "Guyed Mast (<="
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2485
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2670,
+      "endMs": 10750,
+      "durationMs": 8080,
+      "data": {
+        "cueIndex": 1,
+        "text": "Point-CAD can solve one mechanism across multiple scenarios at once. Here is a Four-Bar Linkage solved at three crank angles.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
       "kind": "screenshot",
       "label": "01-four-bar-initial",
-      "startMs": 177,
-      "endMs": 286,
+      "startMs": 11227,
+      "endMs": 11331,
       "data": {
         "slug": "01-four-bar-initial",
         "narrative": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
         "imageRelPath": "screenshots/01-01-four-bar-initial.png",
         "index": 1
       },
-      "id": 1,
-      "durationMs": 109
+      "id": 3,
+      "durationMs": 104
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 11350,
+      "endMs": 19510,
+      "durationMs": 8160,
+      "data": {
+        "cueIndex": 2,
+        "text": "Use the Scenario selector to step from zero degrees to sixty degrees and one hundred twenty degrees while every link length stays locked.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 4
     },
     {
       "kind": "select",
       "label": "scenario-select",
-      "startMs": 316,
-      "endMs": 367,
+      "startMs": 11350,
+      "endMs": 12715,
       "point": {
         "x": 1377.5,
         "y": 65.5,
@@ -75,14 +147,14 @@
       "data": {
         "value": "crank60"
       },
-      "id": 2,
-      "durationMs": 51
+      "id": 5,
+      "durationMs": 1365
     },
     {
       "kind": "select",
       "label": "scenario-select",
-      "startMs": 367,
-      "endMs": 415,
+      "startMs": 12715,
+      "endMs": 14021,
       "point": {
         "x": 1377.5,
         "y": 65.5,
@@ -107,28 +179,42 @@
       "data": {
         "value": "crank120"
       },
-      "id": 3,
-      "durationMs": 48
+      "id": 6,
+      "durationMs": 1306
     },
     {
       "kind": "screenshot",
       "label": "02-four-bar-scenario-step",
-      "startMs": 423,
-      "endMs": 526,
+      "startMs": 19981,
+      "endMs": 20088,
       "data": {
         "slug": "02-four-bar-scenario-step",
         "narrative": "Four-Bar Linkage stepped to scenario \"crank120\".",
         "imageRelPath": "screenshots/02-02-four-bar-scenario-step.png",
         "index": 2
       },
-      "id": 4,
-      "durationMs": 103
+      "id": 7,
+      "durationMs": 107
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 20088,
+      "endMs": 26568,
+      "durationMs": 6480,
+      "data": {
+        "cueIndex": 3,
+        "text": "Real designs also need bounds, not just equalities. Let's switch to the Camera Tripod sample.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 8
     },
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 526,
-      "endMs": 562,
+      "startMs": 20088,
+      "endMs": 21262,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -154,28 +240,56 @@
       "data": {
         "value": "tripod"
       },
-      "id": 5,
-      "durationMs": 36
+      "id": 9,
+      "durationMs": 1174
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 27031,
+      "endMs": 35671,
+      "durationMs": 8640,
+      "data": {
+        "cueIndex": 4,
+        "text": "Its working height uses a first-class inequality constraint requiring at least 115 millimetres, alongside three symmetric legs.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 10
     },
     {
       "kind": "screenshot",
       "label": "03-camera-tripod-inequality",
-      "startMs": 736,
-      "endMs": 848,
+      "startMs": 36148,
+      "endMs": 36281,
       "data": {
         "slug": "03-camera-tripod-inequality",
         "narrative": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm).",
         "imageRelPath": "screenshots/03-03-camera-tripod-inequality.png",
         "index": 3
       },
-      "id": 6,
-      "durationMs": 112
+      "id": 11,
+      "durationMs": 133
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 36281,
+      "endMs": 44121,
+      "durationMs": 7840,
+      "data": {
+        "cueIndex": 5,
+        "text": "The Guyed Radio Mast applies the same idea in reverse, capping its three equal guy wires with a maximum cable-length bound.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 12
     },
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 848,
-      "endMs": 882,
+      "startMs": 36281,
+      "endMs": 37430,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -201,26 +315,26 @@
       "data": {
         "value": "guyed-mast"
       },
-      "id": 7,
-      "durationMs": 34
+      "id": 13,
+      "durationMs": 1149
     },
     {
       "kind": "click",
       "label": "solve",
-      "startMs": 901,
-      "endMs": 949,
+      "startMs": 38114,
+      "endMs": 38593,
       "point": {
-        "x": 946.3,
+        "x": 947.3,
         "y": 23.5,
-        "normX": 0.6572,
+        "normX": 0.6578,
         "normY": 0.0235
       },
       "box": {
-        "x": 917.5,
+        "x": 918.5,
         "y": 11,
         "width": 57.6,
         "height": 25,
-        "normX": 0.6372,
+        "normX": 0.6378,
         "normY": 0.011,
         "normWidth": 0.04,
         "normHeight": 0.025
@@ -232,24 +346,73 @@
         "text": "Solve"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 37443
       },
-      "id": 8,
-      "durationMs": 48
+      "id": 14,
+      "durationMs": 479
     },
     {
       "kind": "screenshot",
       "label": "04-guyed-radio-mast",
-      "startMs": 955,
-      "endMs": 1069,
+      "startMs": 44592,
+      "endMs": 44705,
       "data": {
         "slug": "04-guyed-radio-mast",
         "narrative": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound.",
         "imageRelPath": "screenshots/04-04-guyed-radio-mast.png",
         "index": 4
       },
-      "id": 9,
-      "durationMs": 114
+      "id": 15,
+      "durationMs": 113
+    },
+    {
+      "kind": "narration",
+      "label": "cue-6",
+      "startMs": 44705,
+      "endMs": 52545,
+      "durationMs": 7840,
+      "data": {
+        "cueIndex": 6,
+        "text": "Multi-scenario solving and inequality bounds turn Point-CAD into a flexible sandbox for mechanisms and structures.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 16
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 53017,
+      "endMs": 56896,
+      "box": {
+        "x": 168.4,
+        "y": 276.8,
+        "width": 1103.2,
+        "height": 482.4,
+        "normX": 0.1169,
+        "normY": 0.2768,
+        "normWidth": 0.7661,
+        "normHeight": 0.4824
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "dark",
+        "qrBox": {
+          "x": 949,
+          "y": 375.8,
+          "width": 252.7,
+          "height": 279.4,
+          "normX": 0.659,
+          "normY": 0.3758,
+          "normWidth": 0.1755,
+          "normHeight": 0.2794
+        }
+      },
+      "id": 17,
+      "durationMs": 3879
     }
   ]
 }

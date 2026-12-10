@@ -3,14 +3,23 @@
   "slug": "01-pointcad-workspace",
   "title": "Episode 1 — 3D Parametric Sketching & Solver",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:15:50.492Z",
+  "generatedAt": "2026-12-10T11:47:40.609Z",
   "stats": {
     "sectionsTotal": 1,
     "sectionsPassed": 1,
     "sectionsFailed": 0,
     "screenshots": 3
   },
-  "video": null,
+  "video": {
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "ttsProvider": "elevenlabs",
+    "ttsVoice": "eVbXsk380msCd98VvvmQ",
+    "ttsModel": "eleven_v4",
+    "durationSec": 54.8,
+    "cueCount": 6
+  },
   "timelineRelPath": "timeline.json",
   "sections": [
     {
@@ -36,7 +45,7 @@
           "alt": "Isometric orthographic projection of the solved Roof Truss."
         }
       ],
-      "durationMs": 1387
+      "durationMs": 54438
     }
   ]
 }

@@ -3,54 +3,140 @@
   "slug": "04-themecad-colour-solver",
   "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:16:48.928Z",
-  "clockOriginEpochMs": 1796894153112,
+  "generatedAt": "2026-12-10T11:51:40.206Z",
+  "clockOriginEpochMs": 1796903383092,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 55816
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 109240,
+    "rawVideoDurationMs": 108720
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 2,
+      "endMs": 2492,
+      "durationMs": 2490,
+      "label": "ThemeCAD: Colours in OKLab"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 55816,
-      "durationMs": 55816,
+      "startMs": 2492,
+      "endMs": 104871,
+      "durationMs": 102379,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 104871,
+      "endMs": 108753,
+      "durationMs": 3882,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios",
         "status": "passed",
         "startMs": 0,
-        "endMs": 55789,
-        "durationMs": 55829
+        "endMs": 108755,
+        "durationMs": 108820
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "ThemeCAD: Colours in OKLab",
+      "startMs": 2,
+      "endMs": 2492,
+      "box": {
+        "x": 166.1,
+        "y": 311,
+        "width": 1107.8,
+        "height": 404.3,
+        "normX": 0.1154,
+        "normY": 0.311,
+        "normWidth": 0.7693,
+        "normHeight": 0.4043
+      },
+      "data": {
+        "badge": "Episode 4",
+        "title": "ThemeCAD: Colours in OKLab",
+        "subtitle": "Solve accessible multi-theme colour palettes with the same constraint engine that powers Point-CAD.",
+        "commands": [
+          "space oklab",
+          "WCAG Contrast",
+          "Multi-Theme",
+          "Live Preview"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2490
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2839,
+      "endMs": 10759,
+      "durationMs": 7920,
+      "data": {
+        "cueIndex": 1,
+        "text": "Because Point-CAD only needs points and measures, the exact same solver can design colour themes in perceptual OKLab space.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
       "kind": "screenshot",
       "label": "themecad-overview",
-      "startMs": 315,
-      "endMs": 460,
+      "startMs": 11237,
+      "endMs": 11372,
       "data": {
         "slug": "themecad-overview",
         "narrative": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches.",
         "imageRelPath": "screenshots/01-themecad-overview.png",
         "index": 1
       },
-      "id": 1,
-      "durationMs": 145
+      "id": 3,
+      "durationMs": 135
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 11372,
+      "endMs": 20492,
+      "durationMs": 9120,
+      "data": {
+        "cueIndex": 2,
+        "text": "Here is ThemeCAD. Every point in the 3D viewport is a colour token, shown live beside the Swatches board, UI Preview, and constraint script.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 4
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 20963,
+      "endMs": 31683,
+      "durationMs": 10720,
+      "data": {
+        "cueIndex": 3,
+        "text": "Click through the solved scenarios — light, dim, midnight, high contrast, and paper — all derived from shared brand hue and WCAG contrast floors.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 5
     },
     {
       "kind": "click",
       "label": "light",
-      "startMs": 470,
-      "endMs": 553,
+      "startMs": 21679,
+      "endMs": 22239,
       "point": {
         "x": 1111.3,
         "y": 162.3,
@@ -73,16 +159,17 @@
         "text": "light"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 20977
       },
-      "id": 2,
-      "durationMs": 83
+      "id": 6,
+      "durationMs": 560
     },
     {
       "kind": "click",
       "label": "dim",
-      "startMs": 563,
-      "endMs": 645,
+      "startMs": 22984,
+      "endMs": 23532,
       "point": {
         "x": 1162.8,
         "y": 162.3,
@@ -105,16 +192,17 @@
         "text": "dim"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 22256
       },
-      "id": 3,
-      "durationMs": 82
+      "id": 7,
+      "durationMs": 548
     },
     {
       "kind": "click",
       "label": "midnight",
-      "startMs": 655,
-      "endMs": 725,
+      "startMs": 24269,
+      "endMs": 24813,
       "point": {
         "x": 1228.4,
         "y": 162.3,
@@ -137,16 +225,17 @@
         "text": "midnight"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 23545
       },
-      "id": 4,
-      "durationMs": 70
+      "id": 8,
+      "durationMs": 544
     },
     {
       "kind": "click",
       "label": "highContrast",
-      "startMs": 735,
-      "endMs": 830,
+      "startMs": 25534,
+      "endMs": 26093,
       "point": {
         "x": 1322,
         "y": 162.3,
@@ -169,16 +258,17 @@
         "text": "highContrast"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 24825
       },
-      "id": 5,
-      "durationMs": 95
+      "id": 9,
+      "durationMs": 559
     },
     {
       "kind": "click",
       "label": "paper",
-      "startMs": 841,
-      "endMs": 933,
+      "startMs": 26830,
+      "endMs": 27379,
       "point": {
         "x": 1062,
         "y": 194.5,
@@ -201,30 +291,45 @@
         "text": "paper"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 26110
       },
-      "id": 6,
-      "durationMs": 92
+      "id": 10,
+      "durationMs": 549
     },
     {
       "kind": "screenshot",
       "label": "themecad-paper-scenario",
-      "startMs": 943,
-      "endMs": 1067,
+      "startMs": 32165,
+      "endMs": 32307,
       "data": {
         "slug": "themecad-paper-scenario",
         "narrative": "Swatches and live UI Preview updated to the solved Paper theme scenario.",
         "imageRelPath": "screenshots/02-themecad-paper-scenario.png",
         "index": 2
       },
-      "id": 7,
-      "durationMs": 124
+      "id": 11,
+      "durationMs": 142
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 32307,
+      "endMs": 40147,
+      "durationMs": 7840,
+      "data": {
+        "cueIndex": 4,
+        "text": "Running Solve themes re-optimizes every scenario simultaneously and updates the emitted CSS custom properties immediately.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 12
     },
     {
       "kind": "click",
       "label": "dark",
-      "startMs": 1076,
-      "endMs": 1141,
+      "startMs": 33046,
+      "endMs": 33489,
       "point": {
         "x": 1057.8,
         "y": 162.3,
@@ -247,28 +352,29 @@
         "text": "dark"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 32319
       },
-      "id": 8,
-      "durationMs": 65
+      "id": 13,
+      "durationMs": 443
     },
     {
       "kind": "click",
       "label": "Solve themes",
-      "startMs": 1141,
-      "endMs": 55446,
+      "startMs": 34223,
+      "endMs": 90331,
       "point": {
-        "x": 595.9,
+        "x": 597.3,
         "y": 23.5,
-        "normX": 0.4138,
+        "normX": 0.4148,
         "normY": 0.0235
       },
       "box": {
-        "x": 541.9,
+        "x": 543.3,
         "y": 11,
         "width": 107.9,
         "height": 25,
-        "normX": 0.3763,
+        "normX": 0.3773,
         "normY": 0.011,
         "normWidth": 0.075,
         "normHeight": 0.025
@@ -279,24 +385,87 @@
         "text": "Solve themes"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 33489
       },
-      "id": 9,
-      "durationMs": 54305
+      "id": 14,
+      "durationMs": 56108
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 90331,
+      "endMs": 97531,
+      "durationMs": 7200,
+      "data": {
+        "cueIndex": 5,
+        "text": "Orbiting the OKLab colour solid reveals how lightness, chroma, and hue relationships hold across every token.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 15
     },
     {
       "kind": "screenshot",
       "label": "themecad-oklab-orbit",
-      "startMs": 55649,
-      "endMs": 55788,
+      "startMs": 98011,
+      "endMs": 98152,
       "data": {
         "slug": "themecad-oklab-orbit",
         "narrative": "Orbited 3D OKLab colour space with solved dark theme tokens.",
         "imageRelPath": "screenshots/03-themecad-oklab-orbit.png",
         "index": 3
       },
-      "id": 10,
-      "durationMs": 139
+      "id": 16,
+      "durationMs": 141
+    },
+    {
+      "kind": "narration",
+      "label": "cue-6",
+      "startMs": 98152,
+      "endMs": 104392,
+      "durationMs": 6240,
+      "data": {
+        "cueIndex": 6,
+        "text": "Instead of tweaking hex codes by hand, ThemeCAD solves accessible multi-theme palettes from intent.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 17
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 104871,
+      "endMs": 108753,
+      "box": {
+        "x": 168.4,
+        "y": 276.8,
+        "width": 1103.2,
+        "height": 482.4,
+        "normX": 0.1169,
+        "normY": 0.2768,
+        "normWidth": 0.7661,
+        "normHeight": 0.4824
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "dark",
+        "qrBox": {
+          "x": 949,
+          "y": 375.8,
+          "width": 252.7,
+          "height": 279.4,
+          "normX": 0.659,
+          "normY": 0.3758,
+          "normWidth": 0.1755,
+          "normHeight": 0.2794
+        }
+      },
+      "id": 18,
+      "durationMs": 3882
     }
   ]
 }

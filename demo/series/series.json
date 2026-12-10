@@ -1,11 +1,15 @@
 {
   "schemaVersion": 1,
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:17:29.385Z",
+  "generatedAt": "2026-12-10T12:36:32.592Z",
   "episodes": [
     {
       "slug": "01-pointcad-workspace",
       "title": "Episode 1 — 3D Parametric Sketching & Solver",
+      "duration": "54.8s",
+      "durationSec": 54.8,
+      "provider": "elevenlabs",
+      "cueCount": 6,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,
@@ -16,6 +20,10 @@
     {
       "slug": "02-polyhedra-gauge-fixing",
       "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
+      "duration": "55.4s",
+      "durationSec": 55.4,
+      "provider": "elevenlabs",
+      "cueCount": 6,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,
@@ -26,6 +34,10 @@
     {
       "slug": "03-mechanisms-and-inequalities",
       "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
+      "duration": "57.4s",
+      "durationSec": 57.36,
+      "provider": "elevenlabs",
+      "cueCount": 6,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,
@@ -36,6 +48,10 @@
     {
       "slug": "04-themecad-colour-solver",
       "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
+      "duration": "109.2s",
+      "durationSec": 109.24,
+      "provider": "elevenlabs",
+      "cueCount": 6,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,
@@ -46,6 +62,10 @@
     {
       "slug": "05-dogfooded-themes-and-handoff",
       "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
+      "duration": "52.8s",
+      "durationSec": 52.76,
+      "provider": "elevenlabs",
+      "cueCount": 5,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,
@@ -56,6 +76,10 @@
     {
       "slug": "06-scenario-path-interpolation",
       "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
+      "duration": "120.4s",
+      "durationSec": 120.4,
+      "provider": "elevenlabs",
+      "cueCount": 8,
       "hasVideo": true,
       "hasSrt": true,
       "hasVtt": true,

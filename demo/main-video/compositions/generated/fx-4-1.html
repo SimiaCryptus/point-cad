@@ -1,0 +1,44 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; font-family: Inter, sans-serif; }
+    .fx-ring {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      margin-left: -32px;
+      margin-top: -32px;
+      border-radius: 999px;
+      border: 4px solid var(--accentColor, #f0b429);
+      background: color-mix(in oklch, var(--accentColor, #f0b429) 18%, transparent);
+    }
+    .fx-label {
+      position: absolute;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 18px;
+      font-weight: 700;
+      white-space: nowrap;
+      color: var(--bgCanvas, #0c0e15);
+      background: var(--accentColor, #f0b429);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+  <div id="root" data-composition-id="fx-4-1" data-width="1920" data-height="1080">
+    <div class="fx-ring" data-layout-ignore style="left:1610px;top:175px;"></div>
+    <div class="fx-label" data-layout-ignore style="left:1430px;top:131px;">highContrast</div>
+  </div>
+  <script>
+    (() => {
+      const scope = document.querySelector("#fx-4-1") || document.querySelector('[data-composition-id="fx-4-1"]');
+      const ring = scope.querySelector(".fx-ring");
+      const label = scope.querySelector(".fx-label");
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(ring, { opacity: 0.95, scale: 0.45 }, { opacity: 0, scale: 2.1, duration: 0.72, ease: "power2.out" }, 0.02);
+      if (label && label.textContent.trim()) {
+        tl.fromTo(label, { opacity: 0, y: 8, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.2, ease: "power2.out" }, 0.04)
+          .to(label, { opacity: 0, y: -6, duration: 0.22, ease: "power2.in" }, 0.78);
+      }
+      window.__timelines["fx-4-1"] = tl;
+    })();
+  </script>
+</template>

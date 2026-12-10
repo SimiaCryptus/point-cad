@@ -1,0 +1,85 @@
+{
+  "projectName": "Point CAD",
+  "tagline": "Embeddable parametric 3D point-structure sketcher and perceptual OKLab theme designer powered by a Gauss-Newton constraint solver.",
+  "repoUrl": "pcad.cognotik.com",
+  "outputPath": "../demo.mp4",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "theme": {
+    "canvas": "#0c0e15",
+    "surface": "#161a24",
+    "brand": "#58a6ff",
+    "accent": "#f0b429",
+    "text": "#e5eaf2",
+    "textMuted": "#8e97a8"
+  },
+  "intro": {
+    "durationSec": 3.2,
+    "eyebrow": "Cognotik Tools",
+    "title": "Point CAD",
+    "subtitle": "Parametric 3D geometry & OKLab theme solver.",
+    "badges": ["3D Constraint Solver", "PCS Script", "ThemeCAD OKLab"]
+  },
+  "outro": {
+    "durationSec": 3.8,
+    "heading": "Try Point CAD",
+    "subtitle": "Free in your browser — parametric 3D geometry & ThemeCAD.",
+    "url": "pcad.cognotik.com",
+    "cta": "Launch Point CAD"
+  },
+  "defaults": {
+    "trimMode": "gameplay",
+    "maxDurationSec": 14,
+    "playbackRate": 1.0,
+    "hasAudio": true,
+    "showChapterBanner": true,
+    "chapterBannerDurationSec": 3.0,
+    "showCallouts": true,
+    "maxCalloutsPerClip": 2
+  },
+  "clips": [
+    {
+      "slug": "01-pointcad-workspace",
+      "label": "3D Parametric Sketching & Solver",
+      "trimMode": "gameplay",
+      "offsetSec": 0,
+      "maxDurationSec": 17.9
+    },
+    {
+      "slug": "02-polyhedra-gauge-fixing",
+      "label": "3D Polyhedra & Rigid-Body Gauge Fixing",
+      "trimMode": "gameplay",
+      "offsetSec": 8.0,
+      "maxDurationSec": 9.6
+    },
+    {
+      "slug": "03-mechanisms-and-inequalities",
+      "label": "Multi-Scenario Mechanisms & Inequalities",
+      "trimMode": "gameplay",
+      "offsetSec": 0,
+      "maxDurationSec": 8.5
+    },
+    {
+      "slug": "04-themecad-colour-solver",
+      "label": "ThemeCAD: Colours in OKLab Space",
+      "trimMode": "gameplay",
+      "offsetSec": 0,
+      "maxDurationSec": 18.0
+    },
+    {
+      "slug": "05-dogfooded-themes-and-handoff",
+      "label": "12-Theme Dogfooding & Live Switcher",
+      "trimMode": "gameplay",
+      "offsetSec": 9.3,
+      "maxDurationSec": 8.2
+    },
+    {
+      "slug": "06-scenario-path-interpolation",
+      "label": "Closed-Loop Path Interpolation",
+      "trimMode": "gameplay",
+      "offsetSec": 37.8,
+      "maxDurationSec": 9.0
+    }
+  ]
+}

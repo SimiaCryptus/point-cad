@@ -3,68 +3,139 @@
   "slug": "05-dogfooded-themes-and-handoff",
   "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T09:16:50.811Z",
-  "clockOriginEpochMs": 1796894209004,
+  "generatedAt": "2026-12-10T11:52:37.529Z",
+  "clockOriginEpochMs": 1796903500312,
   "viewport": {
     "width": 1440,
     "height": 1000
   },
   "video": {
-    "durationMs": 1807
+    "videoRelPath": "video.mp4",
+    "srtRelPath": "video.srt",
+    "vttRelPath": "video.vtt",
+    "durationMs": 52760,
+    "rawVideoDurationMs": 52240
   },
   "segments": {
-    "introSplash": null,
+    "introSplash": {
+      "startMs": 2,
+      "endMs": 2497,
+      "durationMs": 2495,
+      "label": "12-Theme Dogfooding & Handoff"
+    },
     "gameplay": {
-      "startMs": 0,
-      "endMs": 1807,
-      "durationMs": 1807,
+      "startMs": 2497,
+      "endMs": 48399,
+      "durationMs": 45902,
       "label": "gameplay"
     },
-    "outroSplash": null,
+    "outroSplash": {
+      "startMs": 48399,
+      "endMs": 52292,
+      "durationMs": 3893,
+      "label": "Explore Point-CAD"
+    },
     "sections": [
       {
         "title": "Episode 5: Dogfooded 12-theme palette, live UI switcher, and Handoff export",
         "status": "passed",
         "startMs": 0,
-        "endMs": 1785,
-        "durationMs": 1816
+        "endMs": 52293,
+        "durationMs": 52356
       }
     ]
   },
   "events": [
     {
+      "kind": "splash_intro",
+      "label": "12-Theme Dogfooding & Handoff",
+      "startMs": 2,
+      "endMs": 2497,
+      "box": {
+        "x": 166.1,
+        "y": 311,
+        "width": 1107.8,
+        "height": 404.3,
+        "normX": 0.1154,
+        "normY": 0.311,
+        "normWidth": 0.7693,
+        "normHeight": 0.4043
+      },
+      "data": {
+        "badge": "Episode 5",
+        "title": "12-Theme Dogfooding & Handoff",
+        "subtitle": "Inspect Point-CAD's own 12-theme palette, switch live UI themes, and export production tokens.",
+        "commands": [
+          "ui-theme.themecad.js",
+          "12 Live Themes",
+          "Handoff CSS & Tokens"
+        ],
+        "theme": "system"
+      },
+      "id": 1,
+      "durationMs": 2495
+    },
+    {
+      "kind": "narration",
+      "label": "cue-1",
+      "startMs": 2851,
+      "endMs": 11571,
+      "durationMs": 8720,
+      "data": {
+        "cueIndex": 1,
+        "text": "ThemeCAD dogfoods its own engine. Point-CAD's entire twelve-theme user interface is solved from a single ThemeCAD JavaScript module.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 2
+    },
+    {
       "kind": "screenshot",
       "label": "dogfooded-ui-theme",
-      "startMs": 318,
-      "endMs": 442,
+      "startMs": 12053,
+      "endMs": 12174,
       "data": {
         "slug": "dogfooded-ui-theme",
         "narrative": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD.",
         "imageRelPath": "screenshots/01-dogfooded-ui-theme.png",
         "index": 1
       },
-      "id": 1,
-      "durationMs": 124
+      "id": 3,
+      "durationMs": 121
+    },
+    {
+      "kind": "narration",
+      "label": "cue-2",
+      "startMs": 12174,
+      "endMs": 19454,
+      "durationMs": 7280,
+      "data": {
+        "cueIndex": 2,
+        "text": "Open the Theme menu in the header to switch the live application across Blueprint, Synthwave, Forest, and Terracotta.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 4
     },
     {
       "kind": "click",
       "label": "Dark",
-      "startMs": 442,
-      "endMs": 483,
+      "startMs": 12870,
+      "endMs": 13245,
       "point": {
-        "x": 1202.9,
+        "x": 1204.1,
         "y": 23.5,
-        "normX": 0.8354,
+        "normX": 0.8362,
         "normY": 0.0235
       },
       "box": {
-        "x": 1162.3,
+        "x": 1163.8,
         "y": 8,
-        "width": 81.1,
+        "width": 80.7,
         "height": 31,
-        "normX": 0.8072,
+        "normX": 0.8082,
         "normY": 0.008,
-        "normWidth": 0.0563,
+        "normWidth": 0.056,
         "normHeight": 0.031
       },
       "target": {
@@ -72,28 +143,29 @@
         "text": "Dark"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 12174
       },
-      "id": 2,
-      "durationMs": 41
+      "id": 5,
+      "durationMs": 375
     },
     {
       "kind": "click",
       "label": "Blueprint",
-      "startMs": 484,
-      "endMs": 541,
+      "startMs": 13989,
+      "endMs": 14525,
       "point": {
-        "x": 1131.5,
+        "x": 1132.4,
         "y": 123.5,
-        "normX": 0.7858,
+        "normX": 0.7864,
         "normY": 0.1235
       },
       "box": {
-        "x": 1026.5,
+        "x": 1027.4,
         "y": 110,
         "width": 210,
         "height": 27,
-        "normX": 0.7128,
+        "normX": 0.7135,
         "normY": 0.11,
         "normWidth": 0.1458,
         "normHeight": 0.027
@@ -104,30 +176,31 @@
         "text": "Blueprint"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 13245
       },
-      "id": 3,
-      "durationMs": 57
+      "id": 6,
+      "durationMs": 536
     },
     {
       "kind": "click",
       "label": "Blueprint",
-      "startMs": 541,
-      "endMs": 620,
+      "startMs": 15225,
+      "endMs": 15601,
       "point": {
-        "x": 1188.8,
+        "x": 1190,
         "y": 23.5,
-        "normX": 0.8256,
+        "normX": 0.8264,
         "normY": 0.0235
       },
       "box": {
-        "x": 1134.2,
+        "x": 1135.6,
         "y": 8,
-        "width": 109.3,
+        "width": 108.8,
         "height": 31,
-        "normX": 0.7876,
+        "normX": 0.7886,
         "normY": 0.008,
-        "normWidth": 0.0759,
+        "normWidth": 0.0756,
         "normHeight": 0.031
       },
       "target": {
@@ -135,28 +208,29 @@
         "text": "Blueprint"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 14525
       },
-      "id": 4,
-      "durationMs": 79
+      "id": 7,
+      "durationMs": 376
     },
     {
       "kind": "click",
       "label": "Synthwave",
-      "startMs": 620,
-      "endMs": 672,
+      "startMs": 16299,
+      "endMs": 16827,
       "point": {
-        "x": 1131.5,
+        "x": 1132.4,
         "y": 181.5,
-        "normX": 0.7858,
+        "normX": 0.7864,
         "normY": 0.1815
       },
       "box": {
-        "x": 1026.5,
+        "x": 1027.4,
         "y": 168,
         "width": 210,
         "height": 27,
-        "normX": 0.7128,
+        "normX": 0.7135,
         "normY": 0.168,
         "normWidth": 0.1458,
         "normHeight": 0.027
@@ -167,30 +241,31 @@
         "text": "Synthwave"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 15601
       },
-      "id": 5,
-      "durationMs": 52
+      "id": 8,
+      "durationMs": 528
     },
     {
       "kind": "click",
       "label": "Synthwave",
-      "startMs": 672,
-      "endMs": 735,
+      "startMs": 17535,
+      "endMs": 17909,
       "point": {
-        "x": 1182.1,
+        "x": 1183.2,
         "y": 23.5,
-        "normX": 0.8209,
+        "normX": 0.8217,
         "normY": 0.0235
       },
       "box": {
-        "x": 1120.6,
+        "x": 1122,
         "y": 8,
-        "width": 122.9,
+        "width": 122.4,
         "height": 31,
-        "normX": 0.7782,
+        "normX": 0.7792,
         "normY": 0.008,
-        "normWidth": 0.0853,
+        "normWidth": 0.085,
         "normHeight": 0.031
       },
       "target": {
@@ -198,28 +273,29 @@
         "text": "Synthwave"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 16827
       },
-      "id": 6,
-      "durationMs": 63
+      "id": 9,
+      "durationMs": 374
     },
     {
       "kind": "click",
       "label": "Forest",
-      "startMs": 736,
-      "endMs": 790,
+      "startMs": 18615,
+      "endMs": 19153,
       "point": {
-        "x": 1131.5,
+        "x": 1132.4,
         "y": 152.5,
-        "normX": 0.7858,
+        "normX": 0.7864,
         "normY": 0.1525
       },
       "box": {
-        "x": 1026.5,
+        "x": 1027.4,
         "y": 139,
         "width": 210,
         "height": 27,
-        "normX": 0.7128,
+        "normX": 0.7135,
         "normY": 0.139,
         "normWidth": 0.1458,
         "normHeight": 0.027
@@ -230,30 +306,31 @@
         "text": "Forest"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 17909
       },
-      "id": 7,
-      "durationMs": 54
+      "id": 10,
+      "durationMs": 538
     },
     {
       "kind": "click",
       "label": "Forest",
-      "startMs": 790,
-      "endMs": 870,
+      "startMs": 19861,
+      "endMs": 20243,
       "point": {
-        "x": 1197.8,
+        "x": 1199,
         "y": 23.5,
-        "normX": 0.8318,
+        "normX": 0.8326,
         "normY": 0.0235
       },
       "box": {
-        "x": 1152.2,
+        "x": 1153.6,
         "y": 8,
-        "width": 91.3,
+        "width": 90.8,
         "height": 31,
-        "normX": 0.8001,
+        "normX": 0.8011,
         "normY": 0.008,
-        "normWidth": 0.0634,
+        "normWidth": 0.0631,
         "normHeight": 0.031
       },
       "target": {
@@ -261,28 +338,29 @@
         "text": "Forest"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 19153
       },
-      "id": 8,
-      "durationMs": 80
+      "id": 11,
+      "durationMs": 382
     },
     {
       "kind": "click",
       "label": "Terracotta",
-      "startMs": 870,
-      "endMs": 921,
+      "startMs": 20957,
+      "endMs": 21498,
       "point": {
-        "x": 1131.5,
+        "x": 1132.4,
         "y": 210.5,
-        "normX": 0.7858,
+        "normX": 0.7864,
         "normY": 0.2105
       },
       "box": {
-        "x": 1026.5,
+        "x": 1027.4,
         "y": 197,
         "width": 210,
         "height": 27,
-        "normX": 0.7128,
+        "normX": 0.7135,
         "normY": 0.197,
         "normWidth": 0.1458,
         "normHeight": 0.027
@@ -293,44 +371,45 @@
         "text": "Terracotta"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 20243
       },
-      "id": 9,
-      "durationMs": 51
+      "id": 12,
+      "durationMs": 541
     },
     {
       "kind": "screenshot",
       "label": "live-theme-terracotta",
-      "startMs": 931,
-      "endMs": 1049,
+      "startMs": 21509,
+      "endMs": 21650,
       "data": {
         "slug": "live-theme-terracotta",
         "narrative": "Application UI switched live to the solved Terracotta theme.",
         "imageRelPath": "screenshots/02-live-theme-terracotta.png",
         "index": 2
       },
-      "id": 10,
-      "durationMs": 118
+      "id": 13,
+      "durationMs": 141
     },
     {
       "kind": "click",
       "label": "Terracotta",
-      "startMs": 1049,
-      "endMs": 1101,
+      "startMs": 22342,
+      "endMs": 22714,
       "point": {
-        "x": 1184.5,
+        "x": 1185.7,
         "y": 23.5,
-        "normX": 0.8226,
+        "normX": 0.8234,
         "normY": 0.0235
       },
       "box": {
-        "x": 1125.6,
+        "x": 1127,
         "y": 8,
-        "width": 117.9,
+        "width": 117.4,
         "height": 31,
-        "normX": 0.7817,
+        "normX": 0.7826,
         "normY": 0.008,
-        "normWidth": 0.0819,
+        "normWidth": 0.0815,
         "normHeight": 0.031
       },
       "target": {
@@ -338,28 +417,29 @@
         "text": "Terracotta"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 21650
       },
-      "id": 11,
-      "durationMs": 52
+      "id": 14,
+      "durationMs": 372
     },
     {
       "kind": "click",
       "label": "Blueprint",
-      "startMs": 1101,
-      "endMs": 1154,
+      "startMs": 23436,
+      "endMs": 23960,
       "point": {
-        "x": 1131.5,
+        "x": 1132.4,
         "y": 123.5,
-        "normX": 0.7858,
+        "normX": 0.7864,
         "normY": 0.1235
       },
       "box": {
-        "x": 1026.5,
+        "x": 1027.4,
         "y": 110,
         "width": 210,
         "height": 27,
-        "normX": 0.7128,
+        "normX": 0.7135,
         "normY": 0.11,
         "normWidth": 0.1458,
         "normHeight": 0.027
@@ -370,16 +450,31 @@
         "text": "Blueprint"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 22714
       },
-      "id": 12,
-      "durationMs": 53
+      "id": 15,
+      "durationMs": 524
+    },
+    {
+      "kind": "narration",
+      "label": "cue-3",
+      "startMs": 23960,
+      "endMs": 31880,
+      "durationMs": 7920,
+      "data": {
+        "cueIndex": 3,
+        "text": "Open the Handoff panel to inspect the generated CSS custom properties, token table, and integration guide ready for your own app.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 16
     },
     {
       "kind": "click",
       "label": "Preview",
-      "startMs": 1154,
-      "endMs": 1252,
+      "startMs": 24713,
+      "endMs": 25101,
       "point": {
         "x": 130.8,
         "y": 75.1,
@@ -402,16 +497,17 @@
         "text": "Preview"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 23960
       },
-      "id": 13,
-      "durationMs": 98
+      "id": 17,
+      "durationMs": 388
     },
     {
       "kind": "click",
       "label": "Handoff",
-      "startMs": 1252,
-      "endMs": 1347,
+      "startMs": 25788,
+      "endMs": 26358,
       "point": {
         "x": 205.4,
         "y": 75.1,
@@ -434,30 +530,45 @@
         "text": "Handoff"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 25101
       },
-      "id": 14,
-      "durationMs": 95
+      "id": 18,
+      "durationMs": 570
     },
     {
       "kind": "screenshot",
       "label": "handoff-panel-blueprint",
-      "startMs": 1369,
-      "endMs": 1486,
+      "startMs": 32364,
+      "endMs": 32516,
       "data": {
         "slug": "handoff-panel-blueprint",
         "narrative": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens.",
         "imageRelPath": "screenshots/03-handoff-panel-blueprint.png",
         "index": 3
       },
-      "id": 15,
-      "durationMs": 117
+      "id": 19,
+      "durationMs": 152
+    },
+    {
+      "kind": "narration",
+      "label": "cue-4",
+      "startMs": 32516,
+      "endMs": 39556,
+      "durationMs": 7040,
+      "data": {
+        "cueIndex": 4,
+        "text": "Switch to the Constraints panel to see the exact contrast ratios and lightness steps keeping every single theme legible.",
+        "mode": "speakDuring",
+        "provider": "elevenlabs"
+      },
+      "id": 20
     },
     {
       "kind": "click",
       "label": "Constraints",
-      "startMs": 1486,
-      "endMs": 1590,
+      "startMs": 33231,
+      "endMs": 33836,
       "point": {
         "x": 436.9,
         "y": 75.1,
@@ -480,24 +591,73 @@
         "text": "Constraints"
       },
       "data": {
-        "button": "left"
+        "button": "left",
+        "glideStartMs": 32516
       },
-      "id": 16,
-      "durationMs": 104
+      "id": 21,
+      "durationMs": 605
     },
     {
       "kind": "screenshot",
       "label": "constraints-panel",
-      "startMs": 1621,
-      "endMs": 1784,
+      "startMs": 40054,
+      "endMs": 40226,
       "data": {
         "slug": "constraints-panel",
         "narrative": "Constraints panel verifying perceptual contrast and lightness rules across all themes.",
         "imageRelPath": "screenshots/04-constraints-panel.png",
         "index": 4
       },
-      "id": 17,
-      "durationMs": 163
+      "id": 22,
+      "durationMs": 172
+    },
+    {
+      "kind": "narration",
+      "label": "cue-5",
+      "startMs": 40226,
+      "endMs": 47906,
+      "durationMs": 7680,
+      "data": {
+        "cueIndex": 5,
+        "text": "From 3D mechanical sketches to twelve-theme design systems, Point-CAD solves them all with one small constraint engine.",
+        "mode": "say",
+        "provider": "elevenlabs"
+      },
+      "id": 23
+    },
+    {
+      "kind": "splash_outro",
+      "label": "Explore Point-CAD",
+      "startMs": 48399,
+      "endMs": 52292,
+      "box": {
+        "x": 167.2,
+        "y": 273.7,
+        "width": 1105.6,
+        "height": 483.4,
+        "normX": 0.1161,
+        "normY": 0.2737,
+        "normWidth": 0.7678,
+        "normHeight": 0.4834
+      },
+      "data": {
+        "heading": "Explore Point-CAD",
+        "repoUrl": "https://pcad.cognotik.com/theme-designer/index.html",
+        "installCmd": "npx themecad solve ui-theme.themecad.js",
+        "theme": "blueprint",
+        "qrBox": {
+          "x": 949.5,
+          "y": 373.2,
+          "width": 253.2,
+          "height": 279.9,
+          "normX": 0.6593,
+          "normY": 0.3732,
+          "normWidth": 0.1758,
+          "normHeight": 0.2799
+        }
+      },
+      "id": 24,
+      "durationMs": 3893
     }
   ]
 }

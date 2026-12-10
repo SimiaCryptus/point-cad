@@ -1,30 +1,34 @@
 WEBVTT
 
 1
-00:00:02.629 --> 00:00:16.789
-Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD can adaptively refine a piecewise-linear path between scenarios until every segment stays within tolerance.
+00:00:02.866 --> 00:00:18.786
+Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD adaptively refines closed-loop cycles and full all-pairs state grids until every segment is linearly interpolable within tolerance.
 
 2
-00:00:18.334 --> 00:00:28.814
-Starting with the Four-Bar Linkage, open the Path window and click Refine path. The solver warm-starts midpoints and clusters keyframes where the coupler curve bends most.
+00:00:20.447 --> 00:00:31.087
+Starting with the Four-Bar Linkage, Cycle mode closes the loop by default — solving not only crank zero to sixty to one hundred twenty, but also the return transition back to start.
 
 3
-00:00:29.419 --> 00:00:39.979
-Once refined, scrubbing the slider evaluates any intermediate state in microseconds with zero solver overhead, keeping every rigid link length intact along the trajectory.
+00:00:31.702 --> 00:00:42.022
+Scrubbing the slider evaluates any point along the closed trajectory in microseconds, including the end-to-start return leg, while Play loops seamlessly with zero jump.
 
 4
-00:00:40.573 --> 00:00:48.733
-Press Play to animate the linkage smoothly along its refined manifold, with colour-coded segments and keyframe knots drawn right in the viewport.
+00:00:42.617 --> 00:00:53.017
+Switching to All pairs mode solves every pairwise transition across all scenarios at once, turning the discrete scenarios into a complete, linearly mixable state grid.
 
 5
-00:00:49.734 --> 00:01:00.534
-The exact same engine works in perceptual OKLab colour space. Here in ThemeCAD, we open Path beside the live UI Preview and refine a transition across themes.
+00:00:53.500 --> 00:01:02.540
+Pick any two scenarios in the pair mixer to blend directly between them, or press Random walk to dynamically roam across valid edges of the state grid.
 
 6
-00:01:02.580 --> 00:01:12.260
-Scrubbing the refined colour path morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.
+00:01:03.669 --> 00:01:14.469
+The exact same closed-loop engine works in perceptual OKLab colour space. Here in ThemeCAD, we refine the dark to light to dark cycle beside the live UI Preview.
 
 7
-00:01:12.878 --> 00:01:21.678
-Adaptive path interpolation bridges discrete parametric scenarios and smooth, guaranteed-accurate motion across both geometry and colour.
+00:01:35.621 --> 00:01:45.381
+Scrubbing the refined colour cycle morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.
+
+8
+00:01:46.041 --> 00:01:55.561
+Closed-loop cycles, all-pairs linear mixing, and random-walk playback turn discrete parametric scenarios into a continuous, verified design space.
 
