@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "slug": "04-themecad-colour-solver",
+  "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:16:48.930Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches.",
+          "imageRelPath": "screenshots/01-themecad-overview.png",
+          "alt": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Swatches and live UI Preview updated to the solved Paper theme scenario.",
+          "imageRelPath": "screenshots/02-themecad-paper-scenario.png",
+          "alt": "Swatches and live UI Preview updated to the solved Paper theme scenario."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Orbited 3D OKLab colour space with solved dark theme tokens.",
+          "imageRelPath": "screenshots/03-themecad-oklab-orbit.png",
+          "alt": "Orbited 3D OKLab colour space with solved dark theme tokens."
+        }
+      ],
+      "durationMs": 55829
+    }
+  ]
+}

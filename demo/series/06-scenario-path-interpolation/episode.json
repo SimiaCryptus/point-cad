@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "slug": "06-scenario-path-interpolation",
+  "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:17:22.509Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 0,
+    "sectionsFailed": 1,
+    "screenshots": 2
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk",
+      "status": "failed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
+          "imageRelPath": "screenshots/01-01-four-bar-closed-loop.png",
+          "alt": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
+          "imageRelPath": "screenshots/02-02-four-bar-return-leg.png",
+          "alt": "Four-Bar Linkage animating seamlessly along the end-to-start return leg."
+        }
+      ],
+      "durationMs": 31522
+    }
+  ]
+}

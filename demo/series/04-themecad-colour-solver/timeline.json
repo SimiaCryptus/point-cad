@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "slug": "04-themecad-colour-solver",
+  "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:16:48.928Z",
+  "clockOriginEpochMs": 1796894153112,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "video": {
+    "durationMs": 55816
+  },
+  "segments": {
+    "introSplash": null,
+    "gameplay": {
+      "startMs": 0,
+      "endMs": 55816,
+      "durationMs": 55816,
+      "label": "gameplay"
+    },
+    "outroSplash": null,
+    "sections": [
+      {
+        "title": "Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios",
+        "status": "passed",
+        "startMs": 0,
+        "endMs": 55789,
+        "durationMs": 55829
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "screenshot",
+      "label": "themecad-overview",
+      "startMs": 315,
+      "endMs": 460,
+      "data": {
+        "slug": "themecad-overview",
+        "narrative": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches.",
+        "imageRelPath": "screenshots/01-themecad-overview.png",
+        "index": 1
+      },
+      "id": 1,
+      "durationMs": 145
+    },
+    {
+      "kind": "click",
+      "label": "light",
+      "startMs": 470,
+      "endMs": 553,
+      "point": {
+        "x": 1111.3,
+        "y": 162.3,
+        "normX": 0.7718,
+        "normY": 0.1623
+      },
+      "box": {
+        "x": 1086.6,
+        "y": 148.2,
+        "width": 49.4,
+        "height": 28.2,
+        "normX": 0.7546,
+        "normY": 0.1482,
+        "normWidth": 0.0343,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "light"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 2,
+      "durationMs": 83
+    },
+    {
+      "kind": "click",
+      "label": "dim",
+      "startMs": 563,
+      "endMs": 645,
+      "point": {
+        "x": 1162.8,
+        "y": 162.3,
+        "normX": 0.8075,
+        "normY": 0.1623
+      },
+      "box": {
+        "x": 1140,
+        "y": 148.2,
+        "width": 45.5,
+        "height": 28.2,
+        "normX": 0.7917,
+        "normY": 0.1482,
+        "normWidth": 0.0316,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "dim"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 3,
+      "durationMs": 82
+    },
+    {
+      "kind": "click",
+      "label": "midnight",
+      "startMs": 655,
+      "endMs": 725,
+      "point": {
+        "x": 1228.4,
+        "y": 162.3,
+        "normX": 0.853,
+        "normY": 0.1623
+      },
+      "box": {
+        "x": 1189.6,
+        "y": 148.2,
+        "width": 77.6,
+        "height": 28.2,
+        "normX": 0.8261,
+        "normY": 0.1482,
+        "normWidth": 0.0539,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "midnight"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 4,
+      "durationMs": 70
+    },
+    {
+      "kind": "click",
+      "label": "highContrast",
+      "startMs": 735,
+      "endMs": 830,
+      "point": {
+        "x": 1322,
+        "y": 162.3,
+        "normX": 0.918,
+        "normY": 0.1623
+      },
+      "box": {
+        "x": 1271.2,
+        "y": 148.2,
+        "width": 101.6,
+        "height": 28.2,
+        "normX": 0.8828,
+        "normY": 0.1482,
+        "normWidth": 0.0705,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "highContrast"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 5,
+      "durationMs": 95
+    },
+    {
+      "kind": "click",
+      "label": "paper",
+      "startMs": 841,
+      "endMs": 933,
+      "point": {
+        "x": 1062,
+        "y": 194.5,
+        "normX": 0.7375,
+        "normY": 0.1945
+      },
+      "box": {
+        "x": 1033,
+        "y": 180.4,
+        "width": 58,
+        "height": 28.2,
+        "normX": 0.7174,
+        "normY": 0.1804,
+        "normWidth": 0.0403,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "paper"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 6,
+      "durationMs": 92
+    },
+    {
+      "kind": "screenshot",
+      "label": "themecad-paper-scenario",
+      "startMs": 943,
+      "endMs": 1067,
+      "data": {
+        "slug": "themecad-paper-scenario",
+        "narrative": "Swatches and live UI Preview updated to the solved Paper theme scenario.",
+        "imageRelPath": "screenshots/02-themecad-paper-scenario.png",
+        "index": 2
+      },
+      "id": 7,
+      "durationMs": 124
+    },
+    {
+      "kind": "click",
+      "label": "dark",
+      "startMs": 1076,
+      "endMs": 1141,
+      "point": {
+        "x": 1057.8,
+        "y": 162.3,
+        "normX": 0.7346,
+        "normY": 0.1623
+      },
+      "box": {
+        "x": 1033,
+        "y": 148.2,
+        "width": 49.6,
+        "height": 28.2,
+        "normX": 0.7174,
+        "normY": 0.1482,
+        "normWidth": 0.0345,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "dark"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 8,
+      "durationMs": 65
+    },
+    {
+      "kind": "click",
+      "label": "Solve themes",
+      "startMs": 1141,
+      "endMs": 55446,
+      "point": {
+        "x": 595.9,
+        "y": 23.5,
+        "normX": 0.4138,
+        "normY": 0.0235
+      },
+      "box": {
+        "x": 541.9,
+        "y": 11,
+        "width": 107.9,
+        "height": 25,
+        "normX": 0.3763,
+        "normY": 0.011,
+        "normWidth": 0.075,
+        "normHeight": 0.025
+      },
+      "target": {
+        "tag": "button",
+        "className": "primary",
+        "text": "Solve themes"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 9,
+      "durationMs": 54305
+    },
+    {
+      "kind": "screenshot",
+      "label": "themecad-oklab-orbit",
+      "startMs": 55649,
+      "endMs": 55788,
+      "data": {
+        "slug": "themecad-oklab-orbit",
+        "narrative": "Orbited 3D OKLab colour space with solved dark theme tokens.",
+        "imageRelPath": "screenshots/03-themecad-oklab-orbit.png",
+        "index": 3
+      },
+      "id": 10,
+      "durationMs": 139
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "slug": "03-mechanisms-and-inequalities",
+  "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:15:53.033Z",
+  "clockOriginEpochMs": 1796894151946,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "video": {
+    "durationMs": 1087
+  },
+  "segments": {
+    "introSplash": null,
+    "gameplay": {
+      "startMs": 0,
+      "endMs": 1087,
+      "durationMs": 1087,
+      "label": "gameplay"
+    },
+    "outroSplash": null,
+    "sections": [
+      {
+        "title": "Episode 3: Multi-scenario mechanisms and inequality constraints",
+        "status": "passed",
+        "startMs": 0,
+        "endMs": 1069,
+        "durationMs": 1100
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "screenshot",
+      "label": "01-four-bar-initial",
+      "startMs": 177,
+      "endMs": 286,
+      "data": {
+        "slug": "01-four-bar-initial",
+        "narrative": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
+        "imageRelPath": "screenshots/01-01-four-bar-initial.png",
+        "index": 1
+      },
+      "id": 1,
+      "durationMs": 109
+    },
+    {
+      "kind": "select",
+      "label": "scenario-select",
+      "startMs": 316,
+      "endMs": 367,
+      "point": {
+        "x": 1377.5,
+        "y": 65.5,
+        "normX": 0.9566,
+        "normY": 0.0655
+      },
+      "box": {
+        "x": 1331,
+        "y": 54,
+        "width": 93,
+        "height": 23,
+        "normX": 0.9243,
+        "normY": 0.054,
+        "normWidth": 0.0646,
+        "normHeight": 0.023
+      },
+      "target": {
+        "tag": "select",
+        "id": "scenario-select",
+        "text": "crank0 crank60 crank120"
+      },
+      "data": {
+        "value": "crank60"
+      },
+      "id": 2,
+      "durationMs": 51
+    },
+    {
+      "kind": "select",
+      "label": "scenario-select",
+      "startMs": 367,
+      "endMs": 415,
+      "point": {
+        "x": 1377.5,
+        "y": 65.5,
+        "normX": 0.9566,
+        "normY": 0.0655
+      },
+      "box": {
+        "x": 1331,
+        "y": 54,
+        "width": 93,
+        "height": 23,
+        "normX": 0.9243,
+        "normY": 0.054,
+        "normWidth": 0.0646,
+        "normHeight": 0.023
+      },
+      "target": {
+        "tag": "select",
+        "id": "scenario-select",
+        "text": "crank0 crank60 crank120"
+      },
+      "data": {
+        "value": "crank120"
+      },
+      "id": 3,
+      "durationMs": 48
+    },
+    {
+      "kind": "screenshot",
+      "label": "02-four-bar-scenario-step",
+      "startMs": 423,
+      "endMs": 526,
+      "data": {
+        "slug": "02-four-bar-scenario-step",
+        "narrative": "Four-Bar Linkage stepped to scenario \"crank120\".",
+        "imageRelPath": "screenshots/02-02-four-bar-scenario-step.png",
+        "index": 2
+      },
+      "id": 4,
+      "durationMs": 103
+    },
+    {
+      "kind": "select",
+      "label": "sample-select",
+      "startMs": 526,
+      "endMs": 562,
+      "point": {
+        "x": 324.7,
+        "y": 23.5,
+        "normX": 0.2255,
+        "normY": 0.0235
+      },
+      "box": {
+        "x": 134.7,
+        "y": 10,
+        "width": 380,
+        "height": 27,
+        "normX": 0.0935,
+        "normY": 0.01,
+        "normWidth": 0.2639,
+        "normHeight": 0.027
+      },
+      "target": {
+        "tag": "select",
+        "id": "sample-select",
+        "ariaLabel": "Choose a Point-CAD sample",
+        "text": "Roof Truss Origami V-Pleat Arch Warren Cantilever Truss Camera Tripod Guyed Radi"
+      },
+      "data": {
+        "value": "tripod"
+      },
+      "id": 5,
+      "durationMs": 36
+    },
+    {
+      "kind": "screenshot",
+      "label": "03-camera-tripod-inequality",
+      "startMs": 736,
+      "endMs": 848,
+      "data": {
+        "slug": "03-camera-tripod-inequality",
+        "narrative": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm).",
+        "imageRelPath": "screenshots/03-03-camera-tripod-inequality.png",
+        "index": 3
+      },
+      "id": 6,
+      "durationMs": 112
+    },
+    {
+      "kind": "select",
+      "label": "sample-select",
+      "startMs": 848,
+      "endMs": 882,
+      "point": {
+        "x": 324.7,
+        "y": 23.5,
+        "normX": 0.2255,
+        "normY": 0.0235
+      },
+      "box": {
+        "x": 134.7,
+        "y": 10,
+        "width": 380,
+        "height": 27,
+        "normX": 0.0935,
+        "normY": 0.01,
+        "normWidth": 0.2639,
+        "normHeight": 0.027
+      },
+      "target": {
+        "tag": "select",
+        "id": "sample-select",
+        "ariaLabel": "Choose a Point-CAD sample",
+        "text": "Roof Truss Origami V-Pleat Arch Warren Cantilever Truss Camera Tripod Guyed Radi"
+      },
+      "data": {
+        "value": "guyed-mast"
+      },
+      "id": 7,
+      "durationMs": 34
+    },
+    {
+      "kind": "click",
+      "label": "solve",
+      "startMs": 901,
+      "endMs": 949,
+      "point": {
+        "x": 946.3,
+        "y": 23.5,
+        "normX": 0.6572,
+        "normY": 0.0235
+      },
+      "box": {
+        "x": 917.5,
+        "y": 11,
+        "width": 57.6,
+        "height": 25,
+        "normX": 0.6372,
+        "normY": 0.011,
+        "normWidth": 0.04,
+        "normHeight": 0.025
+      },
+      "target": {
+        "tag": "button",
+        "id": "solve",
+        "className": "primary",
+        "text": "Solve"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 8,
+      "durationMs": 48
+    },
+    {
+      "kind": "screenshot",
+      "label": "04-guyed-radio-mast",
+      "startMs": 955,
+      "endMs": 1069,
+      "data": {
+        "slug": "04-guyed-radio-mast",
+        "narrative": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound.",
+        "imageRelPath": "screenshots/04-04-guyed-radio-mast.png",
+        "index": 4
+      },
+      "id": 9,
+      "durationMs": 114
+    }
+  ]
+}

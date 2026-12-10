@@ -245,7 +245,9 @@ function wrapPage(doc, bodyHtml, toc) {
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${escHtml(doc.title)}</title>
   <meta name="description" content="${escHtml(doc.description)}"/>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml"/>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"/>
   <link rel="alternate" type="text/markdown" href="./${doc.slug}.md"/>
   <link rel="stylesheet" href="./ui-tokens.css"/>
   <script>(function(){try{var t=localStorage.getItem('pcad-ui-theme');if(t&&t!=='system')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#151f33"/>
+      <stop offset="55%" stop-color="#0c111d"/>
+      <stop offset="100%" stop-color="#080b12"/>
+    </linearGradient>
+    <radialGradient id="glow-core" cx="48%" cy="49%" r="48%">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="#bc8cff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#0a0d14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face-left" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#79c0ff" stop-opacity="0.20"/>
+      <stop offset="100%" stop-color="#bc8cff" stop-opacity="0.10"/>
+    </linearGradient>
+    <linearGradient id="face-right" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#58a6ff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#56d364" stop-opacity="0.11"/>
+    </linearGradient>
+    <linearGradient id="edge-ab" x1="248" y1="98" x2="108" y2="308" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#79c0ff"/>
+      <stop offset="100%" stop-color="#bc8cff"/>
+    </linearGradient>
+    <linearGradient id="edge-ac" x1="248" y1="98" x2="384" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#79c0ff"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+    <linearGradient id="edge-ad" x1="248" y1="98" x2="228" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#e6edf3"/>
+      <stop offset="48%" stop-color="#79c0ff"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+    <linearGradient id="edge-bd" x1="108" y1="308" x2="228" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#bc8cff"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+    <linearGradient id="edge-cd" x1="384" y1="288" x2="228" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7ee787"/>
+      <stop offset="100%" stop-color="#58a6ff"/>
+    </linearGradient>
+    <linearGradient id="rim-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#79c0ff" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#58a6ff" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#bc8cff" stop-opacity="0.26"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded-square badge backdrop -->
+  <rect x="8" y="8" width="496" height="496" rx="110" fill="url(#bg-grad)"/>
+  <rect x="8" y="8" width="496" height="496" rx="110" fill="url(#glow-core)"/>
+  <rect x="10" y="10" width="492" height="492" rx="108" fill="none" stroke="url(#rim-grad)" stroke-width="4"/>
+
+  <!-- Subtle 3D blueprint reference circle & axes -->
+  <g stroke="#58a6ff" stroke-opacity="0.12" stroke-width="2" fill="none">
+    <line x1="62" y1="256" x2="450" y2="256"/>
+    <line x1="256" y1="62" x2="256" y2="450"/>
+    <circle cx="256" cy="256" r="176" stroke-dasharray="6 10"/>
+  </g>
+
+  <!-- Translucent 3D tetrahedron front faces -->
+  <polygon points="248,98 108,308 228,410" fill="url(#face-left)"/>
+  <polygon points="248,98 384,288 228,410" fill="url(#face-right)"/>
+
+  <!-- Back (hidden) edge B-C dashed -->
+  <line x1="108" y1="308" x2="384" y2="288" stroke="#79c0ff" stroke-opacity="0.50" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="10 12"/>
+
+  <!-- Angle constraint sector & arc at front-bottom vertex D (between D-A and D-C) -->
+  <path d="M 228 410 L 233.5 324.2 A 86 86 0 0 1 295.7 357.0 Z" fill="#f0b429" fill-opacity="0.18"/>
+  <path d="M 233.5 324.2 A 86 86 0 0 1 295.7 357.0" fill="none" stroke="#f0b429" stroke-width="7.5" stroke-linecap="round"/>
+
+  <!-- Distance constraint dimension line parallel to A-C (offset +48px along outward normal) -->
+  <g stroke="#7ee787" stroke-linecap="round" fill="none">
+    <!-- Extension ticks (clean air gap from vertex rings) -->
+    <line x1="278.9" y1="75.9" x2="293.5" y2="65.4" stroke-width="5" stroke-opacity="0.9"/>
+    <line x1="414.9" y1="265.9" x2="429.5" y2="255.4" stroke-width="5" stroke-opacity="0.9"/>
+    <!-- Dimension rail -->
+    <line x1="287.0" y1="70.1" x2="423.0" y2="260.1" stroke-width="5.5" stroke-opacity="0.95"/>
+    <!-- Midpoint solved-constraint marker -->
+    <circle cx="355.0" cy="165.1" r="10.5" fill="#0c111d" stroke="#7ee787" stroke-width="5"/>
+  </g>
+
+  <!-- Primary 3D tetrahedron edges -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="248" y1="98" x2="108" y2="308" stroke="url(#edge-ab)" stroke-width="12"/>
+    <line x1="248" y1="98" x2="384" y2="288" stroke="url(#edge-ac)" stroke-width="12"/>
+    <line x1="108" y1="308" x2="228" y2="410" stroke="url(#edge-bd)" stroke-width="12"/>
+    <line x1="384" y1="288" x2="228" y2="410" stroke="url(#edge-cd)" stroke-width="12"/>
+    <line x1="248" y1="98" x2="228" y2="410" stroke="url(#edge-ad)" stroke-width="13"/>
+  </g>
+
+  <!-- Parametric Point Nodes (Vertices) -->
+  <!-- Top Apex A (248, 98) — Primary active point -->
+  <g transform="translate(248, 98)">
+    <circle r="35" fill="#58a6ff" fill-opacity="0.18"/>
+    <circle r="24" fill="#0c111d" stroke="#79c0ff" stroke-width="7.5"/>
+    <circle r="9.5" fill="#e6edf3"/>
+  </g>
+
+  <!-- Back-Left Node B (108, 308) — Secondary violet point -->
+  <g transform="translate(108, 308)">
+    <circle r="30" fill="#bc8cff" fill-opacity="0.16"/>
+    <circle r="21" fill="#0c111d" stroke="#bc8cff" stroke-width="7"/>
+    <circle r="8" fill="#e6edf3"/>
+  </g>
+
+  <!-- Back-Right Node C (384, 288) — Satisfied green point -->
+  <g transform="translate(384, 288)">
+    <circle r="30" fill="#7ee787" fill-opacity="0.16"/>
+    <circle r="21" fill="#0c111d" stroke="#7ee787" stroke-width="7"/>
+    <circle r="8" fill="#e6edf3"/>
+  </g>
+
+  <!-- Front-Bottom Node D (228, 410) — Fixed/anchored origin point -->
+  <g transform="translate(228, 410)">
+    <circle r="34" fill="#f0b429" fill-opacity="0.18"/>
+    <circle r="23" fill="#0c111d" stroke="#f0b429" stroke-width="7"/>
+    <rect x="-8" y="-8" width="16" height="16" rx="2.5" transform="rotate(45)" fill="#f0b429"/>
+  </g>
+</svg>

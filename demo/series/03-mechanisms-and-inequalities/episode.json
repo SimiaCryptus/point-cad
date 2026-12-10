@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "slug": "03-mechanisms-and-inequalities",
+  "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:15:53.034Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 4
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 3: Multi-scenario mechanisms and inequality constraints",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
+          "imageRelPath": "screenshots/01-01-four-bar-initial.png",
+          "alt": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Four-Bar Linkage stepped to scenario \"crank120\".",
+          "imageRelPath": "screenshots/02-02-four-bar-scenario-step.png",
+          "alt": "Four-Bar Linkage stepped to scenario \"crank120\"."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm).",
+          "imageRelPath": "screenshots/03-03-camera-tripod-inequality.png",
+          "alt": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm)."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound.",
+          "imageRelPath": "screenshots/04-04-guyed-radio-mast.png",
+          "alt": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound."
+        }
+      ],
+      "durationMs": 1100
+    }
+  ]
+}

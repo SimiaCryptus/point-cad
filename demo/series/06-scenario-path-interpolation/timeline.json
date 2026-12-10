@@ -1,0 +1,256 @@
+{
+  "schemaVersion": 1,
+  "slug": "06-scenario-path-interpolation",
+  "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:17:22.508Z",
+  "clockOriginEpochMs": 1796894210881,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "video": {
+    "durationMs": 31627
+  },
+  "segments": {
+    "introSplash": null,
+    "gameplay": {
+      "startMs": 0,
+      "endMs": 31627,
+      "durationMs": 31627,
+      "label": "gameplay"
+    },
+    "outroSplash": null,
+    "sections": [
+      {
+        "title": "Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk",
+        "status": "failed",
+        "startMs": 0,
+        "endMs": 31490,
+        "durationMs": 31522
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "click",
+      "label": "Path",
+      "startMs": 241,
+      "endMs": 331,
+      "point": {
+        "x": 398.6,
+        "y": 111.1,
+        "normX": 0.2768,
+        "normY": 0.1111
+      },
+      "box": {
+        "x": 373.7,
+        "y": 97,
+        "width": 49.9,
+        "height": 28.2,
+        "normX": 0.2595,
+        "normY": 0.097,
+        "normWidth": 0.0346,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool pc-toggle",
+        "text": "Path"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 1,
+      "durationMs": 90
+    },
+    {
+      "kind": "click",
+      "label": "Refine path",
+      "startMs": 347,
+      "endMs": 455,
+      "point": {
+        "x": 1283.4,
+        "y": 390.6,
+        "normX": 0.8913,
+        "normY": 0.3906
+      },
+      "box": {
+        "x": 1237.4,
+        "y": 376.5,
+        "width": 92,
+        "height": 28.2,
+        "normX": 0.8593,
+        "normY": 0.3765,
+        "normWidth": 0.0639,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-primary",
+        "text": "Refine path"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 2,
+      "durationMs": 108
+    },
+    {
+      "kind": "screenshot",
+      "label": "01-four-bar-closed-loop",
+      "startMs": 505,
+      "endMs": 609,
+      "data": {
+        "slug": "01-four-bar-closed-loop",
+        "narrative": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
+        "imageRelPath": "screenshots/01-01-four-bar-closed-loop.png",
+        "index": 1
+      },
+      "id": 3,
+      "durationMs": 104
+    },
+    {
+      "kind": "click",
+      "label": "Play",
+      "startMs": 845,
+      "endMs": 889,
+      "point": {
+        "x": 1083.6,
+        "y": 481.8,
+        "normX": 0.7525,
+        "normY": 0.4818
+      },
+      "box": {
+        "x": 1060,
+        "y": 467.7,
+        "width": 47.2,
+        "height": 28.2,
+        "normX": 0.7361,
+        "normY": 0.4677,
+        "normWidth": 0.0327,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn",
+        "text": "Play"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 4,
+      "durationMs": 44
+    },
+    {
+      "kind": "click",
+      "label": "Pause",
+      "startMs": 1134,
+      "endMs": 1232,
+      "point": {
+        "x": 1089.4,
+        "y": 481.8,
+        "normX": 0.7565,
+        "normY": 0.4818
+      },
+      "box": {
+        "x": 1060,
+        "y": 467.7,
+        "width": 58.8,
+        "height": 28.2,
+        "normX": 0.7361,
+        "normY": 0.4677,
+        "normWidth": 0.0408,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn",
+        "text": "Pause"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 5,
+      "durationMs": 98
+    },
+    {
+      "kind": "screenshot",
+      "label": "02-four-bar-return-leg",
+      "startMs": 1239,
+      "endMs": 1335,
+      "data": {
+        "slug": "02-four-bar-return-leg",
+        "narrative": "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
+        "imageRelPath": "screenshots/02-02-four-bar-return-leg.png",
+        "index": 2
+      },
+      "id": 6,
+      "durationMs": 96
+    },
+    {
+      "kind": "select",
+      "label": "select",
+      "startMs": 1335,
+      "endMs": 1365,
+      "point": {
+        "x": 1182.5,
+        "y": 206.2,
+        "normX": 0.8212,
+        "normY": 0.2062
+      },
+      "box": {
+        "x": 1101,
+        "y": 192.2,
+        "width": 163,
+        "height": 28,
+        "normX": 0.7646,
+        "normY": 0.1922,
+        "normWidth": 0.1132,
+        "normHeight": 0.028
+      },
+      "target": {
+        "tag": "select",
+        "className": "pc-in",
+        "text": "Cycle (closed loop) State to state (A → B) All pairs (state grid)"
+      },
+      "data": {
+        "value": "graph"
+      },
+      "id": 7,
+      "durationMs": 30
+    },
+    {
+      "kind": "click",
+      "label": "Refine all pairs",
+      "startMs": 1365,
+      "endMs": 1451,
+      "point": {
+        "x": 1273.6,
+        "y": 333.8,
+        "normX": 0.8845,
+        "normY": 0.3338
+      },
+      "box": {
+        "x": 1217.8,
+        "y": 319.8,
+        "width": 111.6,
+        "height": 28.2,
+        "normX": 0.8457,
+        "normY": 0.3198,
+        "normWidth": 0.0775,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-primary",
+        "text": "Refine all pairs"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 8,
+      "durationMs": 86
+    }
+  ]
+}

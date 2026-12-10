@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "slug": "05-dogfooded-themes-and-handoff",
+  "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:16:50.812Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 4
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 5: Dogfooded 12-theme palette, live UI switcher, and Handoff export",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD.",
+          "imageRelPath": "screenshots/01-dogfooded-ui-theme.png",
+          "alt": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Application UI switched live to the solved Terracotta theme.",
+          "imageRelPath": "screenshots/02-live-theme-terracotta.png",
+          "alt": "Application UI switched live to the solved Terracotta theme."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens.",
+          "imageRelPath": "screenshots/03-handoff-panel-blueprint.png",
+          "alt": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Constraints panel verifying perceptual contrast and lightness rules across all themes.",
+          "imageRelPath": "screenshots/04-constraints-panel.png",
+          "alt": "Constraints panel verifying perceptual contrast and lightness rules across all themes."
+        }
+      ],
+      "durationMs": 1816
+    }
+  ]
+}

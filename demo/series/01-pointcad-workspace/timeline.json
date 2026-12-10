@@ -1,0 +1,303 @@
+{
+  "schemaVersion": 1,
+  "slug": "01-pointcad-workspace",
+  "title": "Episode 1 — 3D Parametric Sketching & Solver",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:15:50.490Z",
+  "clockOriginEpochMs": 1796894149129,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "video": {
+    "durationMs": 1361
+  },
+  "segments": {
+    "introSplash": null,
+    "gameplay": {
+      "startMs": 0,
+      "endMs": 1361,
+      "durationMs": 1361,
+      "label": "gameplay"
+    },
+    "outroSplash": null,
+    "sections": [
+      {
+        "title": "Episode 1: 3D parametric sketching, tool windows, and camera views",
+        "status": "passed",
+        "startMs": 0,
+        "endMs": 1343,
+        "durationMs": 1387
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "screenshot",
+      "label": "01-roof-truss-overview",
+      "startMs": 400,
+      "endMs": 543,
+      "data": {
+        "slug": "01-roof-truss-overview",
+        "narrative": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
+        "imageRelPath": "screenshots/01-01-roof-truss-overview.png",
+        "index": 1
+      },
+      "id": 1,
+      "durationMs": 143
+    },
+    {
+      "kind": "click",
+      "label": "Script",
+      "startMs": 543,
+      "endMs": 635,
+      "point": {
+        "x": 283,
+        "y": 108.6,
+        "normX": 0.1965,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 254.6,
+        "y": 94.5,
+        "width": 56.8,
+        "height": 28.2,
+        "normX": 0.1768,
+        "normY": 0.0945,
+        "normWidth": 0.0394,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool pc-toggle pc-active",
+        "text": "Script"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 2,
+      "durationMs": 92
+    },
+    {
+      "kind": "click",
+      "label": "Solve",
+      "startMs": 635,
+      "endMs": 683,
+      "point": {
+        "x": 342.5,
+        "y": 108.6,
+        "normX": 0.2379,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 315.4,
+        "y": 94.5,
+        "width": 54.3,
+        "height": 28.2,
+        "normX": 0.219,
+        "normY": 0.0945,
+        "normWidth": 0.0377,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool pc-toggle",
+        "text": "Solve"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 3,
+      "durationMs": 48
+    },
+    {
+      "kind": "screenshot",
+      "label": "02-solve-dof-panel",
+      "startMs": 694,
+      "endMs": 794,
+      "data": {
+        "slug": "02-solve-dof-panel",
+        "narrative": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
+        "imageRelPath": "screenshots/02-02-solve-dof-panel.png",
+        "index": 2
+      },
+      "id": 4,
+      "durationMs": 100
+    },
+    {
+      "kind": "click",
+      "label": "Front",
+      "startMs": 794,
+      "endMs": 871,
+      "point": {
+        "x": 1280.8,
+        "y": 108.6,
+        "normX": 0.8894,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 1253.6,
+        "y": 94.5,
+        "width": 54.5,
+        "height": 28.2,
+        "normX": 0.8705,
+        "normY": 0.0945,
+        "normWidth": 0.0378,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "Front"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 5,
+      "durationMs": 77
+    },
+    {
+      "kind": "click",
+      "label": "Top",
+      "startMs": 871,
+      "endMs": 914,
+      "point": {
+        "x": 1227.5,
+        "y": 108.6,
+        "normX": 0.8524,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 1205.4,
+        "y": 94.5,
+        "width": 44.2,
+        "height": 28.2,
+        "normX": 0.8371,
+        "normY": 0.0945,
+        "normWidth": 0.0307,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "Top"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 6,
+      "durationMs": 43
+    },
+    {
+      "kind": "click",
+      "label": "Iso",
+      "startMs": 914,
+      "endMs": 966,
+      "point": {
+        "x": 1181.1,
+        "y": 108.6,
+        "normX": 0.8202,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 1160.9,
+        "y": 94.5,
+        "width": 40.5,
+        "height": 28.2,
+        "normX": 0.8062,
+        "normY": 0.0945,
+        "normWidth": 0.0281,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "Iso"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 7,
+      "durationMs": 52
+    },
+    {
+      "kind": "click",
+      "label": "Persp",
+      "startMs": 966,
+      "endMs": 1015,
+      "point": {
+        "x": 1398.6,
+        "y": 108.6,
+        "normX": 0.9713,
+        "normY": 0.1086
+      },
+      "box": {
+        "x": 1370.2,
+        "y": 94.5,
+        "width": 56.8,
+        "height": 28.2,
+        "normX": 0.9515,
+        "normY": 0.0945,
+        "normWidth": 0.0394,
+        "normHeight": 0.0282
+      },
+      "target": {
+        "tag": "button",
+        "className": "pc-btn pc-tool",
+        "text": "Persp"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 8,
+      "durationMs": 49
+    },
+    {
+      "kind": "screenshot",
+      "label": "03-iso-ortho-view",
+      "startMs": 1022,
+      "endMs": 1132,
+      "data": {
+        "slug": "03-iso-ortho-view",
+        "narrative": "Isometric orthographic projection of the solved Roof Truss.",
+        "imageRelPath": "screenshots/03-03-iso-ortho-view.png",
+        "index": 3
+      },
+      "id": 9,
+      "durationMs": 110
+    },
+    {
+      "kind": "click",
+      "label": "solve",
+      "startMs": 1263,
+      "endMs": 1342,
+      "point": {
+        "x": 946.3,
+        "y": 23.5,
+        "normX": 0.6572,
+        "normY": 0.0235
+      },
+      "box": {
+        "x": 917.5,
+        "y": 11,
+        "width": 57.6,
+        "height": 25,
+        "normX": 0.6372,
+        "normY": 0.011,
+        "normWidth": 0.04,
+        "normHeight": 0.025
+      },
+      "target": {
+        "tag": "button",
+        "id": "solve",
+        "className": "primary",
+        "text": "Solve"
+      },
+      "data": {
+        "button": "left"
+      },
+      "id": 10,
+      "durationMs": 79
+    }
+  ]
+}

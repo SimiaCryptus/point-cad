@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "slug": "01-pointcad-workspace",
+  "title": "Episode 1 — 3D Parametric Sketching & Solver",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:15:50.492Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 1: 3D parametric sketching, tool windows, and camera views",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
+          "imageRelPath": "screenshots/01-01-roof-truss-overview.png",
+          "alt": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
+          "imageRelPath": "screenshots/02-02-solve-dof-panel.png",
+          "alt": "Solve window showing convergence status, residual norm, and degrees-of-freedom report."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Isometric orthographic projection of the solved Roof Truss.",
+          "imageRelPath": "screenshots/03-03-iso-ortho-view.png",
+          "alt": "Isometric orthographic projection of the solved Roof Truss."
+        }
+      ],
+      "durationMs": 1387
+    }
+  ]
+}

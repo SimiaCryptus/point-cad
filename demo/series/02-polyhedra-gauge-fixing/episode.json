@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "slug": "02-polyhedra-gauge-fixing",
+  "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:15:51.876Z",
+  "stats": {
+    "sectionsTotal": 1,
+    "sectionsPassed": 1,
+    "sectionsFailed": 0,
+    "screenshots": 3
+  },
+  "video": null,
+  "timelineRelPath": "timeline.json",
+  "sections": [
+    {
+      "title": "Episode 2: 3D polyhedra solving and rigid-body gauge fixing",
+      "status": "passed",
+      "entries": [
+        {
+          "kind": "screenshot",
+          "text": "Regular Tetrahedron solved with automatic rigid-body gauge fixing.",
+          "imageRelPath": "screenshots/01-01-tetrahedron-gauge-fixed.png",
+          "alt": "Regular Tetrahedron solved with automatic rigid-body gauge fixing."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Regular Octahedron with Variables and Points panels showing the solved free diagonal.",
+          "imageRelPath": "screenshots/02-02-octahedron-variables-points.png",
+          "alt": "Regular Octahedron with Variables and Points panels showing the solved free diagonal."
+        },
+        {
+          "kind": "screenshot",
+          "text": "Orbited 3D view of the solved Regular Octahedron.",
+          "imageRelPath": "screenshots/03-03-octahedron-orbited.png",
+          "alt": "Orbited 3D view of the solved Regular Octahedron."
+        }
+      ],
+      "durationMs": 1325
+    }
+  ]
+}

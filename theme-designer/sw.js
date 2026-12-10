@@ -1,4 +1,4 @@
-const CACHE_NAME = 'themecad-pwa-v10';
+const CACHE_NAME = 'themecad-pwa-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -37,7 +37,12 @@ const ASSETS = [
   './samples/stewart-platform.pcad',
   './samples/delta-robot.pcad',
   './manifest.webmanifest',
-  './icon.svg',
+  './favicon.svg',
+  './favicon-32.png',
+  './apple-touch-icon.png',
+  './icon-192.png',
+  './icon-512.png',
+  './maskable-512.png',
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "projectName": "Point-CAD",
+  "generatedAt": "2026-12-10T09:17:29.385Z",
+  "episodes": [
+    {
+      "slug": "01-pointcad-workspace",
+      "title": "Episode 1 — 3D Parametric Sketching & Solver",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    },
+    {
+      "slug": "02-polyhedra-gauge-fixing",
+      "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    },
+    {
+      "slug": "03-mechanisms-and-inequalities",
+      "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    },
+    {
+      "slug": "04-themecad-colour-solver",
+      "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    },
+    {
+      "slug": "05-dogfooded-themes-and-handoff",
+      "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    },
+    {
+      "slug": "06-scenario-path-interpolation",
+      "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
+      "hasVideo": true,
+      "hasSrt": true,
+      "hasVtt": true,
+      "hasReport": true,
+      "hasManifest": true,
+      "hasTimeline": true
+    }
+  ]
+}

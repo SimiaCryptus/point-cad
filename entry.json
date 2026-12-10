@@ -18,6 +18,7 @@
   "href": "https://pcad.cognotik.com/",
   "readme": "README.md",
   "section": "tools",
+  "thumbnail": "logo.svg",
   "icon": "PC",
   "launchLabel": "Open Point CAD"
 }
