@@ -1,32 +1,32 @@
 1
-00:00:02,866 --> 00:00:18,786
+00:00:02,673 --> 00:00:18,593
 Scenarios define discrete states, but real mechanisms and themes move continuously between them. Point-CAD adaptively refines closed-loop cycles and full all-pairs state grids until every segment is linearly interpolable within tolerance.
 
 2
-00:00:20,447 --> 00:00:31,087
+00:00:20,254 --> 00:00:30,894
 Starting with the Four-Bar Linkage, Cycle mode closes the loop by default — solving not only crank zero to sixty to one hundred twenty, but also the return transition back to start.
 
 3
-00:00:31,702 --> 00:00:42,022
+00:00:31,499 --> 00:00:41,819
 Scrubbing the slider evaluates any point along the closed trajectory in microseconds, including the end-to-start return leg, while Play loops seamlessly with zero jump.
 
 4
-00:00:42,617 --> 00:00:53,017
+00:00:42,397 --> 00:00:52,797
 Switching to All pairs mode solves every pairwise transition across all scenarios at once, turning the discrete scenarios into a complete, linearly mixable state grid.
 
 5
-00:00:53,500 --> 00:01:02,540
+00:00:53,285 --> 00:01:02,325
 Pick any two scenarios in the pair mixer to blend directly between them, or press Random walk to dynamically roam across valid edges of the state grid.
 
 6
-00:01:03,669 --> 00:01:14,469
+00:01:03,432 --> 00:01:14,232
 The exact same closed-loop engine works in perceptual OKLab colour space. Here in ThemeCAD, we refine the dark to light to dark cycle beside the live UI Preview.
 
 7
-00:01:35,621 --> 00:01:45,381
+00:01:34,616 --> 00:01:44,376
 Scrubbing the refined colour cycle morphs every CSS custom property continuously in real time while tracing each token's trajectory through the OKLab solid.
 
 8
-00:01:46,041 --> 00:01:55,561
+00:01:45,038 --> 00:01:54,558
 Closed-loop cycles, all-pairs linear mixing, and random-walk playback turn discrete parametric scenarios into a continuous, verified design space.
 

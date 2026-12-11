@@ -3,7 +3,7 @@
   "slug": "02-polyhedra-gauge-fixing",
   "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T11:48:40.726Z",
+  "generatedAt": "2026-12-10T14:24:39.526Z",
   "stats": {
     "sectionsTotal": 1,
     "sectionsPassed": 1,
@@ -17,7 +17,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 55.4,
+    "durationSec": 55.36,
     "cueCount": 6
   },
   "timelineRelPath": "timeline.json",
@@ -45,7 +45,7 @@
           "alt": "Orbited 3D view of the solved Regular Octahedron."
         }
       ],
-      "durationMs": 54967
+      "durationMs": 54999
     }
   ]
 }

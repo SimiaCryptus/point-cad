@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T12:36:32.592Z",
+  "generatedAt": "2026-12-10T14:30:47.833Z",
   "episodes": [
     {
       "slug": "01-pointcad-workspace",
       "title": "Episode 1 — 3D Parametric Sketching & Solver",
       "duration": "54.8s",
-      "durationSec": 54.8,
+      "durationSec": 54.76,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -21,7 +21,7 @@
       "slug": "02-polyhedra-gauge-fixing",
       "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
       "duration": "55.4s",
-      "durationSec": 55.4,
+      "durationSec": 55.36,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -48,8 +48,8 @@
     {
       "slug": "04-themecad-colour-solver",
       "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
-      "duration": "109.2s",
-      "durationSec": 109.24,
+      "duration": "111.4s",
+      "durationSec": 111.4,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -62,8 +62,8 @@
     {
       "slug": "05-dogfooded-themes-and-handoff",
       "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
-      "duration": "52.8s",
-      "durationSec": 52.76,
+      "duration": "52.9s",
+      "durationSec": 52.88,
       "provider": "elevenlabs",
       "cueCount": 5,
       "hasVideo": true,
@@ -76,8 +76,8 @@
     {
       "slug": "06-scenario-path-interpolation",
       "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
-      "duration": "120.4s",
-      "durationSec": 120.4,
+      "duration": "119.4s",
+      "durationSec": 119.36,
       "provider": "elevenlabs",
       "cueCount": 8,
       "hasVideo": true,

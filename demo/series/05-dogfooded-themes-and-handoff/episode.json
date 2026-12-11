@@ -3,7 +3,7 @@
   "slug": "05-dogfooded-themes-and-handoff",
   "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T11:52:37.530Z",
+  "generatedAt": "2026-12-10T14:28:38.929Z",
   "stats": {
     "sectionsTotal": 1,
     "sectionsPassed": 1,
@@ -17,7 +17,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 52.76,
+    "durationSec": 52.88,
     "cueCount": 5
   },
   "timelineRelPath": "timeline.json",
@@ -51,7 +51,7 @@
           "alt": "Constraints panel verifying perceptual contrast and lightness rules across all themes."
         }
       ],
-      "durationMs": 52356
+      "durationMs": 52456
     }
   ]
 }

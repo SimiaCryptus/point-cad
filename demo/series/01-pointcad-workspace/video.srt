@@ -1,24 +1,24 @@
 1
-00:00:02,832 --> 00:00:10,512
+00:00:02,835 --> 00:00:10,515
 Welcome to Point-CAD, a parametric 3D sketcher where you describe relationships and the solver finds every coordinate.
 
 2
-00:00:11,119 --> 00:00:20,319
+00:00:11,133 --> 00:00:20,333
 Here is the Roof Truss sample: locked beam lengths, a free pitch angle, and a parallel macro, shown alongside live Constraints and Script windows.
 
 3
-00:00:20,787 --> 00:00:27,427
+00:00:20,804 --> 00:00:27,444
 Open the Solve window to inspect the least-squares residual, iteration count, and degrees-of-freedom breakdown.
 
 4
-00:00:28,008 --> 00:00:36,008
+00:00:28,029 --> 00:00:36,029
 Switch between Front, Top, and Isometric projections, or toggle Orthographic view to inspect the geometry from every angle.
 
 5
-00:00:36,611 --> 00:00:43,571
+00:00:36,627 --> 00:00:43,587
 You can also orbit freely in three dimensions and re-run Solve at any time to verify every constraint holds.
 
 6
-00:00:44,032 --> 00:00:49,952
+00:00:44,047 --> 00:00:49,967
 Every window stays in sync with the readable script, so you can design visually or in plain text.
 

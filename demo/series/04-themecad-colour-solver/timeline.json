@@ -3,8 +3,8 @@
   "slug": "04-themecad-colour-solver",
   "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T11:51:40.206Z",
-  "clockOriginEpochMs": 1796903383092,
+  "generatedAt": "2026-12-10T14:27:41.466Z",
+  "clockOriginEpochMs": 1796912742032,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 109240,
-    "rawVideoDurationMs": 108720
+    "durationMs": 111400,
+    "rawVideoDurationMs": 110880
   },
   "segments": {
     "introSplash": {
       "startMs": 2,
-      "endMs": 2492,
-      "durationMs": 2490,
+      "endMs": 2513,
+      "durationMs": 2511,
       "label": "ThemeCAD: Colours in OKLab"
     },
     "gameplay": {
-      "startMs": 2492,
-      "endMs": 104871,
-      "durationMs": 102379,
+      "startMs": 2513,
+      "endMs": 107035,
+      "durationMs": 104522,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 104871,
-      "endMs": 108753,
-      "durationMs": 3882,
+      "startMs": 107035,
+      "endMs": 110921,
+      "durationMs": 3886,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios",
         "status": "passed",
         "startMs": 0,
-        "endMs": 108755,
-        "durationMs": 108820
+        "endMs": 110923,
+        "durationMs": 110991
       }
     ]
   },
@@ -50,16 +50,16 @@
       "kind": "splash_intro",
       "label": "ThemeCAD: Colours in OKLab",
       "startMs": 2,
-      "endMs": 2492,
+      "endMs": 2513,
       "box": {
-        "x": 166.1,
-        "y": 311,
-        "width": 1107.8,
-        "height": 404.3,
-        "normX": 0.1154,
-        "normY": 0.311,
-        "normWidth": 0.7693,
-        "normHeight": 0.4043
+        "x": 165.1,
+        "y": 308.5,
+        "width": 1109.7,
+        "height": 405,
+        "normX": 0.1147,
+        "normY": 0.3085,
+        "normWidth": 0.7706,
+        "normHeight": 0.405
       },
       "data": {
         "badge": "Episode 4",
@@ -74,13 +74,13 @@
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2490
+      "durationMs": 2511
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2839,
-      "endMs": 10759,
+      "startMs": 2879,
+      "endMs": 10799,
       "durationMs": 7920,
       "data": {
         "cueIndex": 1,
@@ -93,8 +93,8 @@
     {
       "kind": "screenshot",
       "label": "themecad-overview",
-      "startMs": 11237,
-      "endMs": 11372,
+      "startMs": 11281,
+      "endMs": 11416,
       "data": {
         "slug": "themecad-overview",
         "narrative": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches.",
@@ -107,8 +107,8 @@
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 11372,
-      "endMs": 20492,
+      "startMs": 11416,
+      "endMs": 20536,
       "durationMs": 9120,
       "data": {
         "cueIndex": 2,
@@ -121,8 +121,8 @@
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 20963,
-      "endMs": 31683,
+      "startMs": 21006,
+      "endMs": 31726,
       "durationMs": 10720,
       "data": {
         "cueIndex": 3,
@@ -135,8 +135,8 @@
     {
       "kind": "click",
       "label": "light",
-      "startMs": 21679,
-      "endMs": 22239,
+      "startMs": 21737,
+      "endMs": 22290,
       "point": {
         "x": 1111.3,
         "y": 162.3,
@@ -160,16 +160,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 20977
+        "glideStartMs": 21019
       },
       "id": 6,
-      "durationMs": 560
+      "durationMs": 553
     },
     {
       "kind": "click",
       "label": "dim",
-      "startMs": 22984,
-      "endMs": 23532,
+      "startMs": 23018,
+      "endMs": 23567,
       "point": {
         "x": 1162.8,
         "y": 162.3,
@@ -193,16 +193,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 22256
+        "glideStartMs": 22302
       },
       "id": 7,
-      "durationMs": 548
+      "durationMs": 549
     },
     {
       "kind": "click",
       "label": "midnight",
-      "startMs": 24269,
-      "endMs": 24813,
+      "startMs": 24312,
+      "endMs": 24859,
       "point": {
         "x": 1228.4,
         "y": 162.3,
@@ -226,16 +226,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 23545
+        "glideStartMs": 23581
       },
       "id": 8,
-      "durationMs": 544
+      "durationMs": 547
     },
     {
       "kind": "click",
       "label": "highContrast",
-      "startMs": 25534,
-      "endMs": 26093,
+      "startMs": 25586,
+      "endMs": 26134,
       "point": {
         "x": 1322,
         "y": 162.3,
@@ -259,16 +259,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 24825
+        "glideStartMs": 24874
       },
       "id": 9,
-      "durationMs": 559
+      "durationMs": 548
     },
     {
       "kind": "click",
       "label": "paper",
-      "startMs": 26830,
-      "endMs": 27379,
+      "startMs": 26877,
+      "endMs": 27421,
       "point": {
         "x": 1062,
         "y": 194.5,
@@ -292,16 +292,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 26110
+        "glideStartMs": 26147
       },
       "id": 10,
-      "durationMs": 549
+      "durationMs": 544
     },
     {
       "kind": "screenshot",
       "label": "themecad-paper-scenario",
-      "startMs": 32165,
-      "endMs": 32307,
+      "startMs": 32208,
+      "endMs": 32374,
       "data": {
         "slug": "themecad-paper-scenario",
         "narrative": "Swatches and live UI Preview updated to the solved Paper theme scenario.",
@@ -309,13 +309,13 @@
         "index": 2
       },
       "id": 11,
-      "durationMs": 142
+      "durationMs": 166
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 32307,
-      "endMs": 40147,
+      "startMs": 32374,
+      "endMs": 40214,
       "durationMs": 7840,
       "data": {
         "cueIndex": 4,
@@ -328,8 +328,8 @@
     {
       "kind": "click",
       "label": "dark",
-      "startMs": 33046,
-      "endMs": 33489,
+      "startMs": 33109,
+      "endMs": 33563,
       "point": {
         "x": 1057.8,
         "y": 162.3,
@@ -353,16 +353,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 32319
+        "glideStartMs": 32391
       },
       "id": 13,
-      "durationMs": 443
+      "durationMs": 454
     },
     {
       "kind": "click",
       "label": "Solve themes",
-      "startMs": 34223,
-      "endMs": 90331,
+      "startMs": 34317,
+      "endMs": 92504,
       "point": {
         "x": 597.3,
         "y": 23.5,
@@ -386,16 +386,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 33489
+        "glideStartMs": 33563
       },
       "id": 14,
-      "durationMs": 56108
+      "durationMs": 58187
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 90331,
-      "endMs": 97531,
+      "startMs": 92504,
+      "endMs": 99704,
       "durationMs": 7200,
       "data": {
         "cueIndex": 5,
@@ -408,8 +408,8 @@
     {
       "kind": "screenshot",
       "label": "themecad-oklab-orbit",
-      "startMs": 98011,
-      "endMs": 98152,
+      "startMs": 100186,
+      "endMs": 100319,
       "data": {
         "slug": "themecad-oklab-orbit",
         "narrative": "Orbited 3D OKLab colour space with solved dark theme tokens.",
@@ -417,13 +417,13 @@
         "index": 3
       },
       "id": 16,
-      "durationMs": 141
+      "durationMs": 133
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 98152,
-      "endMs": 104392,
+      "startMs": 100320,
+      "endMs": 106560,
       "durationMs": 6240,
       "data": {
         "cueIndex": 6,
@@ -436,8 +436,8 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 104871,
-      "endMs": 108753,
+      "startMs": 107035,
+      "endMs": 110921,
       "box": {
         "x": 168.4,
         "y": 276.8,
@@ -465,7 +465,7 @@
         }
       },
       "id": 18,
-      "durationMs": 3882
+      "durationMs": 3886
     }
   ]
 }
