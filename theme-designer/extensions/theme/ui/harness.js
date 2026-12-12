@@ -14,6 +14,9 @@ import {
   themeMetadata,
 } from '../themes.js';
 import { isThemeModuleSource, normalizeThemeModule, THEME_JS_MIMES } from '../theme-module.js';
+import { createLogger } from '../../../ui/logger.js';
+
+const logger = createLogger('harness');
 
 export const EXPORTS = [
   'js',
@@ -46,7 +49,7 @@ export function parseHarness(text) {
     return asPayload(JSON.parse(m ? m[1] : src));
   } catch (err) {
     if (m) {
-      console.error('Failed to parse harness JSON payload from theme-doc script block:', err);
+      logger.error('Failed to parse harness JSON payload from theme-doc script block', err);
     }
     return null;
   }
@@ -59,7 +62,7 @@ export function readEmbeddedDoc(scope = document) {
   try {
     return asPayload(JSON.parse(el.textContent || '{}'));
   } catch (err) {
-    console.error('Failed to parse embedded document from #theme-doc script tag:', err);
+    logger.error('Failed to parse embedded document from #theme-doc script tag', err);
     return null;
   }
 }
@@ -79,7 +82,7 @@ export function applyPayload(el, payload) {
     if (proj) document.title = `${proj} — Theme-CAD`;
     return res;
   } catch (err) {
-    console.error('Failed to apply harness payload:', err);
+    logger.error('Failed to apply harness payload', err);
     throw err;
   }
 }
@@ -106,7 +109,7 @@ export function resolveUrlParam(search = typeof location !== 'undefined' ? locat
       return trimmed;
     }
   } catch (err) {
-    console.error('Failed to parse URL parameters:', err);
+    logger.error('Failed to parse URL parameters', err);
   }
   return null;
 }
@@ -138,10 +141,10 @@ export async function resolveSketchTemplates(
         patch.html = await resp.text();
         loaded.html = htmlPath;
       } else {
-        console.warn(`Template HTML fetch returned ${resp.status} for "${u}"`);
+        logger.warn(`Template HTML fetch returned ${resp.status} for "${u}"`);
       }
     } catch (err) {
-      console.warn(`Could not fetch template HTML "${u}":`, err);
+      logger.warn(`Could not fetch template HTML "${u}"`, err);
     }
   }
   if (cssPath) {
@@ -152,10 +155,10 @@ export async function resolveSketchTemplates(
         patch.css = await resp.text();
         loaded.css = cssPath;
       } else {
-        console.warn(`Template CSS fetch returned ${resp.status} for "${u}"`);
+        logger.warn(`Template CSS fetch returned ${resp.status} for "${u}"`);
       }
     } catch (err) {
-      console.warn(`Could not fetch template CSS "${u}":`, err);
+      logger.warn(`Could not fetch template CSS "${u}"`, err);
     }
   }
   if (Object.keys(patch).length > 0) {
@@ -312,11 +315,11 @@ export async function bootHarness(elOrOpts, opts = {}) {
           .join(' · ')
       : '';
     const msg = `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} ${per}`;
-    console.log(msg, r);
+    logger.info(msg, { converged: r.converged, iterations: r.iterations, residualNorm: r.residualNorm });
     say(msg);
   });
   el.addEventListener('pointcad:error', (e) => {
-    console.error(`Point-CAD error [${e.detail?.kind}]:`, e.detail?.detail);
+    logger.error(`Point-CAD error [${e.detail?.kind}]`, e.detail?.detail);
     say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`);
   });
   const urlTarget = resolveUrlParam();
@@ -506,7 +509,7 @@ export async function bootHarness(elOrOpts, opts = {}) {
   });
   const readyMsg =
     'ready — edit constraints in Script, preview live with referenced templates, solve, and export CSS / .pcad';
-  console.log(readyMsg);
+  logger.info(readyMsg);
   say(readyMsg);
   return {
     element: el,

@@ -7,6 +7,7 @@ const ASSETS = [
   './ui-tokens.css',
   './ui-themes.js',
   './ui-theme-switcher.js',
+  './ui/logger.js',
   './theme.tcad',
   './preview.html',
   './preview.css',

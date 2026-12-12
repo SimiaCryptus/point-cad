@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Point CAD — Host Page Embedding Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+
+    :root[data-host-theme='light'] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 system-ui, -apple-system, sans-serif;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font: inherit;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    point-cad {
+      display: block;
+      width: 100%;
+      height: 380px;
+    }
+
+    .status {
+      margin: 0;
+      padding: 8px 14px;
+      font: 12px/1.4 ui-monospace, Menlo, Consolas, monospace;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>Point CAD — Standalone Embedding Demo</h1>
+      <p>Two independent <code>&lt;point-cad&gt;</code> instances mounted on a plain host page with host-driven theme switching and event readback.</p>
+    </div>
+    <div class="controls">
+      <button type="button" id="toggle-theme">Switch to Light Theme</button>
+      <button type="button" id="solve-all">Solve Both</button>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>Instance 1 — Equilateral Triangle</h2>
+        <button type="button" data-solve="cad-triangle">Solve</button>
+      </div>
+      <point-cad id="cad-triangle" theme="dark" panels="variables,points,constraints,solve" open="solve"></point-cad>
+      <pre class="status" id="status-triangle">Loading…</pre>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Instance 2 — 3D Tetrahedron</h2>
+        <button type="button" data-solve="cad-tetra">Solve</button>
+      </div>
+      <point-cad id="cad-tetra" theme="dark" panels="points,constraints,script,solve" open="constraints"></point-cad>
+      <pre class="status" id="status-tetra">Loading…</pre>
+    </section>
+  </main>
+
+  <script type="module">
+    import '../theme-designer/index.js';
+
+    const TRIANGLE_SCRIPT = `
+      space euclidean3
+      units mm deg
+      var side = 80 locked
+      point A at (-40, 0, 0) fixed
+      point B at (40, 0, 0) fixed
+      point C at (0, 50, 0)
+      distance A C = side
+      distance B C = side
+      solver gauss-newton iterations 200 tolerance 1e-7 frame none
+    `;
+
+    const TETRA_SCRIPT = `
+      space euclidean3
+      units mm deg
+      var edge = 60 locked
+      point A at (0, 0, 0) fixed
+      point B at (60, 0, 0) fixed
+      point C at (30, 50, 0)
+      point D at (30, 20, 45)
+      distance A B = edge
+      distance A C = edge
+      distance B C = edge
+      distance A D = edge
+      distance B D = edge
+      distance C D = edge
+      solver gauss-newton iterations 200 tolerance 1e-7 frame auto
+    `;
+
+    await customElements.whenDefined('point-cad');
+
+    const instances = [
+      { el: document.getElementById('cad-triangle'), status: document.getElementById('status-triangle'), script: TRIANGLE_SCRIPT },
+      { el: document.getElementById('cad-tetra'), status: document.getElementById('status-tetra'), script: TETRA_SCRIPT },
+    ];
+
+    for (const item of instances) {
+      item.el.addEventListener('pointcad:solve', (e) => {
+        const r = e.detail.result;
+        const pts = Object.entries(r.points)
+          .map(([id, coords]) => `${id}:(${coords.map((v) => v.toFixed(1)).join(', ')})`)
+          .join('  ');
+        item.status.textContent = `converged=${r.converged} iter=${r.iterations} residual=${r.residualNorm.toExponential(2)}\n${pts}`;
+      });
+      item.el.addEventListener('pointcad:error', (e) => {
+        item.status.textContent = `error [${e.detail?.kind}]: ${JSON.stringify(e.detail?.detail)}`;
+      });
+      item.el.fromScript(item.script);
+      item.el.solve();
+    }
+
+    document.querySelectorAll('[data-solve]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById(btn.dataset.solve)?.solve();
+      });
+    });
+
+    document.getElementById('solve-all').addEventListener('click', () => {
+      for (const item of instances) item.el.solve();
+    });
+
+    let currentTheme = 'dark';
+    const themeBtn = document.getElementById('toggle-theme');
+    themeBtn.addEventListener('click', () => {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-host-theme', currentTheme);
+      for (const item of instances) item.el.setAttribute('theme', currentTheme);
+      themeBtn.textContent = currentTheme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme';
+    });
+  </script>
+</body>
+
+</html>

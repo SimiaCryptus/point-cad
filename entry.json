@@ -1,7 +1,7 @@
 {
     "id": "pointcad",
     "title": "Point CAD",
-    "pitch": "Embeddable parametric 3D point-structure sketcher: labeled points driven by named variables and distance/angle constraints, solved on demand with a pluggable Gauss-Newton solver. Worlds can be built in the 3D viewport or written in PCS, a tiny declarative script language that doubles as the .pcad file format. Ships with Theme CAD, a constraint-based colour theme designer built on the same core.",
+    "description": "Constraint-based 3D point sketcher and OKLab colour theme designer solved on demand with a damped Gauss-Newton solver, declarative .pcad/.tcad DSL, and embeddable <point-cad> web component.",
     "tags": [
         "cad",
         "3d",
@@ -9,16 +9,17 @@
         "constraints",
         "solver",
         "parametric",
-        "dsl",
-        "web-component",
-        "theme-design"
+        "theme-design",
+        "pwa"
     ],
     "category": "tool",
     "href": "https://pcad.cognotik.com/",
-    "readme": "README.md",
+    "readme": "COGNOTIK.md",
     "demo": "demo/series/index.html",
     "video": "demo/demo.mp4",
     "thumbnail": "logo.svg",
+    "author": "SimiaCryptus",
+    "license": "Apache-2.0",
     "section": "tools",
     "icon": "PC",
     "launchLabel": "Open Point CAD"

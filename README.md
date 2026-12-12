@@ -1,213 +1,111 @@
-# Point CAD
+# Point CAD & Theme CAD
 
-_Describe a shape by its relationships. Let the computer find the coordinates._
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](./LICENSE)
+[![Live App](https://img.shields.io/badge/Live-pcad.cognotik.com-0ea5e9)](https://pcad.cognotik.com/)
 
-Point CAD is a small, browser-based design tool. You do not draw a shape directly. You
-describe it: these two points are 5 units apart, this angle is a right angle, this point
-lies halfway between those two. Point CAD then finds positions for every point that satisfy
-your description as closely as possible.
-
-If you have used a spreadsheet, the idea will feel familiar. You write the rules, and the
-numbers follow. Change a rule, and everything that depends on it updates.
+Zero-dependency parametric 3D point-structure sketcher and perceptual OKLab colour theme designer powered by a damped Gauss-Newton / Levenberg-Marquardt constraint solver, a declarative `.pcad` / `.tcad` DSL, an embeddable `<point-cad>` Web Component, and Node.js CLIs.
 
 ---
 
-## A little background
+## Architecture Overview
 
-The idea of drawing with constraints is almost as old as computer graphics. In 1963 Ivan
-Sutherland built **Sketchpad**, one of the first interactive drawing programs. It already let
-users say "make these lines parallel" or "keep this length fixed" and have the machine work
-out the rest. The idea later moved into engineering software. Today's mechanical CAD packages
-are built around "parametric sketches", where dimensions and relationships drive the
-geometry, rather than the other way round.
-
-Those tools are powerful. They are also large, specialised and focused on manufacturing.
-Point CAD keeps only the core of the idea:
-
-- a set of **points**,
-- a set of **measurements** you care about, and
-- a **solver** that moves the points until the measurements come out right.
-
-Because the core is so small, it is easy to see what is happening. It is also easy to apply
-the same machinery to things that are not mechanical parts at all, such as colour palettes
-(see [Beyond geometry](#beyond-geometry-colour-themes) below).
-
----
-
-## The theory, in plain terms
-
-### Points, variables and measures
-
-A **point** is a location in space. In the default geometric space, a point is a position in
-3D. A **variable** is a named number you can reuse, such as `width` or `wall`. A variable can
-be fixed, or you can leave it free and let the solver choose its value.
-
-A **measure** is anything you can compute from points: a distance, an angle, a midpoint, an
-area, or whether a set of points lie on a line. Some measures produce a single number. Others
-produce several numbers at once. For example, one statement can lock a group of points into a
-rigid arrangement.
-
-### Constraints are targets
-
-A **constraint** pairs a measure with a target:
-
-- _equal to_: "the distance from A to B is 10"
-- _at least_: "the gap between these two must be ≥ 2"
-- _at most_: "this angle must be ≤ 90°"
-
-For each constraint, Point CAD calculates how far the current design is from the target. This
-error is called the _residual_. An equality constraint is unhappy whenever its measure is off
-in either direction. An inequality constraint is completely happy anywhere on the allowed side
-and only complains when you cross the line. This makes it easy to express design limits
-("no smaller than…") alongside exact requirements.
-
-### Solving is careful compromise
-
-The solver adjusts all the free points and variables together to make the total error as
-small as possible. This approach is called _least squares_. When your description is
-consistent, the error falls to zero and every constraint is met exactly. When it is not, for
-example if you ask for a triangle with sides 1, 1 and 10, you still get the closest possible
-design, and Point CAD shows you which constraints are pulling against each other.
-
-The solver starts from **seeds**: the positions the points have before solving. Many
-descriptions have more than one valid answer. A triangle can be "flipped", for instance. The
-seeds decide which answer you end up with. Dragging a point to a new place before you solve is
-a natural way to choose between those answers.
-
-### Degrees of freedom: what's still loose?
-
-Every free coordinate is a _degree of freedom_. Every constraint uses up some of them. After a
-solve, Point CAD reports what remains:
-
-- **Fully constrained**: the description pins the shape down completely.
-- **Under-constrained (slack)**: some part of the design can still move without breaking any
-  rule. This is often a sign that you forgot a dimension.
-- **Over-constrained / conflicting**: there are more rules than freedoms, and they disagree.
-
-### Ignoring "where" and "which way round"
-
-There is one subtle point. A square of side 10 is the same square wherever it sits and however
-it is turned. A naïve solver would report "the whole shape can still slide and spin" as slack,
-even though nothing is actually wrong.
-
-By default, Point CAD takes care of this for you. When you have not anchored the design (no
-points fixed, or only one), the solver:
-
-1. moves the finished shape so it is centred on the origin, and
-2. turns it to line up with its natural axes, keeping its longest direction along a main axis.
-
-These "move and spin" freedoms are reported as **gauge-fixed**, which means "settled by
-convention". They are not counted as missing constraints. If you fix exactly one point, that
-point becomes the pivot. The **Center** button applies the same tidy-up to your seeds before
-you solve. If you would rather keep the raw solver output, you can turn this behaviour off.
+```text
+point-cad/
+├── theme-designer/
+│   ├── core/               # Space-agnostic model, problem builder, Gauss-Newton solver, scenario interpolation
+│   ├── lang/               # PCS (.pcad / .tcad) lexer, parser, macro expander, emitter, command runner
+│   ├── ui/                 # <point-cad> custom element, 3D canvas viewport, floating tool panels, logger
+│   ├── extensions/theme/   # OKLab colour space, WCAG/APCA/gamut constraints, CSS/tokens/manifest emitters, PWA harness
+│   ├── samples/            # 25+ 3D mechanism/polyhedra (.pcad) and palette (.tcad) sketches
+│   ├── cli.mjs             # ThemeCAD CLI source (bundled to themecad.mjs)
+│   └── pointcad-cli.mjs    # Point-CAD CLI source (bundled to pointcad.mjs)
+├── scripts/
+│   ├── build-cli.mjs       # Zero-dep single-file ESM bundler for themecad.mjs & pointcad.mjs
+│   ├── build-docs.mjs      # Markdown -> static HTML doc generator
+│   └── check.mjs           # Fail-at-end local + CI quality gate
+├── docs/                   # Model, format, and embedding specifications
+├── examples/               # Standalone host-page embedding demo (embed.html)
+├── test/                   # Node built-in unit test suite
+└── e2e/                    # @cognotik/e2e-demo-kit Playwright narrated demos
+```
 
 ---
 
-## The interface
+## Quickstart
 
-Point CAD is a single 3D viewport with a set of floating tool windows on top of it.
+Requires **Node.js >= 22.0.0** (zero runtime dependencies).
 
-### The viewport
+```bash
+# Run unit tests (core solver, parser, OKLab theme extension, logger, interpolation)
+npm test
 
-The viewport shows your points and the relationships between them. You can look around in
-several ways:
+# Run the full local quality gate (tests + CLI bundle + ThemeCAD strict check + docs build + manifest check)
+npm run check
 
-- **Orbit** by dragging. The view turns like a turntable and does not flip upside down.
-- **Zoom** with the mouse wheel. The zoom moves towards whatever is under the cursor.
-  Ctrl-drag moves the camera in and out smoothly.
-- **Pan and pinch** on touch screens.
-- **Keyboard**: the arrow keys orbit, `+` and `−` zoom, `F` frames the model, and `R` resets
-  the view. Number keys jump to standard views (front, side, top, and so on), like in many
-  3D programs.
-- **Axis gizmo**: click an axis in the small corner indicator to look straight along it.
-- **Double-click** a point to focus on it, or double-click empty space to fit everything in
-  view.
+# Individual build steps
+npm run build:cli       # Bundle theme-designer/themecad.mjs and theme-designer/pointcad.mjs
+npm run build:theme     # Solve UI ThemeCAD palette with --strict
+npm run build:docs      # Render Markdown docs to static HTML in theme-designer/
 
-### The tool windows
-
-Each part of the workflow has its own window. A button on the toolbar shows or hides each
-window. You can drag and resize the windows anywhere over the viewport, so you can keep open
-only what you need.
-
-| Window          | What it's for                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| **Variables**   | Named numbers. Fix them, or leave them free for the solver to choose.                      |
-| **Points**      | Every point, its seed position, and whether it is fixed or free.                           |
-| **Constraints** | The rules: each measure, its target, and how well it is met right now.                     |
-| **Script**      | The whole design as short, readable text. Edit it directly if you prefer typing.           |
-| **Solve**       | Run the solver. See the remaining error, the degrees-of-freedom report, and any conflicts. |
-
-The Script window and the other windows show the same design in two forms. Some people like to
-build a model by clicking, and others by writing lines such as "distance A B = 10". Point CAD
-supports both, and you can switch between them at any time.
+# Serve locally for development
+npx http-server theme-designer -p 8080
+```
 
 ---
 
-## Beyond geometry: colour themes
+## Library & CLI Usage
 
-Nothing in the theory above requires a "point" to be a position in physical space. A point
-only needs to be somewhere you can measure things. **A colour is a point too.** Its
-coordinates are lightness, chroma and hue, and the "distance" between two colours can be their
-contrast or how different they look.
+### Embeddable `<point-cad>` Web Component
 
-Point CAD includes a **theme designer** built on exactly this idea. Instead of choosing colours
-one by one, you describe the relationships a good palette needs:
+```html
+<script type="module" src="./theme-designer/index.js"></script>
+<point-cad src="./theme-designer/samples/tetrahedron.pcad" open="constraints,solve"></point-cad>
+```
 
-- "body text must have at least this much contrast against the background"
-- "these three accent colours should be evenly spaced in hue"
-- "the hover state is slightly lighter than the normal state"
+### Programmatic ESM API
 
-The solver then finds colours that satisfy all of these rules together.
+```js
+import { registry, buildProblem, gaussNewtonSolver } from './theme-designer/core/index.js';
+import { parse } from './theme-designer/lang/index.js';
 
-The theme designer also supports **scenarios**. A typical example is a light theme and a dark
-theme that share some values (a brand hue, for instance) but differ in others. You describe
-both scenarios, mark which values they share, and solve them together, so the two themes stay
-consistent with each other. You can then switch between scenarios to inspect each one.
+const { sketch } = parse(`
+  space euclidean3
+  point A at (0, 0, 0) fixed
+  point B at (10, 0, 0)
+  distance A B = 25
+`, { registry });
 
-This is the main reason the project is interesting. One small, understandable engine, "points
-plus measured relationships plus a solver", turns out to fit problems that look completely
-different from each other.
+const problem = buildProblem(sketch, registry);
+const result = gaussNewtonSolver.solve(problem);
+console.log(result.converged, result.residualNorm);
+```
 
----
+### Node.js CLIs
 
-## Why it's interesting
+```bash
+# Solve a ThemeCAD palette and emit CSS + manifest + tokens
+node theme-designer/themecad.mjs solve theme-designer/ui-theme.themecad.js --strict --json
 
-- **Intent, not coordinates.** You record _why_ a design looks the way it does. Edit one
-  dimension and the rest of the design adjusts to match, instead of breaking.
-- **Honest feedback.** The tool does not just fail silently. It tells you what is still loose,
-  what is fixed by convention, and which of your rules disagree.
-- **Inequalities as first-class rules.** Real design is full of limits, such as "at least
-  this much contrast" or "no closer than that". Point CAD treats these limits as rules just as
-  important as exact values.
-- **Small enough to understand.** There is no hidden feature tree and no huge menu system. You
-  can learn the whole model in an afternoon.
-- **Not just shapes.** The same approach works for colour, and could in principle work for any
-  space where you can measure things.
+# Solve a 3D Point-CAD sketch
+node theme-designer/pointcad.mjs solve theme-designer/samples/four-bar.pcad --json
+```
 
 ---
 
-## Who might find it useful
+## Documentation
 
-- **Designers** who want layouts, diagrams or palettes that follow clear rules, and who want
-  those rules to keep working when something changes.
-- **Accessibility-minded teams** who need colour themes that meet contrast targets in both
-  light and dark modes, without endless manual adjustment.
-- **Teachers and students** in geometry, design or engineering. Point CAD shows ideas like
-  degrees of freedom, over-constraint and "best-fit" solutions in a direct, visual way.
-- **Makers and hobbyists** who want to sketch a mechanism or a piece of furniture from its
-  dimensions before committing to a full CAD package.
-- **Anyone curious** about how parametric CAD works underneath, and what else the same idea
-  can do.
+- **End-User Overview**: [`COGNOTIK.md`](./COGNOTIK.md)
+- **Constraint Model & Solver Specification**: [`docs/model.md`](./docs/model.md)
+- **File & Language Format Specification (`.pcad` / `.tcad` / `.themecad.js`)**: [`docs/format.md`](./docs/format.md)
+- **Embedding & Integration Guide**: [`docs/embedding.md`](./docs/embedding.md) · Live demo: [`examples/embed.html`](./examples/embed.html)
+- **Detailed Language & CLI References**:
+  - [`theme-designer/pointcad-language.md`](./theme-designer/pointcad-language.md) (Core PCS)
+  - [`theme-designer/language.md`](./theme-designer/language.md) (ThemeCAD OKLab extension)
+  - [`theme-designer/pointcad-cli.md`](./theme-designer/pointcad-cli.md) (Point-CAD CLI)
+  - [`theme-designer/onboarding.md`](./theme-designer/onboarding.md) (ThemeCAD Onboarding & CLI)
 
 ---
 
-## Where it's heading
+## License
 
-Ideas under consideration include:
-
-- remembering your window layout between visits,
-- smoother, inertia-based orbiting,
-- a "stay close to my seeds" alignment option, which sits between the automatic tidy-up and
-  none at all,
-- for colour work: shared values between measures, repeated patterns, importing existing design
-  tokens, wide-gamut (Display-P3) colour, and checks for colour-vision deficiency.
+Licensed under the [Apache License 2.0](./LICENSE).
