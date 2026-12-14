@@ -92,13 +92,31 @@ export function createSolvePanel(ctx) {
       type: 'button',
       onclick: () => {
         try {
-          ctx.solve();
+          if (ctx.solving) ctx.cancelSolve();
+          else ctx.solveAsync();
         } catch (err) {
           console.error('Failed to execute sketch solver:', err);
         }
       },
     },
     'Solve'
+  );
+  const solveAllBtn = h(
+    'button',
+    {
+      class: 'pc-btn',
+      type: 'button',
+      hidden: true,
+      title: 'Solve all scenarios simultaneously in one stacked problem',
+      onclick: () => {
+        try {
+          ctx.solveAsync({ scenarios: 'all' });
+        } catch (err) {
+          console.error('Failed to execute multi-scenario solver:', err);
+        }
+      },
+    },
+    'Solve all'
   );
   const resetBtn = h(
     'button',
@@ -137,7 +155,7 @@ export function createSolvePanel(ctx) {
   const body = h(
     'div',
     {},
-    h('div', { class: 'pc-row' }, solveBtn, resetBtn, adoptBtn),
+    h('div', { class: 'pc-row' }, solveBtn, solveAllBtn, resetBtn, adoptBtn),
     scenRow,
     h('div', { class: 'pc-row' }, h('label', {}, 'Method'), methodSel),
     h(
@@ -174,21 +192,35 @@ export function createSolvePanel(ctx) {
       tolIn.value = sk.solver.tolerance;
       objIn.value = sk.solver.objectiveScale ?? 0.001;
       frameChk.checked = (sk.solver.frame ?? 'auto') !== 'none';
+      const solving = !!ctx.solving;
+      const scens = sk.scenarios ?? [];
+      const active = ctx.activeScenario ?? scens[0]?.id ?? null;
+      const solvedSet = new Set(ctx.solvedScenarios ?? []);
+      solveBtn.textContent = solving ? 'Cancel' : 'Solve';
+      solveBtn.title = solving
+        ? 'Cancel the running solve'
+        : scens.length
+          ? `Solve current scenario (${active})`
+          : 'Solve the sketch';
+      solveAllBtn.hidden = scens.length < 2;
+      solveAllBtn.disabled = solving;
       for (const i of [methodSel, iterIn, tolIn, objIn, frameChk, centerBtn, resetBtn, adoptBtn])
-        i.disabled = ro;
-      adoptBtn.disabled = ro || !sk.points.some((p) => p.solved);
-      centerBtn.disabled = ro || sk.points.filter((p) => p.fixed).length > 1 || !sk.points.length;
-      const active = ctx.activeScenario ?? null;
-      scenRow.hidden = !(sk.scenarios ?? []).length;
+        i.disabled = ro || solving;
+      adoptBtn.disabled = ro || solving || !sk.points.some((p) => p.solved);
+      centerBtn.disabled =
+        ro || solving || sk.points.filter((p) => p.fixed).length > 1 || !sk.points.length;
+      scenRow.hidden = !scens.length;
       scenRow.replaceChildren(
         h('label', {}, 'Scenario'),
-        ...(sk.scenarios ?? []).map((s) =>
+        ...scens.map((s) =>
           h(
             'button',
             {
               class: `pc-btn pc-tool${s.id === active ? ' pc-active' : ''}`,
               type: 'button',
-              title: `Show the '${s.id}' solution`,
+              title: solvedSet.has(s.id)
+                ? `Show the '${s.id}' solution (solved)`
+                : `Switch to '${s.id}'`,
               onclick: () => {
                 try {
                   ctx.setActiveScenario(s.id);

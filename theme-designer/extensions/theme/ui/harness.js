@@ -485,12 +485,12 @@ export async function bootHarness(elOrOpts, opts = {}) {
     btn.addEventListener('click', pickFile);
   for (const btn of scope.querySelectorAll('[data-action="solve"]')) {
     btn.addEventListener('click', () => {
-      try {
-        el.solve();
-      } catch (err) {
-        console.error('Solve action threw exception:', err);
-        /* reported through pointcad:error */
-      }
+      el.solveAsync({ scenarios: 'all' }).catch((err) => {
+        if (err?.name !== 'AbortError') {
+          console.error('Solve action threw exception:', err);
+          /* reported through pointcad:error */
+        }
+      });
     });
   }
   // drop a saved harness / .pcad / .json anywhere on the element

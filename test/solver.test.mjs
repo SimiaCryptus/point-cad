@@ -120,4 +120,45 @@ describe('core linear algebra & solver', () => {
     assert.equal(reparsed.ok, true, JSON.stringify(reparsed.errors));
     assert.equal(reparsed.sketch.points.length, 2);
   });
+
+  it('solveAsync matches synchronous solve, reports progress, and supports AbortSignal', async () => {
+    const src = `
+      space euclidean3
+      units mm deg
+      point A at (0, 0, 0) fixed
+      point B at (30, 0, 0) fixed
+      point C at (15, 35, 0)
+      distance A C = 40
+      distance B C = 50
+      angle B A C = 90
+      solver gauss-newton iterations 200 tolerance 1e-7 frame none
+    `;
+    const parsedSync = parse(src, { registry });
+    const parsedAsync = parse(src, { registry });
+    const probSync = buildProblem(parsedSync.sketch, registry);
+    const probAsync = buildProblem(parsedAsync.sketch, registry);
+
+    const syncRes = gaussNewtonSolver.solve(probSync, { maxIterations: 200, tolerance: 1e-7 });
+    const progressEvents = [];
+    const asyncRes = await gaussNewtonSolver.solveAsync(probAsync, {
+      maxIterations: 200,
+      tolerance: 1e-7,
+      yieldIntervalMs: 0,
+      onProgress: (p) => progressEvents.push(p),
+    });
+
+    assert.equal(asyncRes.converged, true);
+    assert.equal(asyncRes.iterations, syncRes.iterations);
+    assert.ok(Math.abs(asyncRes.residualNorm - syncRes.residualNorm) < 1e-12);
+    assert.ok(progressEvents.length >= 2);
+    assert.equal(progressEvents[0].iteration, 0);
+    assert.equal(progressEvents[progressEvents.length - 1].iteration, asyncRes.iterations);
+
+    const ctrl = new AbortController();
+    ctrl.abort();
+    await assert.rejects(
+      () => gaussNewtonSolver.solveAsync(probAsync, { signal: ctrl.signal }),
+      (err) => err?.name === 'AbortError'
+    );
+  });
 });

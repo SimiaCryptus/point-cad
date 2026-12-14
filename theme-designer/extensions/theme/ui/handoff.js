@@ -560,12 +560,11 @@ export function createHandoffPanel(ctx) {
         'Solve themes',
         'Solve the palette over every theme',
         () => {
-          try {
-            ctx.solve();
-          } catch (e) {
+          ctx.solveAsync({ scenarios: 'all' }).catch((e) => {
+            if (e?.name === 'AbortError') return;
             console.error('[handoff] Theme solve failed:', e);
             status.textContent = `Solve error: ${e.message}`;
-          }
+          });
         },
         'pc-primary'
       ),

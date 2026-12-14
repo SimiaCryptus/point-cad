@@ -130,151 +130,233 @@ function rigidBodyDof(problem) {
   return S * per;
 }
 
+function initSolveState(problem, options = {}) {
+  const maxIterations = options.maxIterations ?? 200;
+  const tolerance = options.tolerance ?? 1e-6;
+  const n = problem.n;
+  const m = problem.m;
+  const x = Float64Array.from(problem.x0);
+  const r = problem.residuals(x);
+  const cost = sq(r);
+  const lambda = options.lambda ?? 1e-3;
+  const hasObjective = problem.terms.some((t) => !t.isEquality);
+
+  const eqNorm = (res) => {
+    let s = 0;
+    for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
+    return Math.sqrt(s);
+  };
+
+  return {
+    problem,
+    maxIterations,
+    tolerance,
+    n,
+    m,
+    x,
+    r,
+    cost,
+    lambda,
+    iterations: 0,
+    stalled: false,
+    hasObjective,
+    eqNorm,
+    satisfied() {
+      return eqNorm(this.r) < tolerance && !hasObjective;
+    },
+    canContinue() {
+      return n > 0 && m > 0 && this.iterations < maxIterations && !this.stalled && !this.satisfied();
+    },
+  };
+}
+
+function stepSolveState(state) {
+  const { problem, n, m } = state;
+  state.iterations++;
+  const J = jacobian(problem, state.x);
+  const { JtJ, Jtr } = normalEquations(J, state.r, m, n);
+  let accepted = false;
+  for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
+    const A = Float64Array.from(JtJ);
+    for (let i = 0; i < n; i++) A[i * n + i] += state.lambda * Math.max(JtJ[i * n + i], 1e-9);
+    const delta = solveLinear(
+      A,
+      Jtr.map((v) => -v),
+      n
+    );
+    if (!delta) {
+      state.lambda *= 10;
+      continue;
+    }
+    const xn = Float64Array.from(state.x);
+    for (let i = 0; i < n; i++) xn[i] += delta[i];
+    problem.normalize(xn);
+    const rn = problem.residuals(xn);
+    const cn = sq(rn);
+    if (cn <= state.cost) {
+      const decrease = state.cost - cn;
+      const stepNorm = Math.sqrt(sq(delta));
+      state.x = xn;
+      state.r = rn;
+      state.cost = cn;
+      state.lambda = Math.max(state.lambda / 3, 1e-12);
+      accepted = true;
+      if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(state.x))) || decrease < 1e-16 * (1 + state.cost))
+        state.stalled = true;
+    } else {
+      state.lambda *= 4;
+    }
+  }
+  if (!accepted) state.stalled = true;
+}
+
+function finalizeSolveState(state, solverId) {
+  const { problem, n, m, tolerance, hasObjective, eqNorm } = state;
+  let { x, r, cost } = state;
+
+  // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
+  // Re-centre and align it so the free frame is deterministic and is not
+  // mistaken for under-constraint. Residuals are invariant, but recompute
+  // them anyway so the report matches the reported positions exactly.
+  const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
+  if (gaugeFixed) {
+    r = problem.residuals(x);
+    cost = sq(r);
+  }
+
+  const residualNorm = Math.sqrt(cost);
+  const equalityNorm = eqNorm(r);
+  const converged = equalityNorm < tolerance;
+
+  const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
+  const rank = matrixRank(Jfinal, m, n);
+  const total = Math.max(0, n - rank);
+  const rigid = Math.min(rigidBodyDof(problem), total);
+
+  problem.apply(x);
+
+  const ms = problem.measures(x);
+  const perConstraint = problem.terms.map((t, i) => {
+    const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
+    const target = t.targetFn ? t.targetFn(x) : null;
+    let residual = null;
+    if (t.isEquality) {
+      const res = comps.map((mm) => t.residualOf(mm, x));
+      residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
+    }
+    let weighted = r[t.row];
+    if (t.size > 1) {
+      let s = 0;
+      for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
+      weighted = Math.sqrt(s);
+    }
+    return {
+      id: t.constraint.id,
+      type: t.constraint.type,
+      points: t.constraint.points.slice(),
+      scenario: t.scenario,
+      implicit: !!t.constraint.implicit,
+      measure: comps.length === 1 ? comps[0] : comps,
+      target,
+      targetKind: t.targetKind,
+      residual,
+      weighted,
+      violated: t.isInequality ? residual > tolerance : undefined,
+      status: t.isEquality ? statusFor(residual) : 'objective',
+    };
+  });
+  const perScenario =
+    problem.scenarios[0] != null
+      ? Object.fromEntries(
+          problem.scenarios.map((id, si) => [
+            id,
+            {
+              ...problem.solutionFor(x, si),
+              residuals: perConstraint.filter((pc) => pc.scenario === id),
+            },
+          ])
+        )
+      : null;
+
+  return {
+    solver: solverId,
+    converged,
+    stalled: state.stalled,
+    overConstrained: !converged && state.stalled,
+    underConstrained: total - rigid > 0,
+    gaugeFixed: !!gaugeFixed,
+    iterations: state.iterations,
+    residualNorm,
+    equalityNorm,
+    objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
+    unknowns: n,
+    equations: m,
+    rank,
+    dof: { total, rigid, real: total - rigid },
+    perConstraint,
+    perScenario,
+    scenarios: problem.scenarios,
+    x: Array.from(x),
+  };
+}
+
+const yieldFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function makeAbortError() {
+  const err = new Error('Solve cancelled');
+  err.name = 'AbortError';
+  return err;
+}
+
 export const gaussNewtonSolver = {
   id: 'gauss-newton',
   name: 'Damped Gauss-Newton (LM)',
 
   solve(problem, options = {}) {
-    const maxIterations = options.maxIterations ?? 200;
-    const tolerance = options.tolerance ?? 1e-6;
-    const n = problem.n;
-    const m = problem.m;
-    let x = Float64Array.from(problem.x0);
-    let r = problem.residuals(x);
-    let cost = sq(r);
-    let lambda = options.lambda ?? 1e-3;
-    let iterations = 0;
-    let stalled = false;
+    const state = initSolveState(problem, options);
+    while (state.canContinue()) stepSolveState(state);
+    return finalizeSolveState(state, this.id);
+  },
 
-    const eqNorm = (res) => {
-      let s = 0;
-      for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
-      return Math.sqrt(s);
+  /**
+   * Asynchronous, non-blocking solve that yields periodically to the event
+   * loop so browser UIs can paint spinners/progress and handle cancellation.
+   */
+  async solveAsync(problem, options = {}) {
+    const { signal, onProgress, yieldIntervalMs = 16 } = options;
+    if (signal?.aborted) throw makeAbortError();
+    const state = initSolveState(problem, options);
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const report = () => {
+      onProgress?.({
+        iteration: state.iterations,
+        maxIterations: state.maxIterations,
+        residualNorm: Math.sqrt(state.cost),
+        equalityNorm: state.eqNorm(state.r),
+        unknowns: state.n,
+        scenarios: problem.scenarios,
+      });
     };
-    const hasObjective = problem.terms.some((t) => !t.isEquality);
-    const satisfied = () => eqNorm(r) < tolerance && !hasObjective;
+    report();
+    // Yield once before heavy work so callers can paint a spinner / splash immediately.
+    await yieldFrame();
+    if (signal?.aborted) throw makeAbortError();
 
-    while (n > 0 && m > 0 && iterations < maxIterations && !stalled && !satisfied()) {
-      iterations++;
-      const J = jacobian(problem, x);
-      const { JtJ, Jtr } = normalEquations(J, r, m, n);
-      let accepted = false;
-      for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
-        const A = Float64Array.from(JtJ);
-        for (let i = 0; i < n; i++) A[i * n + i] += lambda * Math.max(JtJ[i * n + i], 1e-9);
-        const delta = solveLinear(
-          A,
-          Jtr.map((v) => -v),
-          n
-        );
-        if (!delta) {
-          lambda *= 10;
-          continue;
-        }
-        const xn = Float64Array.from(x);
-        for (let i = 0; i < n; i++) xn[i] += delta[i];
-        problem.normalize(xn);
-        const rn = problem.residuals(xn);
-        const cn = sq(rn);
-        if (cn <= cost) {
-          const decrease = cost - cn;
-          const stepNorm = Math.sqrt(sq(delta));
-          x = xn;
-          r = rn;
-          cost = cn;
-          lambda = Math.max(lambda / 3, 1e-12);
-          accepted = true;
-          if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(x))) || decrease < 1e-16 * (1 + cost))
-            stalled = true;
-        } else {
-          lambda *= 4;
-        }
+    let lastYield = now();
+    while (state.canContinue()) {
+      stepSolveState(state);
+      if (now() - lastYield >= yieldIntervalMs) {
+        report();
+        await yieldFrame();
+        if (signal?.aborted) throw makeAbortError();
+        lastYield = now();
       }
-      if (!accepted) stalled = true;
     }
-    // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
-    // Re-centre and align it so the free frame is deterministic and is not
-    // mistaken for under-constraint. Residuals are invariant, but recompute
-    // them anyway so the report matches the reported positions exactly.
-    const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
-    if (gaugeFixed) {
-      r = problem.residuals(x);
-      cost = sq(r);
+    report();
+    if (now() - lastYield >= yieldIntervalMs) {
+      await yieldFrame();
+      if (signal?.aborted) throw makeAbortError();
     }
-
-    const residualNorm = Math.sqrt(cost);
-    const equalityNorm = eqNorm(r);
-    const converged = equalityNorm < tolerance;
-
-    const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
-    const rank = matrixRank(Jfinal, m, n);
-    const total = Math.max(0, n - rank);
-    const rigid = Math.min(rigidBodyDof(problem), total);
-
-    problem.apply(x);
-
-    const ms = problem.measures(x);
-    const perConstraint = problem.terms.map((t, i) => {
-      const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
-      const target = t.targetFn ? t.targetFn(x) : null;
-      let residual = null;
-      if (t.isEquality) {
-        const res = comps.map((mm) => t.residualOf(mm, x));
-        residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
-      }
-      let weighted = r[t.row];
-      if (t.size > 1) {
-        let s = 0;
-        for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
-        weighted = Math.sqrt(s);
-      }
-      return {
-        id: t.constraint.id,
-        type: t.constraint.type,
-        points: t.constraint.points.slice(),
-        scenario: t.scenario,
-        implicit: !!t.constraint.implicit,
-        measure: comps.length === 1 ? comps[0] : comps,
-        target,
-        targetKind: t.targetKind,
-        residual,
-        weighted,
-        violated: t.isInequality ? residual > tolerance : undefined,
-        status: t.isEquality ? statusFor(residual) : 'objective',
-      };
-    });
-    const perScenario =
-      problem.scenarios[0] != null
-        ? Object.fromEntries(
-            problem.scenarios.map((id, si) => [
-              id,
-              {
-                ...problem.solutionFor(x, si),
-                residuals: perConstraint.filter((pc) => pc.scenario === id),
-              },
-            ])
-          )
-        : null;
-
-    return {
-      solver: this.id,
-      converged,
-      stalled,
-      overConstrained: !converged && stalled,
-      underConstrained: total - rigid > 0,
-      gaugeFixed: !!gaugeFixed,
-      iterations,
-      residualNorm,
-      equalityNorm,
-      objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
-      unknowns: n,
-      equations: m,
-      rank,
-      dof: { total, rigid, real: total - rigid },
-      perConstraint,
-      perScenario,
-      scenarios: problem.scenarios,
-      x: Array.from(x),
-    };
+    return finalizeSolveState(state, this.id);
   },
 };

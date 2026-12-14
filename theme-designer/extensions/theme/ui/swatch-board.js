@@ -31,11 +31,9 @@ export function createSwatchPanel(ctx) {
       class: 'pc-btn pc-primary',
       type: 'button',
       onclick: () => {
-        try {
-          ctx.solve();
-        } catch (err) {
+        ctx.solveAsync({ scenarios: 'all' }).catch((err) => {
           console.error('Failed to solve themes:', err);
-        }
+        });
       },
     },
     'Solve themes'
@@ -44,6 +42,7 @@ export function createSwatchPanel(ctx) {
   const el = panelShell('Swatches', body);
 
   function update() {
+    solveBtn.disabled = !!ctx.solving;
     const sk = ctx.sketch;
     const space = ctx.getSpace();
     if (typeof space.toCSS !== 'function') {

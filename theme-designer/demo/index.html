@@ -438,12 +438,10 @@
         syncScenarioUI();
         const scenarios = el.sketch?.scenarios ?? [];
         if (scenarios.length > 0) {
-          el.solve({ scenarios: 'all' });
           el.activeScenario = scenarios[0].id;
           scenarioSelect.value = scenarios[0].id;
-        } else {
-          el.solve();
         }
+        await el.solveAsync();
         say(`loaded sample "${sample.name}" (${sample.path})`);
       } catch (err) {
         say(`error loading "${sample.name}": ${err.message}`);
@@ -481,11 +479,9 @@
       const scenarios = el.sketch?.scenarios ?? [];
       if (scenarios.length > 0) {
         const cur = scenarioSelect.value || scenarios[0].id;
-        el.solve({ scenarios: 'all' });
         el.activeScenario = cur;
-      } else {
-        el.solve();
       }
+      el.solveAsync();
     };
     document.getElementById('load').onclick = () =>
       loadSample(PCAD_SAMPLES[currentIndex].id, { updateUrl: false });

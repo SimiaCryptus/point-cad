@@ -914,14 +914,14 @@ try {
 }
 
 const solvers = { gaussNewton: gaussNewtonSolver };
-const __re_nkx8nq = __req("core/registry.js"); __exp["registry"] = __re_nkx8nq["registry"]; __exp["Registry"] = __re_nkx8nq["Registry"]; __exp["arityRange"] = __re_nkx8nq["arityRange"]; __exp["arityText"] = __re_nkx8nq["arityText"];
-const __re_cpu0fw = __req("core/events.js"); __exp["Emitter"] = __re_cpu0fw["Emitter"];
-const __re_zo5fvp = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_zo5fvp["euclidean3"];
-const __re_lj52al = __req("core/measures.js"); __exp["distanceKind"] = __re_lj52al["distanceKind"]; __exp["angleKind"] = __re_lj52al["angleKind"]; __exp["exprKind"] = __re_lj52al["exprKind"]; __exp["builtinConstraintKinds"] = __re_lj52al["builtinConstraintKinds"];
-const __re_vj7jgz = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_vj7jgz["gaussNewtonSolver"]; __exp["solveLinear"] = __re_vj7jgz["solveLinear"]; __exp["matrixRank"] = __re_vj7jgz["matrixRank"];
-const __re_u2lqt3 = __req("core/problem.js"); __exp["buildProblem"] = __re_u2lqt3["buildProblem"]; __exp["evaluateConstraints"] = __re_u2lqt3["evaluateConstraints"]; __exp["statusFor"] = __re_u2lqt3["statusFor"]; __exp["alignSketchFrame"] = __re_u2lqt3["alignSketchFrame"]; __exp["resolveScenarios"] = __re_u2lqt3["resolveScenarios"]; __exp["effectiveConstraints"] = __re_u2lqt3["effectiveConstraints"]; __exp["residualFor"] = __re_u2lqt3["residualFor"]; __exp["isObjectiveTarget"] = __re_u2lqt3["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_u2lqt3["isInequalityTarget"];
-const __re_hk3x88 = __req("core/serialize.js"); __exp["toJSON"] = __re_hk3x88["toJSON"]; __exp["toJSONString"] = __re_hk3x88["toJSONString"]; __exp["fromJSON"] = __re_hk3x88["fromJSON"]; __exp["migrate"] = __re_hk3x88["migrate"]; __exp["sniffFormat"] = __re_hk3x88["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_hk3x88["CURRENT_VERSION"];
-const __re_b0vgpa = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_b0vgpa["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_b0vgpa["interpolateScenarioParams"]; __exp["interpolateState"] = __re_b0vgpa["interpolateState"]; __exp["perturbInterpolatedState"] = __re_b0vgpa["perturbInterpolatedState"]; __exp["stateError"] = __re_b0vgpa["stateError"]; __exp["refinePath"] = __re_b0vgpa["refinePath"]; __exp["refinePathAsync"] = __re_b0vgpa["refinePathAsync"]; __exp["samplePath"] = __re_b0vgpa["samplePath"]; __exp["applyPathSample"] = __re_b0vgpa["applyPathSample"]; __exp["edgeKey"] = __re_b0vgpa["edgeKey"]; __exp["getScenarioEdge"] = __re_b0vgpa["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_b0vgpa["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_b0vgpa["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_b0vgpa["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_b0vgpa["chooseNextWalkTarget"];
+const __re_f4xpiv = __req("core/registry.js"); __exp["registry"] = __re_f4xpiv["registry"]; __exp["Registry"] = __re_f4xpiv["Registry"]; __exp["arityRange"] = __re_f4xpiv["arityRange"]; __exp["arityText"] = __re_f4xpiv["arityText"];
+const __re_o2czwz = __req("core/events.js"); __exp["Emitter"] = __re_o2czwz["Emitter"];
+const __re_lzr87e = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_lzr87e["euclidean3"];
+const __re_h5dip3 = __req("core/measures.js"); __exp["distanceKind"] = __re_h5dip3["distanceKind"]; __exp["angleKind"] = __re_h5dip3["angleKind"]; __exp["exprKind"] = __re_h5dip3["exprKind"]; __exp["builtinConstraintKinds"] = __re_h5dip3["builtinConstraintKinds"];
+const __re_td1v5w = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_td1v5w["gaussNewtonSolver"]; __exp["solveLinear"] = __re_td1v5w["solveLinear"]; __exp["matrixRank"] = __re_td1v5w["matrixRank"];
+const __re_gc66ip = __req("core/problem.js"); __exp["buildProblem"] = __re_gc66ip["buildProblem"]; __exp["evaluateConstraints"] = __re_gc66ip["evaluateConstraints"]; __exp["statusFor"] = __re_gc66ip["statusFor"]; __exp["alignSketchFrame"] = __re_gc66ip["alignSketchFrame"]; __exp["resolveScenarios"] = __re_gc66ip["resolveScenarios"]; __exp["effectiveConstraints"] = __re_gc66ip["effectiveConstraints"]; __exp["residualFor"] = __re_gc66ip["residualFor"]; __exp["isObjectiveTarget"] = __re_gc66ip["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_gc66ip["isInequalityTarget"];
+const __re_xlb7qq = __req("core/serialize.js"); __exp["toJSON"] = __re_xlb7qq["toJSON"]; __exp["toJSONString"] = __re_xlb7qq["toJSONString"]; __exp["fromJSON"] = __re_xlb7qq["fromJSON"]; __exp["migrate"] = __re_xlb7qq["migrate"]; __exp["sniffFormat"] = __re_xlb7qq["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_xlb7qq["CURRENT_VERSION"];
+const __re_36hjux = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_36hjux["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_36hjux["interpolateScenarioParams"]; __exp["interpolateState"] = __re_36hjux["interpolateState"]; __exp["perturbInterpolatedState"] = __re_36hjux["perturbInterpolatedState"]; __exp["stateError"] = __re_36hjux["stateError"]; __exp["refinePath"] = __re_36hjux["refinePath"]; __exp["refinePathAsync"] = __re_36hjux["refinePathAsync"]; __exp["samplePath"] = __re_36hjux["samplePath"]; __exp["applyPathSample"] = __re_36hjux["applyPathSample"]; __exp["edgeKey"] = __re_36hjux["edgeKey"]; __exp["getScenarioEdge"] = __re_36hjux["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_36hjux["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_36hjux["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_36hjux["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_36hjux["chooseNextWalkTarget"];
 Object.assign(__exp, __req("core/model.js"));
 
 __exp["registerBuiltins"] = registerBuiltins;
@@ -2849,152 +2849,234 @@ function rigidBodyDof(problem) {
   return S * per;
 }
 
+function initSolveState(problem, options = {}) {
+  const maxIterations = options.maxIterations ?? 200;
+  const tolerance = options.tolerance ?? 1e-6;
+  const n = problem.n;
+  const m = problem.m;
+  const x = Float64Array.from(problem.x0);
+  const r = problem.residuals(x);
+  const cost = sq(r);
+  const lambda = options.lambda ?? 1e-3;
+  const hasObjective = problem.terms.some((t) => !t.isEquality);
+
+  const eqNorm = (res) => {
+    let s = 0;
+    for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
+    return Math.sqrt(s);
+  };
+
+  return {
+    problem,
+    maxIterations,
+    tolerance,
+    n,
+    m,
+    x,
+    r,
+    cost,
+    lambda,
+    iterations: 0,
+    stalled: false,
+    hasObjective,
+    eqNorm,
+    satisfied() {
+      return eqNorm(this.r) < tolerance && !hasObjective;
+    },
+    canContinue() {
+      return n > 0 && m > 0 && this.iterations < maxIterations && !this.stalled && !this.satisfied();
+    },
+  };
+}
+
+function stepSolveState(state) {
+  const { problem, n, m } = state;
+  state.iterations++;
+  const J = jacobian(problem, state.x);
+  const { JtJ, Jtr } = normalEquations(J, state.r, m, n);
+  let accepted = false;
+  for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
+    const A = Float64Array.from(JtJ);
+    for (let i = 0; i < n; i++) A[i * n + i] += state.lambda * Math.max(JtJ[i * n + i], 1e-9);
+    const delta = solveLinear(
+      A,
+      Jtr.map((v) => -v),
+      n
+    );
+    if (!delta) {
+      state.lambda *= 10;
+      continue;
+    }
+    const xn = Float64Array.from(state.x);
+    for (let i = 0; i < n; i++) xn[i] += delta[i];
+    problem.normalize(xn);
+    const rn = problem.residuals(xn);
+    const cn = sq(rn);
+    if (cn <= state.cost) {
+      const decrease = state.cost - cn;
+      const stepNorm = Math.sqrt(sq(delta));
+      state.x = xn;
+      state.r = rn;
+      state.cost = cn;
+      state.lambda = Math.max(state.lambda / 3, 1e-12);
+      accepted = true;
+      if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(state.x))) || decrease < 1e-16 * (1 + state.cost))
+        state.stalled = true;
+    } else {
+      state.lambda *= 4;
+    }
+  }
+  if (!accepted) state.stalled = true;
+}
+
+function finalizeSolveState(state, solverId) {
+  const { problem, n, m, tolerance, hasObjective, eqNorm } = state;
+  let { x, r, cost } = state;
+
+  // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
+  // Re-centre and align it so the free frame is deterministic and is not
+  // mistaken for under-constraint. Residuals are invariant, but recompute
+  // them anyway so the report matches the reported positions exactly.
+  const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
+  if (gaugeFixed) {
+    r = problem.residuals(x);
+    cost = sq(r);
+  }
+
+  const residualNorm = Math.sqrt(cost);
+  const equalityNorm = eqNorm(r);
+  const converged = equalityNorm < tolerance;
+
+  const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
+  const rank = matrixRank(Jfinal, m, n);
+  const total = Math.max(0, n - rank);
+  const rigid = Math.min(rigidBodyDof(problem), total);
+
+  problem.apply(x);
+
+  const ms = problem.measures(x);
+  const perConstraint = problem.terms.map((t, i) => {
+    const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
+    const target = t.targetFn ? t.targetFn(x) : null;
+    let residual = null;
+    if (t.isEquality) {
+      const res = comps.map((mm) => t.residualOf(mm, x));
+      residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
+    }
+    let weighted = r[t.row];
+    if (t.size > 1) {
+      let s = 0;
+      for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
+      weighted = Math.sqrt(s);
+    }
+    return {
+      id: t.constraint.id,
+      type: t.constraint.type,
+      points: t.constraint.points.slice(),
+      scenario: t.scenario,
+      implicit: !!t.constraint.implicit,
+      measure: comps.length === 1 ? comps[0] : comps,
+      target,
+      targetKind: t.targetKind,
+      residual,
+      weighted,
+      violated: t.isInequality ? residual > tolerance : undefined,
+      status: t.isEquality ? statusFor(residual) : 'objective',
+    };
+  });
+  const perScenario =
+    problem.scenarios[0] != null
+      ? Object.fromEntries(
+          problem.scenarios.map((id, si) => [
+            id,
+            {
+              ...problem.solutionFor(x, si),
+              residuals: perConstraint.filter((pc) => pc.scenario === id),
+            },
+          ])
+        )
+      : null;
+
+  return {
+    solver: solverId,
+    converged,
+    stalled: state.stalled,
+    overConstrained: !converged && state.stalled,
+    underConstrained: total - rigid > 0,
+    gaugeFixed: !!gaugeFixed,
+    iterations: state.iterations,
+    residualNorm,
+    equalityNorm,
+    objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
+    unknowns: n,
+    equations: m,
+    rank,
+    dof: { total, rigid, real: total - rigid },
+    perConstraint,
+    perScenario,
+    scenarios: problem.scenarios,
+    x: Array.from(x),
+  };
+}
+
+const yieldFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function makeAbortError() {
+  const err = new Error('Solve cancelled');
+  err.name = 'AbortError';
+  return err;
+}
+
 const gaussNewtonSolver = {
   id: 'gauss-newton',
   name: 'Damped Gauss-Newton (LM)',
 
   solve(problem, options = {}) {
-    const maxIterations = options.maxIterations ?? 200;
-    const tolerance = options.tolerance ?? 1e-6;
-    const n = problem.n;
-    const m = problem.m;
-    let x = Float64Array.from(problem.x0);
-    let r = problem.residuals(x);
-    let cost = sq(r);
-    let lambda = options.lambda ?? 1e-3;
-    let iterations = 0;
-    let stalled = false;
+    const state = initSolveState(problem, options);
+    while (state.canContinue()) stepSolveState(state);
+    return finalizeSolveState(state, this.id);
+  },
 
-    const eqNorm = (res) => {
-      let s = 0;
-      for (let i = 0; i < m; i++) if (problem.rows[i].term.isEquality) s += res[i] * res[i];
-      return Math.sqrt(s);
+  /**
+   * Asynchronous, non-blocking solve that yields periodically to the event
+   * loop so browser UIs can paint spinners/progress and handle cancellation.
+   */
+  async solveAsync(problem, options = {}) {
+    const { signal, onProgress, yieldIntervalMs = 16 } = options;
+    if (signal?.aborted) throw makeAbortError();
+    const state = initSolveState(problem, options);
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const report = () => {
+      onProgress?.({
+        iteration: state.iterations,
+        maxIterations: state.maxIterations,
+        residualNorm: Math.sqrt(state.cost),
+        equalityNorm: state.eqNorm(state.r),
+        unknowns: state.n,
+        scenarios: problem.scenarios,
+      });
     };
-    const hasObjective = problem.terms.some((t) => !t.isEquality);
-    const satisfied = () => eqNorm(r) < tolerance && !hasObjective;
+    report();
+    // Yield once before heavy work so callers can paint a spinner / splash immediately.
+    await yieldFrame();
+    if (signal?.aborted) throw makeAbortError();
 
-    while (n > 0 && m > 0 && iterations < maxIterations && !stalled && !satisfied()) {
-      iterations++;
-      const J = jacobian(problem, x);
-      const { JtJ, Jtr } = normalEquations(J, r, m, n);
-      let accepted = false;
-      for (let attempt = 0; attempt < 12 && !accepted; attempt++) {
-        const A = Float64Array.from(JtJ);
-        for (let i = 0; i < n; i++) A[i * n + i] += lambda * Math.max(JtJ[i * n + i], 1e-9);
-        const delta = solveLinear(
-          A,
-          Jtr.map((v) => -v),
-          n
-        );
-        if (!delta) {
-          lambda *= 10;
-          continue;
-        }
-        const xn = Float64Array.from(x);
-        for (let i = 0; i < n; i++) xn[i] += delta[i];
-        problem.normalize(xn);
-        const rn = problem.residuals(xn);
-        const cn = sq(rn);
-        if (cn <= cost) {
-          const decrease = cost - cn;
-          const stepNorm = Math.sqrt(sq(delta));
-          x = xn;
-          r = rn;
-          cost = cn;
-          lambda = Math.max(lambda / 3, 1e-12);
-          accepted = true;
-          if (stepNorm < 1e-10 * (1 + Math.sqrt(sq(x))) || decrease < 1e-16 * (1 + cost))
-            stalled = true;
-        } else {
-          lambda *= 4;
-        }
+    let lastYield = now();
+    while (state.canContinue()) {
+      stepSolveState(state);
+      if (now() - lastYield >= yieldIntervalMs) {
+        report();
+        await yieldFrame();
+        if (signal?.aborted) throw makeAbortError();
+        lastYield = now();
       }
-      if (!accepted) stalled = true;
     }
-    // Gauge fix: an unanchored sketch is only defined up to a rigid motion.
-    // Re-centre and align it so the free frame is deterministic and is not
-    // mistaken for under-constraint. Residuals are invariant, but recompute
-    // them anyway so the report matches the reported positions exactly.
-    const gaugeFixed = typeof problem.alignFrame === 'function' && problem.alignFrame(x);
-    if (gaugeFixed) {
-      r = problem.residuals(x);
-      cost = sq(r);
+    report();
+    if (now() - lastYield >= yieldIntervalMs) {
+      await yieldFrame();
+      if (signal?.aborted) throw makeAbortError();
     }
-
-    const residualNorm = Math.sqrt(cost);
-    const equalityNorm = eqNorm(r);
-    const converged = equalityNorm < tolerance;
-
-    const Jfinal = n > 0 && m > 0 ? jacobian(problem, x) : new Float64Array(0);
-    const rank = matrixRank(Jfinal, m, n);
-    const total = Math.max(0, n - rank);
-    const rigid = Math.min(rigidBodyDof(problem), total);
-
-    problem.apply(x);
-
-    const ms = problem.measures(x);
-    const perConstraint = problem.terms.map((t, i) => {
-      const comps = Array.isArray(ms[i]) ? ms[i] : [ms[i]];
-      const target = t.targetFn ? t.targetFn(x) : null;
-      let residual = null;
-      if (t.isEquality) {
-        const res = comps.map((mm) => t.residualOf(mm, x));
-        residual = res.length === 1 ? res[0] : Math.max(...res.map(Math.abs));
-      }
-      let weighted = r[t.row];
-      if (t.size > 1) {
-        let s = 0;
-        for (let k = 0; k < t.size; k++) s += r[t.row + k] * r[t.row + k];
-        weighted = Math.sqrt(s);
-      }
-      return {
-        id: t.constraint.id,
-        type: t.constraint.type,
-        points: t.constraint.points.slice(),
-        scenario: t.scenario,
-        implicit: !!t.constraint.implicit,
-        measure: comps.length === 1 ? comps[0] : comps,
-        target,
-        targetKind: t.targetKind,
-        residual,
-        weighted,
-        violated: t.isInequality ? residual > tolerance : undefined,
-        status: t.isEquality ? statusFor(residual) : 'objective',
-      };
-    });
-    const perScenario =
-      problem.scenarios[0] != null
-        ? Object.fromEntries(
-            problem.scenarios.map((id, si) => [
-              id,
-              {
-                ...problem.solutionFor(x, si),
-                residuals: perConstraint.filter((pc) => pc.scenario === id),
-              },
-            ])
-          )
-        : null;
-
-    return {
-      solver: this.id,
-      converged,
-      stalled,
-      overConstrained: !converged && stalled,
-      underConstrained: total - rigid > 0,
-      gaugeFixed: !!gaugeFixed,
-      iterations,
-      residualNorm,
-      equalityNorm,
-      objective: hasObjective ? Math.sqrt(Math.max(0, cost - equalityNorm * equalityNorm)) : 0,
-      unknowns: n,
-      equations: m,
-      rank,
-      dof: { total, rigid, real: total - rigid },
-      perConstraint,
-      perScenario,
-      scenarios: problem.scenarios,
-      x: Array.from(x),
-    };
+    return finalizeSolveState(state, this.id);
   },
 };
 
@@ -7246,15 +7328,15 @@ try {
 } catch (err) {
   console.error('[theme-extension] Automatic registration with default registry failed:', err);
 }
-const __re_codp6p = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_codp6p["oklab"];
+const __re_nlg6c7 = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_nlg6c7["oklab"];
 Object.assign(__exp, __req("extensions/theme/measures-color.js"));
 Object.assign(__exp, __req("extensions/theme/constraints-color.js"));
 Object.assign(__exp, __req("extensions/theme/themes.js"));
-const __re_zhk812 = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_zhk812["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_zhk812["emitPathKeyframesCSS"];
-const __re_h95vjl = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_h95vjl["emitTokens"]; __exp["emitTokensString"] = __re_h95vjl["emitTokensString"];
-const __re_fnbmlv = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_fnbmlv["emitGuide"]; __exp["resolveCssOptions"] = __re_fnbmlv["resolveCssOptions"];
-const __re_gitlcd = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_gitlcd["emitManifest"]; __exp["emitManifestJS"] = __re_gitlcd["emitManifestJS"]; __exp["humanizeThemeId"] = __re_gitlcd["humanizeThemeId"];
-const __re_d90txj = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_d90txj["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_d90txj["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_d90txj["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_d90txj["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_d90txj["formatThemeModule"];
+const __re_921vl6 = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_921vl6["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_921vl6["emitPathKeyframesCSS"];
+const __re_ekzrap = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_ekzrap["emitTokens"]; __exp["emitTokensString"] = __re_ekzrap["emitTokensString"];
+const __re_ry3mf6 = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_ry3mf6["emitGuide"]; __exp["resolveCssOptions"] = __re_ry3mf6["resolveCssOptions"];
+const __re_yg4meb = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_yg4meb["emitManifest"]; __exp["emitManifestJS"] = __re_yg4meb["emitManifestJS"]; __exp["humanizeThemeId"] = __re_yg4meb["humanizeThemeId"];
+const __re_5tl6dr = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_5tl6dr["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_5tl6dr["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_5tl6dr["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_5tl6dr["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_5tl6dr["formatThemeModule"];
 
 __exp["registerTheme"] = registerTheme;
 

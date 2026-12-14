@@ -64,6 +64,10 @@ export class PointCad extends HTMLElement {
     this._sketch = createSketch();
     this._result = null;
     this._activeScenario = null;
+    this._scenarioCache = new Map();
+    this._solving = false;
+    this._solveAbort = null;
+    this._solveStatus = null;
     this._pathResult = null;
     this._pathGraph = null;
     this._pathU = 0;
@@ -97,9 +101,11 @@ export class PointCad extends HTMLElement {
   }
 
   set sketch(value) {
+    this.cancelSolve();
     this._sketch = createSketch(value ?? {});
     this._result = null;
-    this._activeScenario = null;
+    this._activeScenario = this._sketch.scenarios?.[0]?.id ?? null;
+    this._scenarioCache.clear();
     this._pathResult = null;
     this._pathGraph = null;
     this._pathU = 0;
@@ -113,6 +119,14 @@ export class PointCad extends HTMLElement {
 
   get result() {
     return this._result;
+  }
+
+  get solving() {
+    return this._solving;
+  }
+
+  get solvedScenarios() {
+    return [...this._scenarioCache.keys()];
   }
 
   get pathResult() {
@@ -214,16 +228,29 @@ export class PointCad extends HTMLElement {
     const next = id ?? null;
     if (next === this._activeScenario) return;
     this._activeScenario = next;
-    const sol = this._result?.perScenario?.[next];
+    const cached = next != null ? this._scenarioCache.get(next) : null;
+    const sol = cached?.sol ?? this._result?.perScenario?.[next] ?? null;
     if (sol) {
       for (const p of this._sketch.points)
         if (sol.points[p.id]) p.solved = sol.points[p.id].slice();
       for (const v of this._sketch.variables)
         if (!v.locked && v.id in sol.variables) v.solved = sol.variables[v.id];
-    } else if (next !== null && this._result) {
-      console.warn(`[PointCad] Scenario "${next}" has no solution data in current result`);
+      if (cached?.result && cached.result !== this._result) {
+        this._result = this._withMergedPerScenario(cached.result);
+      }
+      this._commit('scenario');
+    } else {
+      const hadResult = !!this._result;
+      resetSolution(this._sketch);
+      this._commit('scenario');
+      if (hadResult && next != null && (this._sketch.scenarios ?? []).some((s) => s.id === next)) {
+        this.solveAsync({ scenario: next }).catch((err) => {
+          if (err?.name !== 'AbortError') {
+            console.error(`[PointCad] Auto-solve for scenario "${next}" failed:`, err);
+          }
+        });
+      }
     }
-    this._commit('scenario');
   }
 
   get selection() {
@@ -337,51 +364,210 @@ export class PointCad extends HTMLElement {
     return this.fromScript(text);
   }
 
-  /**
-   * Solve the sketch. When scenarios are defined they are all solved in one
-   * stacked problem (`options.scenarios` may be `true`, an id or a list to
-   * pick some); the active scenario's block is written to `solved`.
-   */
-  solve(options = {}) {
+  _resolveCurrentScenario() {
+    const scens = this._sketch.scenarios ?? [];
+    if (!scens.length) return null;
+    if (this._activeScenario && scens.some((s) => s.id === this._activeScenario)) {
+      return this._activeScenario;
+    }
+    return scens[0].id;
+  }
+
+  _resolveSolveScenarios(options = {}) {
+    const { scenarios, scenario } = options;
+    if (scenarios !== undefined) return scenarios;
+    if (scenario !== undefined) return scenario;
+    return this._resolveCurrentScenario() ?? undefined;
+  }
+
+  _prepareSolve(options = {}) {
     const sk = this._sketch;
-    const { scenarios, scenario, ...solverOptions } = options;
-    let scen = scenarios;
-    if (scen === undefined) scen = scenario ?? (sk.scenarios?.length ? true : undefined);
-    let result;
-    let problem;
-    try {
-      const solver = this.registry.solvers.has(sk.solver.method)
-        ? this.registry.getSolver(sk.solver.method)
-        : [...this.registry.solvers.values()][0];
-      if (!solver) throw new Error('No solver registered');
-      const issues = validateSketch(sk, this.registry);
-      if (issues.length) throw new Error(issues.map((i) => `${i.path}: ${i.message}`).join('; '));
-      problem = buildProblem(sk, this.registry, { scenarios: scen, primary: this._activeScenario });
-      result = solver.solve(problem, {
+    const { scenarios: _s, scenario: _sc, ...solverOptions } = options;
+    const scen = this._resolveSolveScenarios(options);
+    const solver = this.registry.solvers.has(sk.solver.method)
+      ? this.registry.getSolver(sk.solver.method)
+      : [...this.registry.solvers.values()][0];
+    if (!solver) throw new Error('No solver registered');
+    const issues = validateSketch(sk, this.registry);
+    if (issues.length) throw new Error(issues.map((i) => `${i.path}: ${i.message}`).join('; '));
+    const problem = buildProblem(sk, this.registry, {
+      scenarios: scen,
+      primary: this._resolveCurrentScenario(),
+    });
+    return {
+      solver,
+      problem,
+      solverOptions: {
         maxIterations: sk.solver.maxIterations,
         tolerance: sk.solver.tolerance,
         ...solverOptions,
-      });
+      },
+    };
+  }
+
+  _withMergedPerScenario(result) {
+    if (!result?.perScenario && this._scenarioCache.size === 0) return result;
+    const validIds = new Set((this._sketch.scenarios ?? []).map((s) => s.id));
+    if (!validIds.size) return result;
+    const merged = {};
+    for (const [id, entry] of this._scenarioCache.entries()) {
+      if (validIds.has(id) && entry?.sol) merged[id] = entry.sol;
+    }
+    if (result?.perScenario) {
+      for (const [id, sol] of Object.entries(result.perScenario)) {
+        if (validIds.has(id)) merged[id] = sol;
+      }
+    }
+    return Object.keys(merged).length ? { ...result, perScenario: merged } : result;
+  }
+
+  _finishSolve(problem, result) {
+    if (result?.perScenario) {
+      for (const [id, sol] of Object.entries(result.perScenario)) {
+        this._scenarioCache.set(id, { sol, result });
+      }
+    }
+    const mergedResult = this._withMergedPerScenario(result);
+    this._result = mergedResult;
+    this._activeScenario = problem.scenarios[problem.primaryIndex] ?? this._resolveCurrentScenario();
+    this._dispatch('pointcad:solve', { result: mergedResult, sketch: this._sketch });
+    this._commit('solve');
+    return mergedResult;
+  }
+
+  /**
+   * Solve the sketch synchronously. By default, when scenarios are defined,
+   * only the current scenario is solved (`options.scenarios` may be `'all'` /
+   * `true`, an id, or a list to solve multiple scenarios jointly).
+   */
+  solve(options = {}) {
+    let result;
+    let problem;
+    try {
+      const prep = this._prepareSolve(options);
+      problem = prep.problem;
+      result = prep.solver.solve(problem, prep.solverOptions);
     } catch (e) {
       this._error('solve', e.message);
       throw e;
     }
-    this._result = result;
-    this._activeScenario = problem.scenarios[problem.primaryIndex] ?? null;
-    this._dispatch('pointcad:solve', { result, sketch: sk });
-    this._commit('solve');
-    return result;
+    return this._finishSolve(problem, result);
+  }
+
+  /**
+   * Solve the sketch asynchronously without freezing the UI, displaying a
+   * spinner overlay with live iteration progress and cancellation support.
+   * By default solves only the current scenario.
+   */
+  async solveAsync(options = {}) {
+    if (this._solveAbort) this._solveAbort.abort();
+    const ctrl = new AbortController();
+    this._solveAbort = ctrl;
+    this._solving = true;
+
+    let problem;
+    let solver;
+    let solverOptions;
+    try {
+      const prep = this._prepareSolve(options);
+      problem = prep.problem;
+      solver = prep.solver;
+      solverOptions = prep.solverOptions;
+    } catch (e) {
+      if (this._solveAbort === ctrl) {
+        this._solveAbort = null;
+        this._solving = false;
+        this._solveStatus = null;
+        this._updateSolveOverlay();
+        this._refresh();
+      }
+      this._error('solve', e.message);
+      throw e;
+    }
+
+    const scens = problem.scenarios.filter((s) => s != null);
+    const label =
+      scens.length > 1
+        ? `Solving ${scens.length} scenarios…`
+        : scens.length === 1
+          ? `Solving ${scens[0]}…`
+          : 'Solving…';
+    this._solveStatus = { label, detail: `0 / ${solverOptions.maxIterations} iter` };
+    this._updateSolveOverlay();
+    this._refresh();
+
+    let result;
+    try {
+      if (typeof solver.solveAsync === 'function') {
+        result = await solver.solveAsync(problem, {
+          ...solverOptions,
+          signal: ctrl.signal,
+          onProgress: (p) => {
+            if (this._solveAbort !== ctrl) return;
+            const resText = Number.isFinite(p.residualNorm)
+              ? ` · residual ${p.residualNorm.toExponential(2)}`
+              : '';
+            this._solveStatus = {
+              label,
+              detail: `Iter ${p.iteration} / ${p.maxIterations}${resText}`,
+            };
+            this._updateSolveOverlay();
+            options.onProgress?.(p);
+          },
+        });
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (ctrl.signal.aborted) {
+          const err = new Error('Solve cancelled');
+          err.name = 'AbortError';
+          throw err;
+        }
+        result = solver.solve(problem, solverOptions);
+      }
+    } catch (e) {
+      if (e?.name === 'AbortError') {
+        return null;
+      }
+      this._error('solve', e.message);
+      throw e;
+    } finally {
+      if (this._solveAbort === ctrl) {
+        this._solveAbort = null;
+        this._solving = false;
+        this._solveStatus = null;
+        this._updateSolveOverlay();
+        this._refresh();
+      }
+    }
+    if (ctrl.signal.aborted) return null;
+    return this._finishSolve(problem, result);
+  }
+
+  /** Cancel an in-flight async solve, if any. */
+  cancelSolve() {
+    if (this._solveAbort) {
+      this._solveAbort.abort();
+      this._solveAbort = null;
+      this._solving = false;
+      this._solveStatus = null;
+      this._updateSolveOverlay();
+      this._refresh();
+    }
   }
 
   reset() {
+    this.cancelSolve();
     resetSolution(this._sketch);
     this._result = null;
+    this._scenarioCache.clear();
     this._commit('reset');
   }
 
   adopt() {
+    this.cancelSolve();
     adoptSolution(this._sketch);
     this._result = null;
+    this._scenarioCache.clear();
     this._commit('adopt');
   }
 
@@ -458,21 +644,28 @@ export class PointCad extends HTMLElement {
   }
 
   _adopt(res, source, reason) {
+    this.cancelSolve();
     this._sketch = res.sketch;
     const ids = new Set(this._sketch.points.map((p) => p.id));
     this._selection = new Set([...this._selection].filter((id) => ids.has(id)));
-    if (res.ops.some((op) => op.op !== 'view' && op.op !== 'def')) this._result = null;
+    if (res.ops.some((op) => op.op !== 'view' && op.op !== 'def')) {
+      this._result = null;
+      this._scenarioCache.clear();
+    }
+    const scens = this._sketch.scenarios ?? [];
+    if (!scens.length) this._activeScenario = null;
+    else if (!scens.some((s) => s.id === this._activeScenario)) this._activeScenario = scens[0].id;
     this._dispatch('pointcad:exec', { source, ops: res.ops });
     this._commit(reason);
     for (const cmd of res.commands) {
       if (cmd.op !== 'solve') continue;
-      try {
-        this.solve(
-          cmd.scenario ? { scenarios: cmd.scenario } : cmd.scenarios ? { scenarios: true } : {}
-        );
-      } catch (err) {
-        console.error('[PointCad] Solve command execution failed:', err);
-      }
+      this.solveAsync(
+        cmd.scenario ? { scenarios: cmd.scenario } : cmd.scenarios ? { scenarios: true } : {}
+      ).catch((err) => {
+        if (err?.name !== 'AbortError') {
+          console.error('[PointCad] Solve command execution failed:', err);
+        }
+      });
     }
   }
 
@@ -513,15 +706,36 @@ export class PointCad extends HTMLElement {
   }
 
   _commit(reason) {
+    if (reason !== 'solve' && reason !== 'scenario' && reason !== 'init') {
+      this._scenarioCache.clear();
+    }
     if (!this._built) return;
     const script = this.toScript();
     this._dispatch('pointcad:change', { sketch: this._sketch, script, reason });
     this._refresh();
   }
 
+  _updateSolveOverlay() {
+    if (!this._solveOverlay) return;
+    this._solveOverlay.hidden = !this._solving;
+    if (this._solving && this._solveStatus) {
+      this._solveSpinnerTitle.textContent = this._solveStatus.label ?? 'Solving…';
+      this._solveSpinnerDetail.textContent = this._solveStatus.detail ?? '';
+    }
+  }
+
   _refresh() {
     if (!this._built) return;
     this._root.classList.toggle('pc-readonly', this.readonly);
+    this._root.classList.toggle('pc-solving', this._solving);
+    if (this._solveToolbarBtn) {
+      this._solveToolbarBtn.disabled = this._solving;
+      const cur = this._resolveCurrentScenario();
+      this._solveToolbarBtn.title = cur
+        ? `Solve current scenario (${cur})`
+        : 'Solve the sketch';
+    }
+    this._updateSolveOverlay();
     this._projBtn.textContent =
       this._sketch.view.camera.projection === 'orthographic' ? 'Ortho' : 'Persp';
     this._viewport.render();
@@ -554,6 +768,15 @@ export class PointCad extends HTMLElement {
       },
       get activeScenario() {
         return self._activeScenario;
+      },
+      get solving() {
+        return self._solving;
+      },
+      get solveStatus() {
+        return self._solveStatus;
+      },
+      get solvedScenarios() {
+        return self.solvedScenarios;
       },
       setActiveScenario: (id) => {
         self._pathSample = null;
@@ -597,6 +820,14 @@ export class PointCad extends HTMLElement {
           return null;
         }
       },
+      solveAsync: (o) =>
+        self.solveAsync(o).catch((err) => {
+          if (err?.name !== 'AbortError') {
+            console.error('[PointCad] Context solveAsync invocation failed:', err);
+          }
+          return null;
+        }),
+      cancelSolve: () => self.cancelSolve(),
       reset: () => self.reset(),
       adopt: () => self.adopt(),
       center: () => self.center(),
@@ -636,10 +867,16 @@ export class PointCad extends HTMLElement {
     this._projBtn = tool('Persp', 'Toggle perspective / orthographic (5)', () =>
       vp.toggleProjection()
     );
+    this._solveToolbarBtn = tool(
+      'Solve',
+      'Solve the current scenario',
+      () => this._ctx.solveAsync(),
+      'pc-primary'
+    );
     this._toolView = h(
       'div',
       { class: 'pc-toolbar-group', role: 'toolbar', 'aria-label': 'View' },
-      tool('Solve', 'Solve the sketch', () => this._ctx.solve(), 'pc-primary'),
+      this._solveToolbarBtn,
       tool('Center', 'Re-centre the sketch and align it to its principal axes', () =>
         this.center()
       ),
@@ -652,7 +889,29 @@ export class PointCad extends HTMLElement {
       this._projBtn
     );
     this._toolbar = h('div', { class: 'pc-toolbar' }, this._toolWindows, this._toolView);
-    this._root.append(this._viewHost, this._layer, this._toolbar);
+    this._solveSpinnerTitle = h('div', { class: 'pc-solve-title' }, 'Solving…');
+    this._solveSpinnerDetail = h('div', { class: 'pc-solve-detail' });
+    this._solveCancelBtn = h(
+      'button',
+      {
+        class: 'pc-btn pc-tool',
+        type: 'button',
+        onclick: () => this.cancelSolve(),
+      },
+      'Cancel'
+    );
+    this._solveOverlay = h(
+      'div',
+      { class: 'pc-solve-overlay', hidden: true, role: 'status', 'aria-live': 'polite' },
+      h(
+        'div',
+        { class: 'pc-solve-card' },
+        h('div', { class: 'pc-spinner', 'aria-hidden': 'true' }),
+        h('div', { class: 'pc-solve-text' }, this._solveSpinnerTitle, this._solveSpinnerDetail),
+        this._solveCancelBtn
+      )
+    );
+    this._root.append(this._viewHost, this._layer, this._toolbar, this._solveOverlay);
     root.append(link, this._root);
 
     this._layer.addEventListener('pc-window-close', (e) => {
