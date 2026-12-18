@@ -1,0 +1,20 @@
+{
+  "config": {
+    "default": true,
+    "MD013": false,
+    "MD033": false,
+    "MD041": false,
+    "MD060": false
+  },
+  "ignores": [
+    "node_modules/**",
+    "dist/**",
+    "demo/**",
+    "e2e/**",
+    "coverage/**",
+    "analyze_css.op.md",
+    "code_todo.op.md",
+    "scenario-interpolation-plan.md",
+    "notes.md"
+  ]
+}
