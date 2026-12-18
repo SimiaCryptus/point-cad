@@ -3,8 +3,8 @@
   "slug": "06-scenario-path-interpolation",
   "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T14:30:47.592Z",
-  "clockOriginEpochMs": 1796912919040,
+  "generatedAt": "2026-12-18T17:54:48.177Z",
+  "clockOriginEpochMs": 1797616363538,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 119360,
-    "rawVideoDurationMs": 118840
+    "durationMs": 116280,
+    "rawVideoDurationMs": 115760
   },
   "segments": {
     "introSplash": {
-      "startMs": 1,
-      "endMs": 2487,
-      "durationMs": 2486,
+      "startMs": 2,
+      "endMs": 2495,
+      "durationMs": 2493,
       "label": "Adaptive Path Interpolation"
     },
     "gameplay": {
-      "startMs": 2487,
-      "endMs": 115053,
-      "durationMs": 112566,
+      "startMs": 2495,
+      "endMs": 111911,
+      "durationMs": 109416,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 115053,
-      "endMs": 118937,
-      "durationMs": 3884,
+      "startMs": 111911,
+      "endMs": 115804,
+      "durationMs": 3893,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk",
         "status": "passed",
         "startMs": 0,
-        "endMs": 118938,
-        "durationMs": 119006
+        "endMs": 115806,
+        "durationMs": 115878
       }
     ]
   },
@@ -49,12 +49,12 @@
     {
       "kind": "splash_intro",
       "label": "Adaptive Path Interpolation",
-      "startMs": 1,
-      "endMs": 2487,
+      "startMs": 2,
+      "endMs": 2495,
       "box": {
         "x": 166.1,
         "y": 311,
-        "width": 1107.7,
+        "width": 1107.8,
         "height": 404.3,
         "normX": 0.1154,
         "normY": 0.311,
@@ -74,13 +74,13 @@
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2486
+      "durationMs": 2493
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2673,
-      "endMs": 18593,
+      "startMs": 2696,
+      "endMs": 18616,
       "durationMs": 15920,
       "data": {
         "cueIndex": 1,
@@ -93,8 +93,8 @@
     {
       "kind": "click",
       "label": "Path",
-      "startMs": 19860,
-      "endMs": 20234,
+      "startMs": 19887,
+      "endMs": 20262,
       "point": {
         "x": 398.6,
         "y": 111.1,
@@ -118,16 +118,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 19169
+        "glideStartMs": 19202
       },
       "id": 3,
-      "durationMs": 374
+      "durationMs": 375
     },
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 20254,
-      "endMs": 30894,
+      "startMs": 20282,
+      "endMs": 30922,
       "durationMs": 10640,
       "data": {
         "cueIndex": 2,
@@ -140,8 +140,8 @@
     {
       "kind": "click",
       "label": "Refine path",
-      "startMs": 20950,
-      "endMs": 21450,
+      "startMs": 20967,
+      "endMs": 21468,
       "point": {
         "x": 1283.4,
         "y": 390.6,
@@ -165,16 +165,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 20254
+        "glideStartMs": 20282
       },
       "id": 5,
-      "durationMs": 500
+      "durationMs": 501
     },
     {
       "kind": "screenshot",
       "label": "01-four-bar-closed-loop",
-      "startMs": 31389,
-      "endMs": 31499,
+      "startMs": 31420,
+      "endMs": 31527,
       "data": {
         "slug": "01-four-bar-closed-loop",
         "narrative": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
@@ -182,13 +182,13 @@
         "index": 1
       },
       "id": 6,
-      "durationMs": 110
+      "durationMs": 107
     },
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 31499,
-      "endMs": 41819,
+      "startMs": 31527,
+      "endMs": 41847,
       "durationMs": 10320,
       "data": {
         "cueIndex": 3,
@@ -201,8 +201,8 @@
     {
       "kind": "click",
       "label": "Play",
-      "startMs": 33871,
-      "endMs": 34152,
+      "startMs": 33886,
+      "endMs": 34184,
       "point": {
         "x": 1083.6,
         "y": 481.8,
@@ -226,16 +226,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 33214
+        "glideStartMs": 33221
       },
       "id": 8,
-      "durationMs": 281
+      "durationMs": 298
     },
     {
       "kind": "click",
       "label": "Pause",
-      "startMs": 36081,
-      "endMs": 36315,
+      "startMs": 36074,
+      "endMs": 36305,
       "point": {
         "x": 1089.4,
         "y": 481.8,
@@ -259,16 +259,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 35284
+        "glideStartMs": 35318
       },
       "id": 9,
-      "durationMs": 234
+      "durationMs": 231
     },
     {
       "kind": "screenshot",
       "label": "02-four-bar-return-leg",
-      "startMs": 42289,
-      "endMs": 42397,
+      "startMs": 42325,
+      "endMs": 42436,
       "data": {
         "slug": "02-four-bar-return-leg",
         "narrative": "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
@@ -276,13 +276,13 @@
         "index": 2
       },
       "id": 10,
-      "durationMs": 108
+      "durationMs": 111
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 42397,
-      "endMs": 52797,
+      "startMs": 42436,
+      "endMs": 52836,
       "durationMs": 10400,
       "data": {
         "cueIndex": 4,
@@ -295,8 +295,8 @@
     {
       "kind": "select",
       "label": "select",
-      "startMs": 42397,
-      "endMs": 43416,
+      "startMs": 42436,
+      "endMs": 43472,
       "point": {
         "x": 1182.5,
         "y": 206.2,
@@ -322,13 +322,13 @@
         "value": "graph"
       },
       "id": 12,
-      "durationMs": 1019
+      "durationMs": 1036
     },
     {
       "kind": "click",
       "label": "Refine all pairs",
-      "startMs": 44089,
-      "endMs": 44532,
+      "startMs": 44151,
+      "endMs": 44623,
       "point": {
         "x": 1273.6,
         "y": 333.8,
@@ -352,16 +352,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 43416
+        "glideStartMs": 43472
       },
       "id": 13,
-      "durationMs": 443
+      "durationMs": 472
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 53285,
-      "endMs": 62325,
+      "startMs": 53331,
+      "endMs": 62371,
       "durationMs": 9040,
       "data": {
         "cueIndex": 5,
@@ -374,8 +374,8 @@
     {
       "kind": "select",
       "label": "select",
-      "startMs": 53285,
-      "endMs": 54194,
+      "startMs": 53331,
+      "endMs": 54247,
       "point": {
         "x": 1134.3,
         "y": 388.9,
@@ -401,13 +401,13 @@
         "value": "crank0"
       },
       "id": 15,
-      "durationMs": 909
+      "durationMs": 916
     },
     {
       "kind": "select",
       "label": "select",
-      "startMs": 54194,
-      "endMs": 55147,
+      "startMs": 54247,
+      "endMs": 55197,
       "point": {
         "x": 1307.8,
         "y": 388.9,
@@ -433,13 +433,13 @@
         "value": "crank120"
       },
       "id": 16,
-      "durationMs": 953
+      "durationMs": 950
     },
     {
       "kind": "click",
       "label": "Random walk",
-      "startMs": 56899,
-      "endMs": 57225,
+      "startMs": 57000,
+      "endMs": 57316,
       "point": {
         "x": 1112.3,
         "y": 469,
@@ -463,16 +463,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 56243
+        "glideStartMs": 56335
       },
       "id": 17,
-      "durationMs": 326
+      "durationMs": 316
     },
     {
       "kind": "click",
       "label": "Pause walk",
-      "startMs": 59401,
-      "endMs": 59640,
+      "startMs": 59487,
+      "endMs": 59731,
       "point": {
         "x": 1105,
         "y": 469,
@@ -496,16 +496,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 58653
+        "glideStartMs": 58745
       },
       "id": 18,
-      "durationMs": 239
+      "durationMs": 244
     },
     {
       "kind": "screenshot",
       "label": "03-four-bar-state-grid-walk",
-      "startMs": 62797,
-      "endMs": 62912,
+      "startMs": 62848,
+      "endMs": 62956,
       "data": {
         "slug": "03-four-bar-state-grid-walk",
         "narrative": "All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback.",
@@ -513,13 +513,13 @@
         "index": 3
       },
       "id": 19,
-      "durationMs": 115
+      "durationMs": 108
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 63432,
-      "endMs": 74232,
+      "startMs": 63474,
+      "endMs": 74274,
       "durationMs": 10800,
       "data": {
         "cueIndex": 6,
@@ -532,8 +532,8 @@
     {
       "kind": "click",
       "label": "Refine path",
-      "startMs": 64179,
-      "endMs": 92595,
+      "startMs": 64185,
+      "endMs": 89754,
       "point": {
         "x": 1283.4,
         "y": 346.6,
@@ -557,16 +557,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 63432
+        "glideStartMs": 63474
       },
       "id": 21,
-      "durationMs": 28416
+      "durationMs": 25569
     },
     {
       "kind": "narration",
       "label": "cue-7",
-      "startMs": 94616,
-      "endMs": 104376,
+      "startMs": 91452,
+      "endMs": 101212,
       "durationMs": 9760,
       "data": {
         "cueIndex": 7,
@@ -579,8 +579,8 @@
     {
       "kind": "screenshot",
       "label": "04-themecad-closed-loop-morph",
-      "startMs": 104865,
-      "endMs": 105037,
+      "startMs": 101710,
+      "endMs": 101893,
       "data": {
         "slug": "04-themecad-closed-loop-morph",
         "narrative": "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle.",
@@ -588,13 +588,13 @@
         "index": 4
       },
       "id": 23,
-      "durationMs": 172
+      "durationMs": 183
     },
     {
       "kind": "narration",
       "label": "cue-8",
-      "startMs": 105038,
-      "endMs": 114558,
+      "startMs": 101893,
+      "endMs": 111413,
       "durationMs": 9520,
       "data": {
         "cueIndex": 8,
@@ -607,8 +607,8 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 115053,
-      "endMs": 118937,
+      "startMs": 111911,
+      "endMs": 115804,
       "box": {
         "x": 168.4,
         "y": 276.8,
@@ -636,7 +636,7 @@
         }
       },
       "id": 25,
-      "durationMs": 3884
+      "durationMs": 3893
     }
   ]
 }

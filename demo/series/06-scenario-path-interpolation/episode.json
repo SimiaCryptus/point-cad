@@ -3,7 +3,7 @@
   "slug": "06-scenario-path-interpolation",
   "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T14:30:47.594Z",
+  "generatedAt": "2026-12-18T17:54:48.179Z",
   "stats": {
     "sectionsTotal": 1,
     "sectionsPassed": 1,
@@ -17,7 +17,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 119.36,
+    "durationSec": 116.28,
     "cueCount": 8
   },
   "timelineRelPath": "timeline.json",
@@ -51,7 +51,7 @@
           "alt": "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle."
         }
       ],
-      "durationMs": 119006
+      "durationMs": 115878
     }
   ]
 }

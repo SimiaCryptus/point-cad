@@ -3,8 +3,8 @@
   "slug": "01-pointcad-workspace",
   "title": "Episode 1 — 3D Parametric Sketching & Solver",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T14:23:39.256Z",
-  "clockOriginEpochMs": 1796912559809,
+  "generatedAt": "2026-12-18T17:48:35.123Z",
+  "clockOriginEpochMs": 1797616055867,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 54760,
-    "rawVideoDurationMs": 54240
+    "durationMs": 54800,
+    "rawVideoDurationMs": 54280
   },
   "segments": {
     "introSplash": {
-      "startMs": 10,
-      "endMs": 2547,
-      "durationMs": 2537,
+      "startMs": 9,
+      "endMs": 2531,
+      "durationMs": 2522,
       "label": "3D Parametric Sketching & Solver"
     },
     "gameplay": {
-      "startMs": 2547,
-      "endMs": 50448,
-      "durationMs": 47901,
+      "startMs": 2531,
+      "endMs": 50500,
+      "durationMs": 47969,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 50448,
-      "endMs": 54333,
-      "durationMs": 3885,
+      "startMs": 50500,
+      "endMs": 54398,
+      "durationMs": 3898,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 1: 3D parametric sketching, tool windows, and camera views",
         "status": "passed",
         "startMs": 0,
-        "endMs": 54334,
-        "durationMs": 54449
+        "endMs": 54400,
+        "durationMs": 54506
       }
     ]
   },
@@ -49,17 +49,17 @@
     {
       "kind": "splash_intro",
       "label": "3D Parametric Sketching & Solver",
-      "startMs": 10,
-      "endMs": 2547,
+      "startMs": 9,
+      "endMs": 2531,
       "box": {
-        "x": 165.1,
-        "y": 308.5,
-        "width": 1109.7,
-        "height": 405,
-        "normX": 0.1147,
-        "normY": 0.3085,
-        "normWidth": 0.7706,
-        "normHeight": 0.405
+        "x": 166.1,
+        "y": 311,
+        "width": 1107.8,
+        "height": 404.3,
+        "normX": 0.1154,
+        "normY": 0.311,
+        "normWidth": 0.7693,
+        "normHeight": 0.4043
       },
       "data": {
         "badge": "Episode 1",
@@ -74,13 +74,13 @@
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2537
+      "durationMs": 2522
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2835,
-      "endMs": 10515,
+      "startMs": 2841,
+      "endMs": 10521,
       "durationMs": 7680,
       "data": {
         "cueIndex": 1,
@@ -93,8 +93,8 @@
     {
       "kind": "screenshot",
       "label": "01-roof-truss-overview",
-      "startMs": 10996,
-      "endMs": 11133,
+      "startMs": 11009,
+      "endMs": 11148,
       "data": {
         "slug": "01-roof-truss-overview",
         "narrative": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
@@ -102,13 +102,13 @@
         "index": 1
       },
       "id": 3,
-      "durationMs": 137
+      "durationMs": 139
     },
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 11133,
-      "endMs": 20333,
+      "startMs": 11148,
+      "endMs": 20348,
       "durationMs": 9200,
       "data": {
         "cueIndex": 2,
@@ -121,8 +121,8 @@
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 20804,
-      "endMs": 27444,
+      "startMs": 20810,
+      "endMs": 27450,
       "durationMs": 6640,
       "data": {
         "cueIndex": 3,
@@ -135,8 +135,8 @@
     {
       "kind": "click",
       "label": "Script",
-      "startMs": 21501,
-      "endMs": 21939,
+      "startMs": 21528,
+      "endMs": 21962,
       "point": {
         "x": 283,
         "y": 108.6,
@@ -160,16 +160,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 20805
+        "glideStartMs": 20810
       },
       "id": 6,
-      "durationMs": 438
+      "durationMs": 434
     },
     {
       "kind": "click",
       "label": "Solve",
-      "startMs": 22630,
-      "endMs": 23160,
+      "startMs": 22667,
+      "endMs": 23196,
       "point": {
         "x": 342.5,
         "y": 108.6,
@@ -193,16 +193,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 21939
+        "glideStartMs": 21962
       },
       "id": 7,
-      "durationMs": 530
+      "durationMs": 529
     },
     {
       "kind": "screenshot",
       "label": "02-solve-dof-panel",
-      "startMs": 27912,
-      "endMs": 28029,
+      "startMs": 27932,
+      "endMs": 28063,
       "data": {
         "slug": "02-solve-dof-panel",
         "narrative": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
@@ -210,13 +210,13 @@
         "index": 2
       },
       "id": 8,
-      "durationMs": 117
+      "durationMs": 131
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 28029,
-      "endMs": 36029,
+      "startMs": 28063,
+      "endMs": 36063,
       "durationMs": 8000,
       "data": {
         "cueIndex": 4,
@@ -229,8 +229,8 @@
     {
       "kind": "click",
       "label": "Front",
-      "startMs": 28706,
-      "endMs": 29187,
+      "startMs": 28772,
+      "endMs": 29238,
       "point": {
         "x": 1280.8,
         "y": 108.6,
@@ -254,16 +254,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 28029
+        "glideStartMs": 28063
       },
       "id": 10,
-      "durationMs": 481
+      "durationMs": 466
     },
     {
       "kind": "click",
       "label": "Top",
-      "startMs": 29889,
-      "endMs": 30375,
+      "startMs": 29923,
+      "endMs": 30421,
       "point": {
         "x": 1227.5,
         "y": 108.6,
@@ -287,16 +287,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 29187
+        "glideStartMs": 29238
       },
       "id": 11,
-      "durationMs": 486
+      "durationMs": 498
     },
     {
       "kind": "click",
       "label": "Iso",
-      "startMs": 31070,
-      "endMs": 31557,
+      "startMs": 31118,
+      "endMs": 31601,
       "point": {
         "x": 1181.1,
         "y": 108.6,
@@ -320,16 +320,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 30375
+        "glideStartMs": 30421
       },
       "id": 12,
-      "durationMs": 487
+      "durationMs": 483
     },
     {
       "kind": "click",
       "label": "Persp",
-      "startMs": 32256,
-      "endMs": 32686,
+      "startMs": 32315,
+      "endMs": 32745,
       "point": {
         "x": 1398.6,
         "y": 108.6,
@@ -353,7 +353,7 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 31558
+        "glideStartMs": 31601
       },
       "id": 13,
       "durationMs": 430
@@ -361,8 +361,8 @@
     {
       "kind": "screenshot",
       "label": "03-iso-ortho-view",
-      "startMs": 36503,
-      "endMs": 36627,
+      "startMs": 36539,
+      "endMs": 36666,
       "data": {
         "slug": "03-iso-ortho-view",
         "narrative": "Isometric orthographic projection of the solved Roof Truss.",
@@ -370,13 +370,13 @@
         "index": 3
       },
       "id": 14,
-      "durationMs": 124
+      "durationMs": 127
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 36627,
-      "endMs": 43587,
+      "startMs": 36666,
+      "endMs": 43626,
       "durationMs": 6960,
       "data": {
         "cueIndex": 5,
@@ -389,8 +389,8 @@
     {
       "kind": "click",
       "label": "solve",
-      "startMs": 38396,
-      "endMs": 38901,
+      "startMs": 38440,
+      "endMs": 38969,
       "point": {
         "x": 947.3,
         "y": 23.5,
@@ -415,16 +415,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 37724
+        "glideStartMs": 37748
       },
       "id": 16,
-      "durationMs": 505
+      "durationMs": 529
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 44047,
-      "endMs": 49967,
+      "startMs": 44091,
+      "endMs": 50011,
       "durationMs": 5920,
       "data": {
         "cueIndex": 6,
@@ -437,8 +437,8 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 50448,
-      "endMs": 54333,
+      "startMs": 50500,
+      "endMs": 54398,
       "box": {
         "x": 168.4,
         "y": 276.8,
@@ -455,18 +455,18 @@
         "installCmd": "npx themecad solve ui-theme.themecad.js",
         "theme": "dark",
         "qrBox": {
-          "x": 949,
-          "y": 375.8,
-          "width": 252.7,
-          "height": 279.4,
-          "normX": 0.659,
-          "normY": 0.3758,
-          "normWidth": 0.1755,
-          "normHeight": 0.2794
+          "x": 949.5,
+          "y": 373.2,
+          "width": 253.2,
+          "height": 279.9,
+          "normX": 0.6593,
+          "normY": 0.3732,
+          "normWidth": 0.1758,
+          "normHeight": 0.2799
         }
       },
       "id": 18,
-      "durationMs": 3885
+      "durationMs": 3898
     }
   ]
 }

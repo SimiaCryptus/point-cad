@@ -3,8 +3,8 @@
   "slug": "03-mechanisms-and-inequalities",
   "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T14:25:41.925Z",
-  "clockOriginEpochMs": 1796912679648,
+  "generatedAt": "2026-12-18T17:50:37.273Z",
+  "clockOriginEpochMs": 1797616175291,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 57360,
-    "rawVideoDurationMs": 56840
+    "durationMs": 57400,
+    "rawVideoDurationMs": 56880
   },
   "segments": {
     "introSplash": {
       "startMs": 2,
-      "endMs": 2502,
-      "durationMs": 2500,
+      "endMs": 2493,
+      "durationMs": 2491,
       "label": "Mechanisms & Inequalities"
     },
     "gameplay": {
-      "startMs": 2502,
-      "endMs": 53051,
-      "durationMs": 50549,
+      "startMs": 2493,
+      "endMs": 53066,
+      "durationMs": 50573,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 53051,
-      "endMs": 56923,
-      "durationMs": 3872,
+      "startMs": 53066,
+      "endMs": 56954,
+      "durationMs": 3888,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 3: Multi-scenario mechanisms and inequality constraints",
         "status": "passed",
         "startMs": 0,
-        "endMs": 56924,
-        "durationMs": 56996
+        "endMs": 56955,
+        "durationMs": 57022
       }
     ]
   },
@@ -50,16 +50,16 @@
       "kind": "splash_intro",
       "label": "Mechanisms & Inequalities",
       "startMs": 2,
-      "endMs": 2502,
+      "endMs": 2493,
       "box": {
-        "x": 166.1,
-        "y": 311,
-        "width": 1107.8,
-        "height": 404.3,
-        "normX": 0.1154,
-        "normY": 0.311,
-        "normWidth": 0.7693,
-        "normHeight": 0.4043
+        "x": 167.2,
+        "y": 313.7,
+        "width": 1105.6,
+        "height": 403.5,
+        "normX": 0.1161,
+        "normY": 0.3137,
+        "normWidth": 0.7678,
+        "normHeight": 0.4035
       },
       "data": {
         "badge": "Episode 3",
@@ -74,13 +74,13 @@
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2500
+      "durationMs": 2491
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2681,
-      "endMs": 10761,
+      "startMs": 2689,
+      "endMs": 10769,
       "durationMs": 8080,
       "data": {
         "cueIndex": 1,
@@ -93,8 +93,8 @@
     {
       "kind": "screenshot",
       "label": "01-four-bar-initial",
-      "startMs": 11232,
-      "endMs": 11363,
+      "startMs": 11248,
+      "endMs": 11359,
       "data": {
         "slug": "01-four-bar-initial",
         "narrative": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
@@ -102,13 +102,13 @@
         "index": 1
       },
       "id": 3,
-      "durationMs": 131
+      "durationMs": 111
     },
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 11384,
-      "endMs": 19544,
+      "startMs": 11381,
+      "endMs": 19541,
       "durationMs": 8160,
       "data": {
         "cueIndex": 2,
@@ -121,8 +121,8 @@
     {
       "kind": "select",
       "label": "scenario-select",
-      "startMs": 11384,
-      "endMs": 12751,
+      "startMs": 11381,
+      "endMs": 12756,
       "point": {
         "x": 1377.5,
         "y": 65.5,
@@ -148,13 +148,13 @@
         "value": "crank60"
       },
       "id": 5,
-      "durationMs": 1367
+      "durationMs": 1375
     },
     {
       "kind": "select",
       "label": "scenario-select",
-      "startMs": 12751,
-      "endMs": 14062,
+      "startMs": 12756,
+      "endMs": 14089,
       "point": {
         "x": 1377.5,
         "y": 65.5,
@@ -180,13 +180,13 @@
         "value": "crank120"
       },
       "id": 6,
-      "durationMs": 1311
+      "durationMs": 1333
     },
     {
       "kind": "screenshot",
       "label": "02-four-bar-scenario-step",
-      "startMs": 20016,
-      "endMs": 20137,
+      "startMs": 20020,
+      "endMs": 20134,
       "data": {
         "slug": "02-four-bar-scenario-step",
         "narrative": "Four-Bar Linkage stepped to scenario \"crank120\".",
@@ -194,13 +194,13 @@
         "index": 2
       },
       "id": 7,
-      "durationMs": 121
+      "durationMs": 114
     },
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 20137,
-      "endMs": 26617,
+      "startMs": 20134,
+      "endMs": 26614,
       "durationMs": 6480,
       "data": {
         "cueIndex": 3,
@@ -213,8 +213,8 @@
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 20137,
-      "endMs": 21341,
+      "startMs": 20134,
+      "endMs": 21315,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -241,13 +241,13 @@
         "value": "tripod"
       },
       "id": 9,
-      "durationMs": 1204
+      "durationMs": 1181
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 27077,
-      "endMs": 35717,
+      "startMs": 27076,
+      "endMs": 35716,
       "durationMs": 8640,
       "data": {
         "cueIndex": 4,
@@ -260,8 +260,8 @@
     {
       "kind": "screenshot",
       "label": "03-camera-tripod-inequality",
-      "startMs": 36191,
-      "endMs": 36299,
+      "startMs": 36195,
+      "endMs": 36313,
       "data": {
         "slug": "03-camera-tripod-inequality",
         "narrative": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm).",
@@ -269,13 +269,13 @@
         "index": 3
       },
       "id": 11,
-      "durationMs": 108
+      "durationMs": 118
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 36299,
-      "endMs": 44139,
+      "startMs": 36313,
+      "endMs": 44153,
       "durationMs": 7840,
       "data": {
         "cueIndex": 5,
@@ -288,8 +288,8 @@
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 36299,
-      "endMs": 37439,
+      "startMs": 36313,
+      "endMs": 37469,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -316,13 +316,13 @@
         "value": "guyed-mast"
       },
       "id": 13,
-      "durationMs": 1140
+      "durationMs": 1156
     },
     {
       "kind": "click",
       "label": "solve",
-      "startMs": 38120,
-      "endMs": 38594,
+      "startMs": 38158,
+      "endMs": 38658,
       "point": {
         "x": 947.3,
         "y": 23.5,
@@ -347,16 +347,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 37450
+        "glideStartMs": 37481
       },
       "id": 14,
-      "durationMs": 474
+      "durationMs": 500
     },
     {
       "kind": "screenshot",
       "label": "04-guyed-radio-mast",
-      "startMs": 44613,
-      "endMs": 44734,
+      "startMs": 44629,
+      "endMs": 44744,
       "data": {
         "slug": "04-guyed-radio-mast",
         "narrative": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound.",
@@ -364,13 +364,13 @@
         "index": 4
       },
       "id": 15,
-      "durationMs": 121
+      "durationMs": 115
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 44734,
-      "endMs": 52574,
+      "startMs": 44744,
+      "endMs": 52584,
       "durationMs": 7840,
       "data": {
         "cueIndex": 6,
@@ -383,8 +383,8 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 53051,
-      "endMs": 56923,
+      "startMs": 53066,
+      "endMs": 56954,
       "box": {
         "x": 168.4,
         "y": 276.8,
@@ -401,18 +401,18 @@
         "installCmd": "npx themecad solve ui-theme.themecad.js",
         "theme": "dark",
         "qrBox": {
-          "x": 948.5,
-          "y": 378.6,
-          "width": 252.2,
-          "height": 278.8,
-          "normX": 0.6587,
-          "normY": 0.3786,
-          "normWidth": 0.1751,
-          "normHeight": 0.2788
+          "x": 949.5,
+          "y": 373.2,
+          "width": 253.2,
+          "height": 279.9,
+          "normX": 0.6593,
+          "normY": 0.3732,
+          "normWidth": 0.1758,
+          "normHeight": 0.2799
         }
       },
       "id": 17,
-      "durationMs": 3872
+      "durationMs": 3888
     }
   ]
 }

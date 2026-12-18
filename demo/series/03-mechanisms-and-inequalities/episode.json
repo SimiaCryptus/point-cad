@@ -3,7 +3,7 @@
   "slug": "03-mechanisms-and-inequalities",
   "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-10T14:25:41.927Z",
+  "generatedAt": "2026-12-18T17:50:37.274Z",
   "stats": {
     "sectionsTotal": 1,
     "sectionsPassed": 1,
@@ -17,7 +17,7 @@
     "ttsProvider": "elevenlabs",
     "ttsVoice": "eVbXsk380msCd98VvvmQ",
     "ttsModel": "eleven_v4",
-    "durationSec": 57.36,
+    "durationSec": 57.4,
     "cueCount": 6
   },
   "timelineRelPath": "timeline.json",
@@ -51,7 +51,7 @@
           "alt": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound."
         }
       ],
-      "durationMs": 56996
+      "durationMs": 57022
     }
   ]
 }
