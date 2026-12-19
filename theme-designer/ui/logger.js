@@ -233,6 +233,12 @@ export function installGlobalErrorHandlers(scope = 'global') {
   if (typeof globalThis.addEventListener !== 'function') return () => {};
   const log = createLogger(scope);
   const onError = (event) => {
+    if (
+      typeof event.message === 'string' &&
+      event.message.startsWith('ResizeObserver loop')
+    ) {
+      return;
+    }
     log.error('Uncaught error', {
       message: event.message,
       filename: event.filename,
