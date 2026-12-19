@@ -29,25 +29,25 @@
         {
           "kind": "screenshot",
           "text": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD.",
-          "imageRelPath": "screenshots/01-dogfooded-ui-theme.png",
+          "imageRelPath": "screenshots/01-dogfooded-ui-theme.webp",
           "alt": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD."
         },
         {
           "kind": "screenshot",
           "text": "Application UI switched live to the solved Terracotta theme.",
-          "imageRelPath": "screenshots/02-live-theme-terracotta.png",
+          "imageRelPath": "screenshots/02-live-theme-terracotta.webp",
           "alt": "Application UI switched live to the solved Terracotta theme."
         },
         {
           "kind": "screenshot",
           "text": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens.",
-          "imageRelPath": "screenshots/03-handoff-panel-blueprint.png",
+          "imageRelPath": "screenshots/03-handoff-panel-blueprint.webp",
           "alt": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens."
         },
         {
           "kind": "screenshot",
           "text": "Constraints panel verifying perceptual contrast and lightness rules across all themes.",
-          "imageRelPath": "screenshots/04-constraints-panel.png",
+          "imageRelPath": "screenshots/04-constraints-panel.webp",
           "alt": "Constraints panel verifying perceptual contrast and lightness rules across all themes."
         }
       ],

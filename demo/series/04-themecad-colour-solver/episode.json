@@ -29,19 +29,19 @@
         {
           "kind": "screenshot",
           "text": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches.",
-          "imageRelPath": "screenshots/01-themecad-overview.png",
+          "imageRelPath": "screenshots/01-themecad-overview.webp",
           "alt": "ThemeCAD workspace showing live UI Preview, 3D OKLab colour points, and Swatches."
         },
         {
           "kind": "screenshot",
           "text": "Swatches and live UI Preview updated to the solved Paper theme scenario.",
-          "imageRelPath": "screenshots/02-themecad-paper-scenario.png",
+          "imageRelPath": "screenshots/02-themecad-paper-scenario.webp",
           "alt": "Swatches and live UI Preview updated to the solved Paper theme scenario."
         },
         {
           "kind": "screenshot",
           "text": "Orbited 3D OKLab colour space with solved dark theme tokens.",
-          "imageRelPath": "screenshots/03-themecad-oklab-orbit.png",
+          "imageRelPath": "screenshots/03-themecad-oklab-orbit.webp",
           "alt": "Orbited 3D OKLab colour space with solved dark theme tokens."
         }
       ],

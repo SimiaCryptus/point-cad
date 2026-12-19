@@ -29,25 +29,25 @@
         {
           "kind": "screenshot",
           "text": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes.",
-          "imageRelPath": "screenshots/01-01-four-bar-closed-loop.png",
+          "imageRelPath": "screenshots/01-01-four-bar-closed-loop.webp",
           "alt": "Four-Bar Linkage closed-loop cycle (crank0 -> crank60 -> crank120 -> crank0) with adaptive keyframes."
         },
         {
           "kind": "screenshot",
           "text": "Four-Bar Linkage animating seamlessly along the end-to-start return leg.",
-          "imageRelPath": "screenshots/02-02-four-bar-return-leg.png",
+          "imageRelPath": "screenshots/02-02-four-bar-return-leg.webp",
           "alt": "Four-Bar Linkage animating seamlessly along the end-to-start return leg."
         },
         {
           "kind": "screenshot",
           "text": "All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback.",
-          "imageRelPath": "screenshots/03-03-four-bar-state-grid-walk.png",
+          "imageRelPath": "screenshots/03-03-four-bar-state-grid-walk.webp",
           "alt": "All-pairs state grid showing pairwise trajectories, direct pair mixer, and random-walk playback."
         },
         {
           "kind": "screenshot",
           "text": "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle.",
-          "imageRelPath": "screenshots/04-04-themecad-closed-loop-morph.png",
+          "imageRelPath": "screenshots/04-04-themecad-closed-loop-morph.webp",
           "alt": "ThemeCAD live UI Preview morphing continuously along its closed dark -> light -> dark OKLab cycle."
         }
       ],

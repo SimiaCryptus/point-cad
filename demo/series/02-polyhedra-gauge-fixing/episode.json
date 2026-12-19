@@ -29,19 +29,19 @@
         {
           "kind": "screenshot",
           "text": "Regular Tetrahedron solved with automatic rigid-body gauge fixing.",
-          "imageRelPath": "screenshots/01-01-tetrahedron-gauge-fixed.png",
+          "imageRelPath": "screenshots/01-01-tetrahedron-gauge-fixed.webp",
           "alt": "Regular Tetrahedron solved with automatic rigid-body gauge fixing."
         },
         {
           "kind": "screenshot",
           "text": "Regular Octahedron with Variables and Points panels showing the solved free diagonal.",
-          "imageRelPath": "screenshots/02-02-octahedron-variables-points.png",
+          "imageRelPath": "screenshots/02-02-octahedron-variables-points.webp",
           "alt": "Regular Octahedron with Variables and Points panels showing the solved free diagonal."
         },
         {
           "kind": "screenshot",
           "text": "Orbited 3D view of the solved Regular Octahedron.",
-          "imageRelPath": "screenshots/03-03-octahedron-orbited.png",
+          "imageRelPath": "screenshots/03-03-octahedron-orbited.webp",
           "alt": "Orbited 3D view of the solved Regular Octahedron."
         }
       ],

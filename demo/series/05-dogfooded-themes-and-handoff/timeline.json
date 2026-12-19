@@ -97,7 +97,7 @@
       "data": {
         "slug": "dogfooded-ui-theme",
         "narrative": "Point-CAD's own 12-theme ui-theme.themecad.js loaded in ThemeCAD.",
-        "imageRelPath": "screenshots/01-dogfooded-ui-theme.png",
+        "imageRelPath": "screenshots/01-dogfooded-ui-theme.webp",
         "index": 1
       },
       "id": 3,
@@ -385,7 +385,7 @@
       "data": {
         "slug": "live-theme-terracotta",
         "narrative": "Application UI switched live to the solved Terracotta theme.",
-        "imageRelPath": "screenshots/02-live-theme-terracotta.png",
+        "imageRelPath": "screenshots/02-live-theme-terracotta.webp",
         "index": 2
       },
       "id": 13,
@@ -544,7 +544,7 @@
       "data": {
         "slug": "handoff-panel-blueprint",
         "narrative": "Handoff panel showing export options, CSS custom properties, and W3C Design Tokens.",
-        "imageRelPath": "screenshots/03-handoff-panel-blueprint.png",
+        "imageRelPath": "screenshots/03-handoff-panel-blueprint.webp",
         "index": 3
       },
       "id": 19,
@@ -605,7 +605,7 @@
       "data": {
         "slug": "constraints-panel",
         "narrative": "Constraints panel verifying perceptual contrast and lightness rules across all themes.",
-        "imageRelPath": "screenshots/04-constraints-panel.png",
+        "imageRelPath": "screenshots/04-constraints-panel.webp",
         "index": 4
       },
       "id": 22,

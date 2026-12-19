@@ -29,25 +29,25 @@
         {
           "kind": "screenshot",
           "text": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
-          "imageRelPath": "screenshots/01-01-four-bar-initial.png",
+          "imageRelPath": "screenshots/01-01-four-bar-initial.webp",
           "alt": "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios."
         },
         {
           "kind": "screenshot",
           "text": "Four-Bar Linkage stepped to scenario \"crank120\".",
-          "imageRelPath": "screenshots/02-02-four-bar-scenario-step.png",
+          "imageRelPath": "screenshots/02-02-four-bar-scenario-step.webp",
           "alt": "Four-Bar Linkage stepped to scenario \"crank120\"."
         },
         {
           "kind": "screenshot",
           "text": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm).",
-          "imageRelPath": "screenshots/03-03-camera-tripod-inequality.png",
+          "imageRelPath": "screenshots/03-03-camera-tripod-inequality.webp",
           "alt": "Camera Tripod enforcing a minimum working-height inequality constraint (>= 115 mm)."
         },
         {
           "kind": "screenshot",
           "text": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound.",
-          "imageRelPath": "screenshots/04-04-guyed-radio-mast.png",
+          "imageRelPath": "screenshots/04-04-guyed-radio-mast.webp",
           "alt": "Guyed Radio Mast stabilized by three equal guy wires with a maximum cable-length bound."
         }
       ],

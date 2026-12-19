@@ -98,7 +98,7 @@
       "data": {
         "slug": "01-roof-truss-overview",
         "narrative": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
-        "imageRelPath": "screenshots/01-01-roof-truss-overview.png",
+        "imageRelPath": "screenshots/01-01-roof-truss-overview.webp",
         "index": 1
       },
       "id": 3,
@@ -206,7 +206,7 @@
       "data": {
         "slug": "02-solve-dof-panel",
         "narrative": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
-        "imageRelPath": "screenshots/02-02-solve-dof-panel.png",
+        "imageRelPath": "screenshots/02-02-solve-dof-panel.webp",
         "index": 2
       },
       "id": 8,
@@ -366,7 +366,7 @@
       "data": {
         "slug": "03-iso-ortho-view",
         "narrative": "Isometric orthographic projection of the solved Roof Truss.",
-        "imageRelPath": "screenshots/03-03-iso-ortho-view.png",
+        "imageRelPath": "screenshots/03-03-iso-ortho-view.webp",
         "index": 3
       },
       "id": 14,
