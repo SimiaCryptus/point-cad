@@ -5,8 +5,8 @@ space oklab
 units none deg
 gamut srgb
 project "Four-Season Adaptive Palette"
-template html "preview.html"
-template css "preview.css"
+template html "../preview.html"
+template css "../preview.css"
 
 var canvasL  = 0.96   locked
 var canvasC  = 0.014  locked

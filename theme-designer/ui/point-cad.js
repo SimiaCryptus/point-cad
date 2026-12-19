@@ -284,7 +284,7 @@ export class PointCad extends HTMLElement {
   connectedCallback() {
     if (!this._built) this._build();
     const paramSrc = this._resolveUrlParamSrc();
-    if (paramSrc && paramSrc !== this._loadedSrc) {
+    if (paramSrc && paramSrc !== this._loadedSrc && !/\.(m?js)([?#].*)?$/i.test(paramSrc)) {
       this._loadSrc(paramSrc);
     } else if (this.hasAttribute('src') && this.getAttribute('src') !== this._loadedSrc) {
       this._loadSrc(this.getAttribute('src'));
@@ -670,6 +670,7 @@ export class PointCad extends HTMLElement {
   }
 
   async _loadSrc(url) {
+    if (/\.(m?js)([?#].*)?$/i.test(url)) return;
     this._loadedSrc = url;
     try {
       const resp = await fetch(url, {

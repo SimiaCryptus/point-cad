@@ -205,11 +205,15 @@ export function createPreviewPanel(ctx, overrides = {}) {
 
   /** Push the generated variables, the user CSS, the markup and the active theme into the frame. */
   function render() {
+    const sp = ctx.getSpace?.();
+    if (!sp || typeof sp.formatLiteral !== 'function') {
+      status.textContent = '';
+      return;
+    }
     let vars = '';
     try {
       const opt = cssOptions(themeDoc.get(), ctx.sketch);
       if (ctx.pathSample) {
-        const sp = ctx.getSpace();
         const pts = exportedPoints(ctx.sketch);
         const decls = pts
           .map((p) => {
