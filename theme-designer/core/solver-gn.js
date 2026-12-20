@@ -165,7 +165,9 @@ function initSolveState(problem, options = {}) {
       return eqNorm(this.r) < tolerance && !hasObjective;
     },
     canContinue() {
-      return n > 0 && m > 0 && this.iterations < maxIterations && !this.stalled && !this.satisfied();
+      return (
+        n > 0 && m > 0 && this.iterations < maxIterations && !this.stalled && !this.satisfied()
+      );
     },
   };
 }

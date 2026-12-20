@@ -68,12 +68,15 @@ npx http-server theme-designer -p 8080
 import { registry, buildProblem, gaussNewtonSolver } from './theme-designer/core/index.js';
 import { parse } from './theme-designer/lang/index.js';
 
-const { sketch } = parse(`
+const { sketch } = parse(
+  `
   space euclidean3
   point A at (0, 0, 0) fixed
   point B at (10, 0, 0)
   distance A B = 25
-`, { registry });
+`,
+  { registry }
+);
 
 const problem = buildProblem(sketch, registry);
 const result = gaussNewtonSolver.solve(problem);

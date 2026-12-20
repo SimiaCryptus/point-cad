@@ -17,7 +17,8 @@ export const STORAGE_KEY = 'pointcad-log-level';
 export const MAX_HISTORY = 300;
 export const APP_VERSION = '1.0.0';
 
-const SECRET_KEY_RE = /(secret|token|password|passwd|apikey|api_key|authorization|auth|cookie|credential|private_key)/i;
+const SECRET_KEY_RE =
+  /(secret|token|password|passwd|apikey|api_key|authorization|auth|cookie|credential|private_key)/i;
 
 const history = [];
 const listeners = new Set();
@@ -117,7 +118,10 @@ export function summarizeValue(val, depth = 0) {
     }
     if (Array.isArray(val)) {
       if (val.length > 8) {
-        return [...val.slice(0, 6).map((v) => summarizeValue(v, depth + 1)), `…+${val.length - 6} more`];
+        return [
+          ...val.slice(0, 6).map((v) => summarizeValue(v, depth + 1)),
+          `…+${val.length - 6} more`,
+        ];
       }
       return val.map((v) => summarizeValue(v, depth + 1));
     }
@@ -217,7 +221,8 @@ export function buildDiagnosticsReport(context = {}) {
     version: APP_VERSION,
     generatedAt: new Date().toISOString(),
     url: typeof globalThis.location !== 'undefined' ? globalThis.location.href : undefined,
-    userAgent: typeof globalThis.navigator !== 'undefined' ? globalThis.navigator.userAgent : undefined,
+    userAgent:
+      typeof globalThis.navigator !== 'undefined' ? globalThis.navigator.userAgent : undefined,
     online: typeof globalThis.navigator !== 'undefined' ? globalThis.navigator.onLine : undefined,
     pwaStandalone: standalone,
     theme,
@@ -233,10 +238,7 @@ export function installGlobalErrorHandlers(scope = 'global') {
   if (typeof globalThis.addEventListener !== 'function') return () => {};
   const log = createLogger(scope);
   const onError = (event) => {
-    if (
-      typeof event.message === 'string' &&
-      event.message.startsWith('ResizeObserver loop')
-    ) {
+    if (typeof event.message === 'string' && event.message.startsWith('ResizeObserver loop')) {
       return;
     }
     log.error('Uncaught error', {

@@ -122,10 +122,9 @@ export const exprKind = {
     }
     let total = 0;
     for (const term of terms) {
-      const kind =
-        defaultRegistry.hasConstraintKind(term.type)
-          ? defaultRegistry.getConstraintKind(term.type)
-          : getConstraintKind(term.type);
+      const kind = defaultRegistry.hasConstraintKind(term.type)
+        ? defaultRegistry.getConstraintKind(term.type)
+        : getConstraintKind(term.type);
       if (!kind) {
         console.error(`[measures:exprKind] Unknown sub-measure '${term.type}'`);
         throw new Error(`Unknown sub-measure '${term.type}' in compound expression`);

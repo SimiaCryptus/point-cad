@@ -150,7 +150,10 @@ export function createScriptPanel(ctx) {
       })
       .catch((err) => {
         monacoState = 'failed';
-        console.warn('[ScriptPanel] Monaco Editor unavailable, using plain textarea:', err?.message ?? err);
+        console.warn(
+          '[ScriptPanel] Monaco Editor unavailable, using plain textarea:',
+          err?.message ?? err
+        );
       });
   }
 

@@ -65,12 +65,7 @@
         "badge": "Episode 2",
         "title": "3D Polyhedra & Gauge Fixing",
         "subtitle": "Solve unanchored 3D polyhedra with automatic origin centering and principal-axis alignment.",
-        "commands": [
-          "Tetrahedron",
-          "Gauge Fixing",
-          "Octahedron",
-          "Free Variables"
-        ],
+        "commands": ["Tetrahedron", "Gauge Fixing", "Octahedron", "Free Variables"],
         "theme": "system"
       },
       "id": 1,

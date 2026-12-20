@@ -1,225 +1,230 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Point-CAD — Parametric 3D Point Sketcher</title>
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
+    <link rel="stylesheet" href="../ui-tokens.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pcad-ui-theme');
+          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--color-canvas);
+        color: var(--color-text);
+        font:
+          14px/1.5 'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <title>Point-CAD — Parametric 3D Point Sketcher</title>
-  <meta content="width=device-width, initial-scale=1" name="viewport" />
-  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png" />
-  <link rel="stylesheet" href="../ui-tokens.css" />
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('pcad-ui-theme');
-        if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) { }
-    })();
-  </script>
-  <style>
-    html,
-    body {
-      height: 100%;
-      margin: 0;
-      background: var(--color-canvas);
-      color: var(--color-text);
-      font:
-        14px/1.5 'Inter',
-        system-ui,
-        -apple-system,
-        sans-serif;
-      display: flex;
-      flex-direction: column;
-    }
+      header {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 16px;
+        background: var(--color-surface-1);
+        border-bottom: 1px solid var(--color-border);
+      }
 
-    header {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 8px 16px;
-      background: var(--color-surface-1);
-      border-bottom: 1px solid var(--color-border);
-    }
+      header h1 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0 8px 0 0;
+        color: var(--color-text);
+        white-space: nowrap;
+      }
 
-    header h1 {
-      font-size: 15px;
-      font-weight: 600;
-      margin: 0 8px 0 0;
-      color: var(--color-text);
-      white-space: nowrap;
-    }
+      .sample-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: auto;
+      }
 
-    .sample-nav {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      margin-right: auto;
-    }
+      header select,
+      header button {
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        cursor: pointer;
+      }
 
-    header select,
-    header button {
-      font: 13px/1.4 inherit;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text);
-      cursor: pointer;
-    }
+      header select {
+        padding-right: 24px;
+      }
 
-    header select {
-      padding-right: 24px;
-    }
+      header select:hover,
+      header button:hover {
+        border-color: var(--color-link);
+      }
 
-    header select:hover,
-    header button:hover {
-      border-color: var(--color-link);
-    }
+      header button.icon-btn {
+        padding: 4px 8px;
+        font-weight: 600;
+      }
 
-    header button.icon-btn {
-      padding: 4px 8px;
-      font-weight: 600;
-    }
+      header button.primary {
+        background: var(--color-brand);
+        border-color: var(--color-brand);
+        color: var(--color-on-brand);
+        font-weight: 600;
+      }
 
-    header button.primary {
-      background: var(--color-brand);
-      border-color: var(--color-brand);
-      color: var(--color-on-brand);
-      font-weight: 600;
-    }
+      .header-menu {
+        position: relative;
+      }
 
-    .header-menu {
-      position: relative;
-    }
+      .header-menu summary {
+        list-style: none;
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-link);
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
 
-    .header-menu summary {
-      list-style: none;
-      font: 13px/1.4 inherit;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-link);
-      cursor: pointer;
-      user-select: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
+      .header-menu summary::-webkit-details-marker {
+        display: none;
+      }
 
-    .header-menu summary::-webkit-details-marker {
-      display: none;
-    }
+      .header-menu summary::after {
+        content: '▾';
+        font-size: 11px;
+        opacity: 0.8;
+      }
 
-    .header-menu summary::after {
-      content: '▾';
-      font-size: 11px;
-      opacity: 0.8;
-    }
+      .header-menu summary:hover,
+      .header-menu[open] summary {
+        border-color: var(--color-link);
+      }
 
-    .header-menu summary:hover,
-    .header-menu[open] summary {
-      border-color: var(--color-link);
-    }
+      .theme-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
+        flex: none;
+      }
 
-    .theme-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
-      flex: none;
-    }
+      .header-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 210px;
+        padding: 6px;
+        background: var(--color-surface-2);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 100;
+      }
 
-    .header-dropdown {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 210px;
-      padding: 6px;
-      background: var(--color-surface-2);
-      border: 1px solid var(--color-border);
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      z-index: 100;
-    }
+      .header-dropdown a,
+      .header-dropdown .theme-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--color-text);
+        font: 13px/1.4 inherit;
+        text-align: left;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
 
-    .header-dropdown a,
-    .header-dropdown .theme-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 6px 10px;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: var(--color-text);
-      font: 13px/1.4 inherit;
-      text-align: left;
-      text-decoration: none;
-      white-space: nowrap;
-      cursor: pointer;
-    }
+      .header-dropdown a:hover,
+      .header-dropdown .theme-option:hover {
+        background: var(--color-surface-3);
+        color: var(--color-link);
+      }
 
-    .header-dropdown a:hover,
-    .header-dropdown .theme-option:hover {
-      background: var(--color-surface-3);
-      color: var(--color-link);
-    }
+      .header-dropdown .theme-option.active {
+        background: color-mix(in oklab, var(--color-brand) 18%, transparent);
+        color: var(--color-link);
+        font-weight: 600;
+      }
 
-    .header-dropdown .theme-option.active {
-      background: color-mix(in oklab, var(--color-brand) 18%, transparent);
-      color: var(--color-link);
-      font-weight: 600;
-    }
+      .theme-chips {
+        display: inline-flex;
+        gap: 2px;
+        flex: none;
+      }
 
-    .theme-chips {
-      display: inline-flex;
-      gap: 2px;
-      flex: none;
-    }
+      .theme-chips i {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
+      }
 
-    .theme-chips i {
-      display: block;
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
-    }
+      .header-dropdown .menu-sep {
+        height: 1px;
+        background: var(--color-border);
+        margin: 4px 0;
+      }
 
-    .header-dropdown .menu-sep {
-      height: 1px;
-      background: var(--color-border);
-      margin: 4px 0;
-    }
-
-    point-cad {
-      flex: 1;
-      min-height: 0;
-      display: block;
-    }
-  </style>
-  <script src="../index.js" type="module"></script>
-  <!-- manifest:seo:start (generated by scripts/apply-seo.ts — do not edit) -->
-  <link href="https://pcad.cognotik.com/demo/index.html" rel="canonical" />
-  <meta content="A point-based CAD system for designing complex geometries." name="description" />
-  <meta content="website" property="og:type" />
-  <meta content="Mathematical Explorations" property="og:site_name" />
-  <meta content="Point CAD" property="og:title" />
-  <meta content="A point-based CAD system for designing complex geometries." property="og:description" />
-  <meta content="https://pcad.cognotik.com/demo/index.html" property="og:url" />
-  <meta content="https://tools.cognotik.com/og-image.png" property="og:image" />
-  <meta content="summary_large_image" name="twitter:card" />
-  <meta content="Point CAD" name="twitter:title" />
-  <meta content="A point-based CAD system for designing complex geometries." property="twitter:description" />
-  <meta content="https://tools.cognotik.com/og-image.png" property="twitter:image" />
-  <script type="application/ld+json">
+      point-cad {
+        flex: 1;
+        min-height: 0;
+        display: block;
+      }
+    </style>
+    <script src="../index.js" type="module"></script>
+    <!-- manifest:seo:start (generated by scripts/apply-seo.ts — do not edit) -->
+    <link href="https://pcad.cognotik.com/demo/index.html" rel="canonical" />
+    <meta content="A point-based CAD system for designing complex geometries." name="description" />
+    <meta content="website" property="og:type" />
+    <meta content="Mathematical Explorations" property="og:site_name" />
+    <meta content="Point CAD" property="og:title" />
+    <meta
+      content="A point-based CAD system for designing complex geometries."
+      property="og:description"
+    />
+    <meta content="https://pcad.cognotik.com/demo/index.html" property="og:url" />
+    <meta content="https://tools.cognotik.com/og-image.png" property="og:image" />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="Point CAD" name="twitter:title" />
+    <meta
+      content="A point-based CAD system for designing complex geometries."
+      property="twitter:description"
+    />
+    <meta content="https://tools.cognotik.com/og-image.png" property="twitter:image" />
+    <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
@@ -234,223 +239,227 @@
         }
       }
     </script>
-  <!-- manifest:seo:end -->
-</head>
+    <!-- manifest:seo:end -->
+  </head>
 
-<body>
-  <header>
-    <h1>Point-CAD</h1>
-    <div class="sample-nav">
-      <button class="icon-btn" id="prev-sample" title="Previous sample">‹</button>
-      <select id="sample-select" aria-label="Choose a Point-CAD sample"></select>
-      <button class="icon-btn" id="next-sample" title="Next sample">›</button>
-    </div>
-    <button id="load" title="Reload current sample from source">Reload</button>
-    <button id="export-json">Export JSON</button>
-    <button id="export-pcad">Export .pcad</button>
-    <details class="header-menu" id="theme-menu">
-      <summary title="Switch UI colour theme (powered by ThemeCAD)">
-        <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
-      </summary>
-      <div class="header-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
-    </details>
-    <details class="header-menu" id="docs-menu">
-      <summary>Docs</summary>
-      <nav class="header-dropdown" aria-label="Documentation">
-        <a href="../pointcad-cli.html">Point-CAD CLI</a>
-        <a href="../pointcad-language.html">Point-CAD Language</a>
-        <a href="../onboarding.html">ThemeCAD Onboarding</a>
-        <a href="../language.html">ThemeCAD Language</a>
-        <div class="menu-sep"></div>
-        <a href="../index.html">Open ThemeCAD UI →</a>
-      </nav>
-    </details>
-  </header>
+  <body>
+    <header>
+      <h1>Point-CAD</h1>
+      <div class="sample-nav">
+        <button class="icon-btn" id="prev-sample" title="Previous sample">‹</button>
+        <select id="sample-select" aria-label="Choose a Point-CAD sample"></select>
+        <button class="icon-btn" id="next-sample" title="Next sample">›</button>
+      </div>
+      <button id="load" title="Reload current sample from source">Reload</button>
+      <button id="export-json">Export JSON</button>
+      <button id="export-pcad">Export .pcad</button>
+      <details class="header-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)">
+          <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
+        </summary>
+        <div class="header-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>
+      <details class="header-menu" id="docs-menu">
+        <summary>Docs</summary>
+        <nav class="header-dropdown" aria-label="Documentation">
+          <a href="../pointcad-cli.html">Point-CAD CLI</a>
+          <a href="../pointcad-language.html">Point-CAD Language</a>
+          <a href="../onboarding.html">ThemeCAD Onboarding</a>
+          <a href="../language.html">ThemeCAD Language</a>
+          <div class="menu-sep"></div>
+          <a href="../index.html">Open ThemeCAD UI →</a>
+        </nav>
+      </details>
+    </header>
 
-  <point-cad id="cad" theme="dark" panels="document,variables,points,constraints,script,solve,path,log"></point-cad>
+    <point-cad
+      id="cad"
+      theme="dark"
+      panels="document,variables,points,constraints,script,solve,path,log"
+    ></point-cad>
 
-  <script type="module">
-    import { PCAD_SAMPLES } from '../samples/manifest.js';
-    import { initThemeSwitcher } from '../ui-theme-switcher.js';
+    <script type="module">
+      import { PCAD_SAMPLES } from '../samples/manifest.js';
+      import { initThemeSwitcher } from '../ui-theme-switcher.js';
 
-    initThemeSwitcher(document.getElementById('theme-menu'));
+      initThemeSwitcher(document.getElementById('theme-menu'));
 
-    const el = document.getElementById('cad');
-    const sampleSelect = document.getElementById('sample-select');
+      const el = document.getElementById('cad');
+      const sampleSelect = document.getElementById('sample-select');
 
-    const docsMenu = document.getElementById('docs-menu');
-    if (docsMenu) {
-      document.addEventListener('click', (e) => {
-        if (docsMenu.open && !docsMenu.contains(e.target)) docsMenu.open = false;
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && docsMenu.open) docsMenu.open = false;
-      });
-    }
-
-    const say = (s) => {
-      if (typeof el.log === 'function') el.log(s);
-    };
-
-    // Populate grouped sample selector
-    const byCategory = new Map();
-    for (const s of PCAD_SAMPLES) {
-      if (!byCategory.has(s.category)) byCategory.set(s.category, []);
-      byCategory.get(s.category).push(s);
-    }
-    for (const [cat, items] of byCategory.entries()) {
-      const group = document.createElement('optgroup');
-      group.label = cat;
-      for (const s of items) {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = s.name;
-        group.append(opt);
-      }
-      sampleSelect.append(group);
-    }
-
-    let currentIndex = 0;
-
-    async function loadSample(id, { updateUrl = true } = {}) {
-      const idx = PCAD_SAMPLES.findIndex((s) => s.id === id);
-      currentIndex = idx >= 0 ? idx : 0;
-      const sample = PCAD_SAMPLES[currentIndex];
-      sampleSelect.value = sample.id;
-
-      if (updateUrl && typeof history !== 'undefined') {
-        const u = new URL(location.href);
-        u.searchParams.set('sample', sample.id);
-        history.replaceState(null, '', u);
+      const docsMenu = document.getElementById('docs-menu');
+      if (docsMenu) {
+        document.addEventListener('click', (e) => {
+          if (docsMenu.open && !docsMenu.contains(e.target)) docsMenu.open = false;
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && docsMenu.open) docsMenu.open = false;
+        });
       }
 
-      el.stopAutoplay?.();
-      el.setDocumentInfo?.({
-        title: sample.name,
-        category: sample.category,
-        description: sample.description,
-        source: sample.path,
-      });
+      const say = (s) => {
+        if (typeof el.log === 'function') el.log(s);
+      };
 
-      try {
-        const resp = await fetch(sample.path);
-        if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${sample.path}`);
-        const text = await resp.text();
-        el.fromScript(text);
-        const scenarios = el.sketch?.scenarios ?? [];
-        if (scenarios.length > 0) {
-          el.activeScenario = scenarios[0].id;
+      // Populate grouped sample selector
+      const byCategory = new Map();
+      for (const s of PCAD_SAMPLES) {
+        if (!byCategory.has(s.category)) byCategory.set(s.category, []);
+        byCategory.get(s.category).push(s);
+      }
+      for (const [cat, items] of byCategory.entries()) {
+        const group = document.createElement('optgroup');
+        group.label = cat;
+        for (const s of items) {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = s.name;
+          group.append(opt);
         }
-        await el.solveAsync();
-        say(`loaded sample "${sample.name}" (${sample.path})`);
-        return true;
-      } catch (err) {
-        say(`error loading "${sample.name}": ${err.message}`);
-        return false;
+        sampleSelect.append(group);
       }
-    }
 
-    el.addEventListener('pointcad:solve', (e) => {
-      const r = e.detail.result;
-      say(
-        `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} dof=${JSON.stringify(r.dof)}`
+      let currentIndex = 0;
+
+      async function loadSample(id, { updateUrl = true } = {}) {
+        const idx = PCAD_SAMPLES.findIndex((s) => s.id === id);
+        currentIndex = idx >= 0 ? idx : 0;
+        const sample = PCAD_SAMPLES[currentIndex];
+        sampleSelect.value = sample.id;
+
+        if (updateUrl && typeof history !== 'undefined') {
+          const u = new URL(location.href);
+          u.searchParams.set('sample', sample.id);
+          history.replaceState(null, '', u);
+        }
+
+        el.stopAutoplay?.();
+        el.setDocumentInfo?.({
+          title: sample.name,
+          category: sample.category,
+          description: sample.description,
+          source: sample.path,
+        });
+
+        try {
+          const resp = await fetch(sample.path);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${sample.path}`);
+          const text = await resp.text();
+          el.fromScript(text);
+          const scenarios = el.sketch?.scenarios ?? [];
+          if (scenarios.length > 0) {
+            el.activeScenario = scenarios[0].id;
+          }
+          await el.solveAsync();
+          say(`loaded sample "${sample.name}" (${sample.path})`);
+          return true;
+        } catch (err) {
+          say(`error loading "${sample.name}": ${err.message}`);
+          return false;
+        }
+      }
+
+      el.addEventListener('pointcad:solve', (e) => {
+        const r = e.detail.result;
+        say(
+          `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} dof=${JSON.stringify(r.dof)}`
+        );
+      });
+      el.addEventListener('pointcad:error', (e) =>
+        say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`)
       );
-    });
-    el.addEventListener('pointcad:error', (e) =>
-      say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`)
-    );
-    el.addEventListener('pointcad:autoplay', (e) => {
-      if (typeof history === 'undefined') return;
-      const d = e.detail ?? {};
-      const u = new URL(location.href);
-      if (d.playing) {
-        u.searchParams.set('autoplay', 'true');
-        u.searchParams.set('mode', d.mode || 'grid');
-        if (d.mode === 'pair' && d.from && d.to) {
-          u.searchParams.set('from', d.from);
-          u.searchParams.set('to', d.to);
+      el.addEventListener('pointcad:autoplay', (e) => {
+        if (typeof history === 'undefined') return;
+        const d = e.detail ?? {};
+        const u = new URL(location.href);
+        if (d.playing) {
+          u.searchParams.set('autoplay', 'true');
+          u.searchParams.set('mode', d.mode || 'grid');
+          if (d.mode === 'pair' && d.from && d.to) {
+            u.searchParams.set('from', d.from);
+            u.searchParams.set('to', d.to);
+          } else {
+            u.searchParams.delete('from');
+            u.searchParams.delete('to');
+          }
+          if (d.loop === false) u.searchParams.set('loop', 'false');
+          else u.searchParams.delete('loop');
         } else {
+          u.searchParams.delete('autoplay');
+          u.searchParams.delete('play');
+          u.searchParams.delete('mode');
           u.searchParams.delete('from');
           u.searchParams.delete('to');
+          u.searchParams.delete('loop');
         }
-        if (d.loop === false) u.searchParams.set('loop', 'false');
-        else u.searchParams.delete('loop');
-      } else {
-        u.searchParams.delete('autoplay');
-        u.searchParams.delete('play');
-        u.searchParams.delete('mode');
-        u.searchParams.delete('from');
-        u.searchParams.delete('to');
-        u.searchParams.delete('loop');
+        history.replaceState(null, '', u);
+      });
+
+      sampleSelect.onchange = () => loadSample(sampleSelect.value);
+      document.getElementById('prev-sample').onclick = () => {
+        const prev = (currentIndex - 1 + PCAD_SAMPLES.length) % PCAD_SAMPLES.length;
+        loadSample(PCAD_SAMPLES[prev].id);
+      };
+      document.getElementById('next-sample').onclick = () => {
+        const next = (currentIndex + 1) % PCAD_SAMPLES.length;
+        loadSample(PCAD_SAMPLES[next].id);
+      };
+
+      document.getElementById('load').onclick = () =>
+        loadSample(PCAD_SAMPLES[currentIndex].id, { updateUrl: false });
+      document.getElementById('export-json').onclick = () =>
+        download(`${PCAD_SAMPLES[currentIndex].id}.json`, JSON.stringify(el.toJSON(), null, 2));
+      document.getElementById('export-pcad').onclick = () =>
+        download(`${PCAD_SAMPLES[currentIndex].id}.pcad`, el.toScript());
+
+      function download(name, text) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(a.href);
       }
-      history.replaceState(null, '', u);
-    });
 
-    sampleSelect.onchange = () => loadSample(sampleSelect.value);
-    document.getElementById('prev-sample').onclick = () => {
-      const prev = (currentIndex - 1 + PCAD_SAMPLES.length) % PCAD_SAMPLES.length;
-      loadSample(PCAD_SAMPLES[prev].id);
-    };
-    document.getElementById('next-sample').onclick = () => {
-      const next = (currentIndex + 1) % PCAD_SAMPLES.length;
-      loadSample(PCAD_SAMPLES[next].id);
-    };
-
-    document.getElementById('load').onclick = () =>
-      loadSample(PCAD_SAMPLES[currentIndex].id, { updateUrl: false });
-    document.getElementById('export-json').onclick = () =>
-      download(`${PCAD_SAMPLES[currentIndex].id}.json`, JSON.stringify(el.toJSON(), null, 2));
-    document.getElementById('export-pcad').onclick = () =>
-      download(`${PCAD_SAMPLES[currentIndex].id}.pcad`, el.toScript());
-
-    function download(name, text) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-      a.download = name;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
-
-    const params = new URLSearchParams(location.search);
-    const openParam = params.get('open');
-    if (openParam != null) {
-      el.setAttribute('open', openParam);
-    }
-
-    const initialSample = params.get('sample') || PCAD_SAMPLES[0].id;
-    const autoplayRaw = (params.get('autoplay') ?? params.get('play') ?? '').toLowerCase();
-    const shouldAutoplay = autoplayRaw === 'true' || autoplayRaw === '1' || autoplayRaw === 'yes';
-    const modeParam = params.get('mode') || (shouldAutoplay ? 'grid' : null);
-    const fromParam = params.get('from') || null;
-    const toParam = params.get('to') || null;
-    const loopRaw = params.get('loop');
-    const loopParam = loopRaw == null ? true : !['false', '0', 'no'].includes(loopRaw.toLowerCase());
-    const speedParam = params.get('speed') ? Number(params.get('speed')) : undefined;
-
-    await customElements.whenDefined('point-cad');
-    const loaded = await loadSample(initialSample, { updateUrl: false });
-    say(
-      'ready — orbit: drag · pan: right/shift-drag · zoom: wheel · dbl-click: focus/fit · use ‹ › or dropdown to browse samples'
-    );
-
-    if (loaded && shouldAutoplay) {
-      const scens = el.sketch?.scenarios ?? [];
-      if (scens.length >= 2) {
-        say(`autoplay: starting ${modeParam} walk across ${scens.length} scenarios…`);
-        el.startAutoplay({
-          mode: modeParam,
-          from: fromParam,
-          to: toParam,
-          loop: loopParam,
-          speed: speedParam,
-        }).then((started) => {
-          if (started) say(`autoplay: ${modeParam} running`);
-        });
-      } else {
-        say('autoplay: skipped (sample defines fewer than 2 scenarios)');
+      const params = new URLSearchParams(location.search);
+      const openParam = params.get('open');
+      if (openParam != null) {
+        el.setAttribute('open', openParam);
       }
-    }
-  </script>
-</body>
 
+      const initialSample = params.get('sample') || PCAD_SAMPLES[0].id;
+      const autoplayRaw = (params.get('autoplay') ?? params.get('play') ?? '').toLowerCase();
+      const shouldAutoplay = autoplayRaw === 'true' || autoplayRaw === '1' || autoplayRaw === 'yes';
+      const modeParam = params.get('mode') || (shouldAutoplay ? 'grid' : null);
+      const fromParam = params.get('from') || null;
+      const toParam = params.get('to') || null;
+      const loopRaw = params.get('loop');
+      const loopParam =
+        loopRaw == null ? true : !['false', '0', 'no'].includes(loopRaw.toLowerCase());
+      const speedParam = params.get('speed') ? Number(params.get('speed')) : undefined;
+
+      await customElements.whenDefined('point-cad');
+      const loaded = await loadSample(initialSample, { updateUrl: false });
+      say(
+        'ready — orbit: drag · pan: right/shift-drag · zoom: wheel · dbl-click: focus/fit · use ‹ › or dropdown to browse samples'
+      );
+
+      if (loaded && shouldAutoplay) {
+        const scens = el.sketch?.scenarios ?? [];
+        if (scens.length >= 2) {
+          say(`autoplay: starting ${modeParam} walk across ${scens.length} scenarios…`);
+          el.startAutoplay({
+            mode: modeParam,
+            from: fromParam,
+            to: toParam,
+            loop: loopParam,
+            speed: speedParam,
+          }).then((started) => {
+            if (started) say(`autoplay: ${modeParam} running`);
+          });
+        } else {
+          say('autoplay: skipped (sample defines fewer than 2 scenarios)');
+        }
+      }
+    </script>
+  </body>
 </html>

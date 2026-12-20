@@ -292,7 +292,10 @@ export class Parser {
   /** True when the current token stream begins a measure term (optionally prefixed with sign/coeff '*'). */
   startsMeasureExpr() {
     let off = 0;
-    if (this.peek(off).type === 'punct' && (this.peek(off).value === '+' || this.peek(off).value === '-'))
+    if (
+      this.peek(off).type === 'punct' &&
+      (this.peek(off).value === '+' || this.peek(off).value === '-')
+    )
       off++;
     if (
       this.peek(off).type === 'number' &&
@@ -634,7 +637,9 @@ export class Parser {
     while (points.length < range.max) {
       if (
         points.length >= range.min &&
-        (!this.is('ident') || META_WORDS.has(this.peek().value) || this.resolveMeasureKind(this.peek().value))
+        (!this.is('ident') ||
+          META_WORDS.has(this.peek().value) ||
+          this.resolveMeasureKind(this.peek().value))
       ) {
         break;
       }
@@ -928,7 +933,10 @@ export class Parser {
       scenarios.push(nextTok.value);
     }
     if (scenarios.length < 2) {
-      throw this.error(`Path '${idTok.value}' needs at least 2 scenarios separated by '->'`, firstTok);
+      throw this.error(
+        `Path '${idTok.value}' needs at least 2 scenarios separated by '->'`,
+        firstTok
+      );
     }
 
     const spec = { id: idTok.value, scenarios };

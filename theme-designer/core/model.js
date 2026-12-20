@@ -62,9 +62,7 @@ export function createSketch(partial = {}) {
           variables: { ...(s.variables ?? {}) },
         }))
       : [],
-    paths: Array.isArray(src.paths)
-      ? src.paths.map((p) => normalizePathRecord(p))
-      : [],
+    paths: Array.isArray(src.paths) ? src.paths.map((p) => normalizePathRecord(p)) : [],
     extensions: src.extensions && typeof src.extensions === 'object' ? src.extensions : {}, // free-form settings bag for extensions
     solver: { ...defaultSolverSettings(), ...(src.solver ?? {}) },
     view: { ...view, ...(src.view ?? {}), camera: { ...view.camera, ...(src.view?.camera ?? {}) } },
@@ -509,7 +507,10 @@ export function validateSketch(sketch, registry) {
           if (!registry.hasConstraintKind(term.type)) {
             err(`constraints[${i}].params.terms[${ti}]`, `Unknown measure kind '${term.type}'`);
           }
-          if (!Array.isArray(term.indices) || term.indices.some((idx) => idx < 0 || idx >= c.points.length)) {
+          if (
+            !Array.isArray(term.indices) ||
+            term.indices.some((idx) => idx < 0 || idx >= c.points.length)
+          ) {
             err(`constraints[${i}].params.terms[${ti}]`, 'Invalid point index in expr term');
           }
         });
@@ -542,8 +543,7 @@ export function validateSketch(sketch, registry) {
       err(`paths[${i}].scenarios`, 'Path must reference at least 2 scenarios');
     else {
       for (const sid of pathRec.scenarios) {
-        if (!findScenario(sketch, sid))
-          err(`paths[${i}].scenarios`, `Unknown scenario '${sid}'`);
+        if (!findScenario(sketch, sid)) err(`paths[${i}].scenarios`, `Unknown scenario '${sid}'`);
       }
     }
     if (pathRec.tolerance != null && !(Number(pathRec.tolerance) > 0))

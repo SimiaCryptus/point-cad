@@ -36,7 +36,10 @@ export function createDocumentPanel(ctx) {
     const scens = sk?.scenarios ?? [];
 
     const sourceBase = info.source
-      ? (info.source.split('/').pop()?.replace(/\.(pcad|tcad|json|js|mjs)$/i, '') ?? '')
+      ? (info.source
+          .split('/')
+          .pop()
+          ?.replace(/\.(pcad|tcad|json|js|mjs)$/i, '') ?? '')
       : '';
     const title = info.title || meta.project || meta.name || sourceBase || 'Untitled Drawing';
     const category = info.category || (sk?.space === 'oklab' ? 'ThemeCAD' : '');
@@ -61,7 +64,10 @@ export function createDocumentPanel(ctx) {
     const rows = [
       ['Space', sk?.space ?? 'euclidean3'],
       ['Units', `${sk?.units?.length ?? 'mm'} / ${sk?.units?.angle ?? 'deg'}`],
-      ['Entities', `${vars} var${vars === 1 ? '' : 's'} · ${pts} pt${pts === 1 ? '' : 's'} · ${cons} constraint${cons === 1 ? '' : 's'}`],
+      [
+        'Entities',
+        `${vars} var${vars === 1 ? '' : 's'} · ${pts} pt${pts === 1 ? '' : 's'} · ${cons} constraint${cons === 1 ? '' : 's'}`,
+      ],
     ];
     if (scens.length > 0) {
       rows.push(['Scenarios', scens.map((s) => s.id).join(', ')]);
@@ -79,9 +85,7 @@ export function createDocumentPanel(ctx) {
       ]);
     }
 
-    metaList.replaceChildren(
-      ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])
-    );
+    metaList.replaceChildren(...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
   }
 
   return { el, update };

@@ -57,13 +57,15 @@ export const KEYWORD_DOCS = {
   },
   solver: {
     badge: 'statement',
-    syntax: 'solver <method> [iterations <N>] [tolerance <eps>] [objective <scale>] [frame auto|none]',
+    syntax:
+      'solver <method> [iterations <N>] [tolerance <eps>] [objective <scale>] [frame auto|none]',
     doc: 'Configure the numerical constraint solver (default gauss-newton), iteration budget, convergence tolerance, and rigid-body frame gauge fixing.',
     snippet: 'solver gauss-newton iterations ${1:200} tolerance ${2:1e-6}',
   },
   view: {
     badge: 'statement',
-    syntax: 'view camera (<x>, <y>, <z>) target (<x>, <y>, <z>) [up (<x>, <y>, <z>)] [perspective|orthographic] [fov <deg>] [grid show|hide]',
+    syntax:
+      'view camera (<x>, <y>, <z>) target (<x>, <y>, <z>) [up (<x>, <y>, <z>)] [perspective|orthographic] [fov <deg>] [grid show|hide]',
     doc: 'Configure the 3D viewport camera position, target, up vector, projection mode, field of view, and grid visibility.',
     snippet: 'view camera (${1:120}, ${2:120}, ${3:120}) target (${4:0}, ${5:0}, ${6:0})',
   },
@@ -386,7 +388,10 @@ export const MONARCH_LANGUAGE = {
     root: [
       [/[ \t\r\n]+/, 'white'],
       // Hex colour literals (3, 4, 6, or 8 hex digits) when preceded by value delimiters
-      [/(?<=(?:\bat|\bto|[=(,+\-*/<>])\s*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])/, 'number.hex'],
+      [
+        /(?<=(?:\bat|\bto|[=(,+\-*/<>])\s*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9A-Za-z_])/,
+        'number.hex',
+      ],
       [/#.*$/, 'comment'],
       [/"([^"\\]|\\.)*"/, 'string'],
       [/\b(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?%?/, 'number'],
@@ -503,9 +508,13 @@ export function loadMonaco() {
       if (window.require) boot();
       else {
         existing.addEventListener('load', boot, { once: true });
-        existing.addEventListener('error', () => reject(new Error('Failed to load Monaco loader.js')), {
-          once: true,
-        });
+        existing.addEventListener(
+          'error',
+          () => reject(new Error('Failed to load Monaco loader.js')),
+          {
+            once: true,
+          }
+        );
       }
       return;
     }
@@ -842,7 +851,9 @@ function registerPcsLanguage(monaco) {
           label: p.id,
           kind: monaco.languages.CompletionItemKind.Constant,
           detail: `point (${coords})${p.fixed ? ' fixed' : ''}`,
-          documentation: { value: p.label ? `Point **${p.id}** ("${p.label}")` : `Point **${p.id}**` },
+          documentation: {
+            value: p.label ? `Point **${p.id}** ("${p.label}")` : `Point **${p.id}**`,
+          },
           insertText: p.id,
         });
       }
@@ -929,8 +940,14 @@ function registerPcsLanguage(monaco) {
 }
 
 export function detectMonacoTheme(host) {
-  const attr = host?.getAttribute?.('theme') || document.documentElement.getAttribute('data-theme') || '';
-  if (attr === 'light' || attr.includes('light') || attr.includes('paper') || attr.includes('day')) {
+  const attr =
+    host?.getAttribute?.('theme') || document.documentElement.getAttribute('data-theme') || '';
+  if (
+    attr === 'light' ||
+    attr.includes('light') ||
+    attr.includes('paper') ||
+    attr.includes('day')
+  ) {
     return 'vs';
   }
   return 'vs-dark';
@@ -1027,7 +1044,9 @@ export function clientPointToPosition(editor, _monaco, clientX, clientY) {
 function attachShadowHoverCard(editor, monaco, container, ctx) {
   const hostRoot = container.getRootNode?.();
   const mountTarget =
-    hostRoot instanceof ShadowRoot ? (hostRoot.querySelector('.pc-root') ?? hostRoot) : document.body;
+    hostRoot instanceof ShadowRoot
+      ? (hostRoot.querySelector('.pc-root') ?? hostRoot)
+      : document.body;
 
   const card = document.createElement('div');
   card.className = 'pc-hover-card';
@@ -1159,7 +1178,10 @@ function attachShadowHoverCard(editor, monaco, container, ctx) {
 /**
  * Mount a Monaco Editor instance inside `container` (which may live inside a ShadowRoot).
  */
-export async function mountMonacoEditor(container, { value = '', readonly = false, ctx, onChange, onApply }) {
+export async function mountMonacoEditor(
+  container,
+  { value = '', readonly = false, ctx, onChange, onApply }
+) {
   const monaco = await loadMonaco();
   registerPcsLanguage(monaco);
 

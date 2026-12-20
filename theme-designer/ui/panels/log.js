@@ -50,7 +50,14 @@ export function createLogPanel(ctx) {
     'div',
     { class: 'pc-fill' },
     pre,
-    h('div', { class: 'pc-row pc-gap' }, countLabel, h('span', { class: 'pc-spacer' }), copyBtn, clearBtn)
+    h(
+      'div',
+      { class: 'pc-row pc-gap' },
+      countLabel,
+      h('span', { class: 'pc-spacer' }),
+      copyBtn,
+      clearBtn
+    )
   );
   const el = panelShell('Log', body, { fill: true });
   el.style.width = '460px';

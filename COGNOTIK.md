@@ -38,14 +38,14 @@ Nothing in Point CAD's core requires a point to be a physical position — a col
 
 Point CAD presents an interactive 3D viewport (in Euclidean space or the OKLab colour cube with an sRGB gamut wireframe) alongside floating, resizable tool windows:
 
-| Window | Purpose |
-| :--- | :--- |
-| **Swatches & Preview** _(Theme CAD)_ | Live swatch board rendered on constrained backgrounds, anchor colour pickers, and a live HTML/CSS preview iframe. |
-| **Handoff** _(Theme CAD)_ | One-click export of CSS custom properties (`oklch()` / `rgb()` / hex with `prefers-color-scheme` and `[data-theme]` switching), W3C Design Tokens JSON, JS manifests, and Markdown integration guides. |
-| **Variables & Points** | Inspect and edit named scalars, anchor positions, seed coordinates, and fixed/free status. |
-| **Constraints** | Add, toggle, weight, and inspect every rule alongside its live residual status. |
-| **Script** | View and edit the entire model as concise, readable `.pcad` / `.tcad` text. Visual edits and script edits stay in sync. |
-| **Solve & Path** | Run the solver, inspect convergence and degrees of freedom, switch scenarios, and scrub interpolated scenario paths. |
+| Window                               | Purpose                                                                                                                                                                                                |
+| :----------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Swatches & Preview** _(Theme CAD)_ | Live swatch board rendered on constrained backgrounds, anchor colour pickers, and a live HTML/CSS preview iframe.                                                                                      |
+| **Handoff** _(Theme CAD)_            | One-click export of CSS custom properties (`oklch()` / `rgb()` / hex with `prefers-color-scheme` and `[data-theme]` switching), W3C Design Tokens JSON, JS manifests, and Markdown integration guides. |
+| **Variables & Points**               | Inspect and edit named scalars, anchor positions, seed coordinates, and fixed/free status.                                                                                                             |
+| **Constraints**                      | Add, toggle, weight, and inspect every rule alongside its live residual status.                                                                                                                        |
+| **Script**                           | View and edit the entire model as concise, readable `.pcad` / `.tcad` text. Visual edits and script edits stay in sync.                                                                                |
+| **Solve & Path**                     | Run the solver, inspect convergence and degrees of freedom, switch scenarios, and scrub interpolated scenario paths.                                                                                   |
 
 Navigate the 3D viewport by dragging to orbit, scrolling to zoom toward the cursor, using arrow keys or standard number-key views, pressing `F` to frame or `R` to reset, or clicking the corner axis gizmo.
 

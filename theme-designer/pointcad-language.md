@@ -329,7 +329,6 @@ Run it from the command line with the [Point-CAD CLI](./pointcad-cli.html):
 node pointcad.mjs solve truss.pcad --strict --json
 ```
 
-
 ---
 
 ## Scenario Path Interpolation (`path`)
@@ -341,18 +340,17 @@ path stroke crank0 -> crank60 -> crank120 tolerance 0.25 residual-tolerance 0.3 
 path fullCycle crank0 -> crank60 -> crank120 closed tolerance 0.25 max-keyframes 128 shared lock
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `closed` | Append a closing leg from the last scenario back to the first. |
-| `tolerance <n>` | Maximum allowed point chord error between linearly interpolated keyframes. |
-| `var-tolerance <n>` | Maximum allowed free-variable linear interpolation error (defaults to `tolerance`). |
-| `residual-tolerance <n>` | Optional maximum constraint residual checked at interpolated quarter/midpoint probes. |
-| `max-depth <n>` | Maximum adaptive bisection depth per leg (default `10`). |
-| `max-keyframes <n>` | Total keyframe budget (default `256`). |
-| `shared lock\|interpolate\|free` | Policy for `shared` variables during intermediate solves (default `lock`). |
+| Option                           | Meaning                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------- |
+| `closed`                         | Append a closing leg from the last scenario back to the first.                        |
+| `tolerance <n>`                  | Maximum allowed point chord error between linearly interpolated keyframes.            |
+| `var-tolerance <n>`              | Maximum allowed free-variable linear interpolation error (defaults to `tolerance`).   |
+| `residual-tolerance <n>`         | Optional maximum constraint residual checked at interpolated quarter/midpoint probes. |
+| `max-depth <n>`                  | Maximum adaptive bisection depth per leg (default `10`).                              |
+| `max-keyframes <n>`              | Total keyframe budget (default `256`).                                                |
+| `shared lock\|interpolate\|free` | Policy for `shared` variables during intermediate solves (default `lock`).            |
 
 Adaptive refinement warm-starts intermediate solves along the path and inserts keyframes only where the solved manifold deviates from linear interpolation beyond tolerance.
-
 
 ---
 

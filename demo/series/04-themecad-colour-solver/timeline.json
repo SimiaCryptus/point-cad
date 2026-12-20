@@ -65,12 +65,7 @@
         "badge": "Episode 4",
         "title": "ThemeCAD: Colours in OKLab",
         "subtitle": "Solve accessible multi-theme colour palettes with the same constraint engine that powers Point-CAD.",
-        "commands": [
-          "space oklab",
-          "WCAG Contrast",
-          "Multi-Theme",
-          "Live Preview"
-        ],
+        "commands": ["space oklab", "WCAG Contrast", "Multi-Theme", "Live Preview"],
         "theme": "system"
       },
       "id": 1,

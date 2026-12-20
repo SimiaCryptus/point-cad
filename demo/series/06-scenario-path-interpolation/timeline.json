@@ -65,12 +65,7 @@
         "badge": "Episode 6",
         "title": "Adaptive Path Interpolation",
         "subtitle": "Closed-loop scenario cycles, all-pairs linear state mixing, and dynamic random-walk playback across valid state grids.",
-        "commands": [
-          "Closed Loop",
-          "All Pairs Grid",
-          "Pair Mixer",
-          "Random Walk"
-        ],
+        "commands": ["Closed Loop", "All Pairs Grid", "Pair Mixer", "Random Walk"],
         "theme": "system"
       },
       "id": 1,

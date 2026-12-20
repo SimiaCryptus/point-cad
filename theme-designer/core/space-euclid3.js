@@ -244,9 +244,15 @@ export const euclidean3 = {
     }
 
     // Cross-covariance S_ab = sum_i (p'_i)_a * (q'_i)_b
-    let sxx = 0, sxy = 0, sxz = 0;
-    let syx = 0, syy = 0, syz = 0;
-    let szx = 0, szy = 0, szz = 0;
+    let sxx = 0,
+      sxy = 0,
+      sxz = 0;
+    let syx = 0,
+      syy = 0,
+      syz = 0;
+    let szx = 0,
+      szy = 0,
+      szz = 0;
     for (let i = 0; i < n; i++) {
       const px = coords[i][0] - cP[0];
       const py = coords[i][1] - cP[1];
@@ -254,31 +260,51 @@ export const euclidean3 = {
       const qx = refCoords[i][0] - cQ[0];
       const qy = refCoords[i][1] - cQ[1];
       const qz = refCoords[i][2] - cQ[2];
-      sxx += px * qx; sxy += px * qy; sxz += px * qz;
-      syx += py * qx; syy += py * qy; syz += py * qz;
-      szx += pz * qx; szy += pz * qy; szz += pz * qz;
+      sxx += px * qx;
+      sxy += px * qy;
+      sxz += px * qz;
+      syx += py * qx;
+      syy += py * qy;
+      syz += py * qz;
+      szx += pz * qx;
+      szy += pz * qy;
+      szz += pz * qz;
     }
 
-    const energy = sxx * sxx + sxy * sxy + sxz * sxz +
-                   syx * syx + syy * syy + syz * syz +
-                   szx * szx + szy * szy + szz * szz;
+    const energy =
+      sxx * sxx +
+      sxy * sxy +
+      sxz * sxz +
+      syx * syx +
+      syy * syy +
+      syz * syz +
+      szx * szx +
+      szy * szy +
+      szz * szz;
     if (energy < 1e-24) {
       return coords.map((c) => add(sub(c, cP), cQ));
     }
 
     // Horn's 4x4 symmetric Davenport K-matrix
     const N = [
-      sxx + syy + szz, syz - szy,       szx - sxz,       sxy - syx,
-      syz - szy,       sxx - syy - szz, sxy + syx,       szx + sxz,
-      szx - sxz,       sxy + syx,      -sxx + syy - szz, syz + szy,
-      sxy - syx,       szx + sxz,       syz + szy,      -sxx - syy + szz,
+      sxx + syy + szz,
+      syz - szy,
+      szx - sxz,
+      sxy - syx,
+      syz - szy,
+      sxx - syy - szz,
+      sxy + syx,
+      szx + sxz,
+      szx - sxz,
+      sxy + syx,
+      -sxx + syy - szz,
+      syz + szy,
+      sxy - syx,
+      szx + sxz,
+      syz + szy,
+      -sxx - syy + szz,
     ];
-    const V = [
-      1, 0, 0, 0,
-      0, 1, 0, 0,
-      0, 0, 1, 0,
-      0, 0, 0, 1,
-    ];
+    const V = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     // Cyclic Jacobi eigensolver for 4x4 symmetric matrix
     for (let sweep = 0; sweep < 50; sweep++) {
       let off = 0;
@@ -375,9 +401,15 @@ export const euclidean3 = {
       cq = scale(cq, 1 / N);
     }
     // Cross-covariance S[a][b] = sum_i (p_i - cp)_a * (q_i - cq)_b
-    let Sxx = 0, Sxy = 0, Sxz = 0;
-    let Syx = 0, Syy = 0, Syz = 0;
-    let Szx = 0, Szy = 0, Szz = 0;
+    let Sxx = 0,
+      Sxy = 0,
+      Sxz = 0;
+    let Syx = 0,
+      Syy = 0,
+      Syz = 0;
+    let Szx = 0,
+      Szy = 0,
+      Szz = 0;
     for (let i = 0; i < N; i++) {
       const px = coords[i][0] - cp[0];
       const py = coords[i][1] - cp[1];
@@ -385,9 +417,15 @@ export const euclidean3 = {
       const qx = refCoords[i][0] - cq[0];
       const qy = refCoords[i][1] - cq[1];
       const qz = refCoords[i][2] - cq[2];
-      Sxx += px * qx; Sxy += px * qy; Sxz += px * qz;
-      Syx += py * qx; Syy += py * qy; Syz += py * qz;
-      Szx += pz * qx; Szy += pz * qy; Szz += pz * qz;
+      Sxx += px * qx;
+      Sxy += px * qy;
+      Sxz += px * qz;
+      Syx += py * qx;
+      Syy += py * qy;
+      Syz += py * qz;
+      Szx += pz * qx;
+      Szy += pz * qy;
+      Szz += pz * qz;
     }
     const scaleNorm = Math.hypot(Sxx, Sxy, Sxz, Syx, Syy, Syz, Szx, Szy, Szz);
     if (scaleNorm < 1e-18) {
@@ -395,19 +433,33 @@ export const euclidean3 = {
     }
     // Symmetric 4x4 Horn matrix (row-major)
     const M = [
-      Sxx + Syy + Szz, Syz - Szy,        Szx - Sxz,        Sxy - Syx,
-      Syz - Szy,       Sxx - Syy - Szz,  Sxy + Syx,        Szx + Sxz,
-      Szx - Sxz,       Sxy + Syx,       -Sxx + Syy - Szz,  Syz + Szy,
-      Sxy - Syx,       Szx + Sxz,        Syz + Szy,       -Sxx - Syy + Szz,
+      Sxx + Syy + Szz,
+      Syz - Szy,
+      Szx - Sxz,
+      Sxy - Syx,
+      Syz - Szy,
+      Sxx - Syy - Szz,
+      Sxy + Syx,
+      Szx + Sxz,
+      Szx - Sxz,
+      Sxy + Syx,
+      -Sxx + Syy - Szz,
+      Syz + Szy,
+      Sxy - Syx,
+      Szx + Sxz,
+      Syz + Szy,
+      -Sxx - Syy + Szz,
     ];
-    const V = [
-      1, 0, 0, 0,
-      0, 1, 0, 0,
-      0, 0, 1, 0,
-      0, 0, 0, 1,
-    ];
+    const V = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
     // Cyclic Jacobi eigensolver for 4x4 symmetric matrix
-    const pairs = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]];
+    const pairs = [
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, 2],
+      [1, 3],
+      [2, 3],
+    ];
     for (let sweep = 0; sweep < 50; sweep++) {
       let off = 0;
       for (const [p, q] of pairs) off += M[p * 4 + q] * M[p * 4 + q];
@@ -445,9 +497,15 @@ export const euclidean3 = {
     const x = V[1 * 4 + best];
     const y = V[2 * 4 + best];
     const z = V[3 * 4 + best];
-    const r00 = 1 - 2 * (y * y + z * z), r01 = 2 * (x * y - w * z), r02 = 2 * (x * z + w * y);
-    const r10 = 2 * (x * y + w * z), r11 = 1 - 2 * (x * x + z * z), r12 = 2 * (y * z - w * x);
-    const r20 = 2 * (x * z - w * y), r21 = 2 * (y * z + w * x), r22 = 1 - 2 * (x * x + y * y);
+    const r00 = 1 - 2 * (y * y + z * z),
+      r01 = 2 * (x * y - w * z),
+      r02 = 2 * (x * z + w * y);
+    const r10 = 2 * (x * y + w * z),
+      r11 = 1 - 2 * (x * x + z * z),
+      r12 = 2 * (y * z - w * x);
+    const r20 = 2 * (x * z - w * y),
+      r21 = 2 * (y * z + w * x),
+      r22 = 1 - 2 * (x * x + y * y);
     return coords.map((c) => {
       const dx = c[0] - cp[0];
       const dy = c[1] - cp[1];

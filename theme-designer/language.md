@@ -289,7 +289,6 @@ contrast brandHover canvas >= 4.5
 - **Out-of-gamut anchors:** With `gamut srgb`, `anchor` points are fixed and cannot move inside gamut. Replace out-of-gamut anchor literals with their in-gamut equivalents.
 - **Unmet constraints in CLI:** Run `themecad.mjs inspect theme.themecad.js --json` to see each unmet constraint's `type`, `points`, `measure`, `target`, and `residual`.
 
-
 ---
 
 ## Continuous Theme Transitions (`path` & CSS `@keyframes`)

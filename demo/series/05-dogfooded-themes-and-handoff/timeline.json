@@ -65,11 +65,7 @@
         "badge": "Episode 5",
         "title": "12-Theme Dogfooding & Handoff",
         "subtitle": "Inspect Point-CAD's own 12-theme palette, switch live UI themes, and export production tokens.",
-        "commands": [
-          "ui-theme.themecad.js",
-          "12 Live Themes",
-          "Handoff CSS & Tokens"
-        ],
+        "commands": ["ui-theme.themecad.js", "12 Live Themes", "Handoff CSS & Tokens"],
         "theme": "system"
       },
       "id": 1,

@@ -65,12 +65,7 @@
         "badge": "Episode 1",
         "title": "3D Parametric Sketching & Solver",
         "subtitle": "Describe shapes by relationships, inspect live constraints and DOF, and explore the 3D viewport.",
-        "commands": [
-          "Roof Truss",
-          "Constraints & Script",
-          "Solve & DOF",
-          "3D Views"
-        ],
+        "commands": ["Roof Truss", "Constraints & Script", "Solve & DOF", "3D Views"],
         "theme": "system"
       },
       "id": 1,

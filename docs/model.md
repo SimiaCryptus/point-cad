@@ -8,15 +8,15 @@ This document defines the mathematical domain model, constraint formulation, num
 
 A **sketch** $S = (\mathcal{M}, P, V, C, \Sigma, \Pi)$ operates in a pluggable coordinate space $\mathcal{M}$ of dimension $d$ (typically $d = 3$):
 
-| Entity | Mathematical Form | Description |
-| :--- | :--- | :--- |
-| **Space** $\mathcal{M}$ | $(\mathbb{R}^d, \text{dist}, \text{angle}, \text{lerp}, \text{caps})$ | Metric & capability provider (`euclidean3` or `oklab`). |
-| **Point** $p_i \in P$ | $(x_i^{(0)} \in \mathbb{R}^d, \text{fixed}_i \in \{0,1\})$ | Labeled location with seed coordinates $x_i^{(0)}$. Free points contribute $d$ unknowns per scenario. |
-| **Variable** $v_k \in V$ | $(v_k^{(0)} \in \mathbb{R}, \text{locked}_k, \text{shared}_k)$ | Named scalar. Free variables are solved alongside points; `shared` variables have one unknown shared across all scenarios. |
-| **Measure** $m_j(x)$ | $\mathbb{R}^{n} \to \mathbb{R}^{q_j}$ ($q_j \ge 1$) | Scalar or vector quantity computed from point coordinates (e.g., Euclidean distance, angle, compound arithmetic expression, $\Delta L$, $\Delta C$, $\Delta H$, WCAG contrast, APCA $L^c$, sRGB gamut excess). |
-| **Constraint** $c_j \in C$ | $(m_j, T_j, w_j > 0)$ | Pairs a measure with a target $T_j$ and positive weight $w_j$. |
-| **Scenario** $\sigma \in \Sigma$ | $(\text{pointOverrides}_\sigma, \text{varOverrides}_\sigma)$ | Named input set overriding anchor positions, seeds, or variable values while sharing the same constraint graph. |
-| **Path** $\pi \in \Pi$ | $([\sigma_0, \dots, \sigma_k], \text{closed}, \tau)$ | Ordered sequence of scenarios interpolated continuously along the constraint manifold within tolerance $\tau$. |
+| Entity                           | Mathematical Form                                                     | Description                                                                                                                                                                                                    |
+| :------------------------------- | :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Space** $\mathcal{M}$          | $(\mathbb{R}^d, \text{dist}, \text{angle}, \text{lerp}, \text{caps})$ | Metric & capability provider (`euclidean3` or `oklab`).                                                                                                                                                        |
+| **Point** $p_i \in P$            | $(x_i^{(0)} \in \mathbb{R}^d, \text{fixed}_i \in \{0,1\})$            | Labeled location with seed coordinates $x_i^{(0)}$. Free points contribute $d$ unknowns per scenario.                                                                                                          |
+| **Variable** $v_k \in V$         | $(v_k^{(0)} \in \mathbb{R}, \text{locked}_k, \text{shared}_k)$        | Named scalar. Free variables are solved alongside points; `shared` variables have one unknown shared across all scenarios.                                                                                     |
+| **Measure** $m_j(x)$             | $\mathbb{R}^{n} \to \mathbb{R}^{q_j}$ ($q_j \ge 1$)                   | Scalar or vector quantity computed from point coordinates (e.g., Euclidean distance, angle, compound arithmetic expression, $\Delta L$, $\Delta C$, $\Delta H$, WCAG contrast, APCA $L^c$, sRGB gamut excess). |
+| **Constraint** $c_j \in C$       | $(m_j, T_j, w_j > 0)$                                                 | Pairs a measure with a target $T_j$ and positive weight $w_j$.                                                                                                                                                 |
+| **Scenario** $\sigma \in \Sigma$ | $(\text{pointOverrides}_\sigma, \text{varOverrides}_\sigma)$          | Named input set overriding anchor positions, seeds, or variable values while sharing the same constraint graph.                                                                                                |
+| **Path** $\pi \in \Pi$           | $([\sigma_0, \dots, \sigma_k], \text{closed}, \tau)$                  | Ordered sequence of scenarios interpolated continuously along the constraint manifold within tolerance $\tau$.                                                                                                 |
 
 ### Data Flow
 
@@ -65,13 +65,13 @@ For a single scenario, the solver packs all free point coordinates and free vari
 
 For each constraint $c_j$ with weight $w_j$ and target value $t_j$ (literal, variable, or affine linked measure $\alpha m_{\text{ref}}(x) + \beta$):
 
-| Target Kind | Residual Formula $r_j(x)$ | Behavior |
-| :--- | :--- | :--- |
-| **Equality** (`=`) | $w_j \cdot (m_j(x) - t_j)$ | Zero when exact; penalizes error symmetrically. |
-| **Lower bound** (`>=`) | $w_j \cdot \max(0,\; t_j - m_j(x))$ | Hinge residual; drops out of Jacobian once satisfied. |
-| **Upper bound** (`<=`) | $w_j \cdot \max(0,\; m_j(x) - t_j)$ | Hinge residual; drops out of Jacobian once satisfied. |
+| Target Kind             | Residual Formula $r_j(x)$                       | Behavior                                                       |
+| :---------------------- | :---------------------------------------------- | :------------------------------------------------------------- |
+| **Equality** (`=`)      | $w_j \cdot (m_j(x) - t_j)$                      | Zero when exact; penalizes error symmetrically.                |
+| **Lower bound** (`>=`)  | $w_j \cdot \max(0,\; t_j - m_j(x))$             | Hinge residual; drops out of Jacobian once satisfied.          |
+| **Upper bound** (`<=`)  | $w_j \cdot \max(0,\; m_j(x) - t_j)$             | Hinge residual; drops out of Jacobian once satisfied.          |
 | **Minimize** (`-> min`) | $w_j \cdot m_j(x)$ (scaled by objective weight) | Soft pull toward smaller values without overriding hard rules. |
-| **Maximize** (`-> max`) | $-w_j \cdot m_j(x)$ (or bounded inverse/hinge) | Soft pull toward larger values. |
+| **Maximize** (`-> max`) | $-w_j \cdot m_j(x)$ (or bounded inverse/hinge)  | Soft pull toward larger values.                                |
 
 Vector-valued measures (such as variadic `lock`) emit one residual row per component.
 

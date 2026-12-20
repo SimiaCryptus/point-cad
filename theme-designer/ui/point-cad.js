@@ -497,7 +497,8 @@ export class PointCad extends HTMLElement {
     }
     const mergedResult = this._withMergedPerScenario(result);
     this._result = mergedResult;
-    this._activeScenario = problem.scenarios[problem.primaryIndex] ?? this._resolveCurrentScenario();
+    this._activeScenario =
+      problem.scenarios[problem.primaryIndex] ?? this._resolveCurrentScenario();
     this._dispatch('pointcad:solve', { result: mergedResult, sketch: this._sketch });
     this._commit('solve');
     return mergedResult;

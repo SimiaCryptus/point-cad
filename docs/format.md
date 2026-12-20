@@ -3,6 +3,7 @@
 This document specifies the text, JavaScript module, and JSON serialization formats read and written by Point CAD and Theme CAD.
 
 For exhaustive statement-by-statement syntax catalogs and recipes, see:
+
 - **Core Point-CAD Sketch (PCS) Reference**: [`../theme-designer/pointcad-language.md`](../theme-designer/pointcad-language.md)
 - **ThemeCAD OKLab Language Guide**: [`../theme-designer/language.md`](../theme-designer/language.md)
 
@@ -10,12 +11,12 @@ For exhaustive statement-by-statement syntax catalogs and recipes, see:
 
 ## 1. Format Identity
 
-| Format | Extension(s) | MIME Type(s) | Encoding | Current Version |
-| :--- | :--- | :--- | :--- | :--- |
-| **Point-CAD Sketch (PCS)** | `.pcad` | `application/vnd.pointcad`, `text/x-pcad` | UTF-8 text, LF/CRLF | PCS v1 (unversioned header; space declared via `space`) |
-| **ThemeCAD Palette** | `.tcad` | `application/vnd.themecad`, `text/x-tcad` | UTF-8 text, LF/CRLF | PCS v1 + `space oklab` extension |
-| **ThemeCAD JS Module** | `.themecad.js`, `.themecad.mjs` | `text/javascript`, `application/javascript` | UTF-8 ES Module | Schema v1 (`export default { project, pcad, output, preview }`) |
-| **Sketch JSON** | `.json` | `application/json` | UTF-8 JSON | `version: 1` (`CURRENT_VERSION = 1`) |
+| Format                     | Extension(s)                    | MIME Type(s)                                | Encoding            | Current Version                                                 |
+| :------------------------- | :------------------------------ | :------------------------------------------ | :------------------ | :-------------------------------------------------------------- |
+| **Point-CAD Sketch (PCS)** | `.pcad`                         | `application/vnd.pointcad`, `text/x-pcad`   | UTF-8 text, LF/CRLF | PCS v1 (unversioned header; space declared via `space`)         |
+| **ThemeCAD Palette**       | `.tcad`                         | `application/vnd.themecad`, `text/x-tcad`   | UTF-8 text, LF/CRLF | PCS v1 + `space oklab` extension                                |
+| **ThemeCAD JS Module**     | `.themecad.js`, `.themecad.mjs` | `text/javascript`, `application/javascript` | UTF-8 ES Module     | Schema v1 (`export default { project, pcad, output, preview }`) |
+| **Sketch JSON**            | `.json`                         | `application/json`                          | UTF-8 JSON          | `version: 1` (`CURRENT_VERSION = 1`)                            |
 
 ---
 
@@ -67,6 +68,7 @@ theme_ext_stmt = "gamut" ("srgb" | "off")
 ```
 
 **Coordinate literals (`coord_expr`)**:
+
 - In `euclidean3`: Cartesian 3-tuples `(x, y, z)` and parse-time vector arithmetic (`A + B`, `(A + B) / 2`, `2 * A`).
 - In `oklab`: Cartesian `(L, a, b)`, `oklch(L% C H)`, `#rgb` / `#rrggbb`, `rgb(r g b)`, and `hsl(h s% l%)`.
 
@@ -98,6 +100,7 @@ theme_ext_stmt = "gamut" ("srgb" | "off")
 ### 2.3 ThemeCAD JS Module (`.themecad.js`)
 
 An ES module exporting a default object (or named exports) with:
+
 - `project` (`string`): Human-readable project name.
 - `pcad` (`string`): Inline ThemeCAD PCS script.
 - `output` (`object`, optional): Paths and formatting options for `css`, `manifest`, `tokens`, and `guide`.

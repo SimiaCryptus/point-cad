@@ -65,12 +65,7 @@
         "badge": "Episode 3",
         "title": "Mechanisms & Inequalities",
         "subtitle": "Step through multi-scenario kinematics and enforce first-class minimum and maximum bounds.",
-        "commands": [
-          "Four-Bar Linkage",
-          "Scenarios",
-          "Camera Tripod (>=",
-          "Guyed Mast (<="
-        ],
+        "commands": ["Four-Bar Linkage", "Scenarios", "Camera Tripod (>=", "Guyed Mast (<="],
         "theme": "system"
       },
       "id": 1,

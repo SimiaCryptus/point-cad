@@ -1,6 +1,11 @@
 <template>
   <style>
-    #root { position: absolute; inset: 0; pointer-events: none; font-family: Inter, sans-serif; }
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      font-family: Inter, sans-serif;
+    }
     .fx-ring {
       position: absolute;
       width: 64px;
@@ -24,21 +29,32 @@
     }
   </style>
   <div id="root" data-composition-id="fx-5-2" data-width="1920" data-height="1080">
-    <div class="fx-ring" data-layout-ignore style="left:1335px;top:196px;"></div>
-    <div class="fx-label" data-layout-ignore style="left:1363px;top:152px;">Synthwave</div>
+    <div class="fx-ring" data-layout-ignore style="left: 1335px; top: 196px"></div>
+    <div class="fx-label" data-layout-ignore style="left: 1363px; top: 152px">Synthwave</div>
   </div>
   <script>
     (() => {
-      const scope = document.querySelector("#fx-5-2") || document.querySelector('[data-composition-id="fx-5-2"]');
-      const ring = scope.querySelector(".fx-ring");
-      const label = scope.querySelector(".fx-label");
+      const scope =
+        document.querySelector('#fx-5-2') ||
+        document.querySelector('[data-composition-id="fx-5-2"]');
+      const ring = scope.querySelector('.fx-ring');
+      const label = scope.querySelector('.fx-label');
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo(ring, { opacity: 0.95, scale: 0.45 }, { opacity: 0, scale: 2.1, duration: 0.72, ease: "power2.out" }, 0.02);
+      tl.fromTo(
+        ring,
+        { opacity: 0.95, scale: 0.45 },
+        { opacity: 0, scale: 2.1, duration: 0.72, ease: 'power2.out' },
+        0.02
+      );
       if (label && label.textContent.trim()) {
-        tl.fromTo(label, { opacity: 0, y: 8, scale: 0.92 }, { opacity: 1, y: 0, scale: 1, duration: 0.2, ease: "power2.out" }, 0.04)
-          .to(label, { opacity: 0, y: -6, duration: 0.22, ease: "power2.in" }, 0.78);
+        tl.fromTo(
+          label,
+          { opacity: 0, y: 8, scale: 0.92 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.2, ease: 'power2.out' },
+          0.04
+        ).to(label, { opacity: 0, y: -6, duration: 0.22, ease: 'power2.in' }, 0.78);
       }
-      window.__timelines["fx-5-2"] = tl;
+      window.__timelines['fx-5-2'] = tl;
     })();
   </script>
 </template>

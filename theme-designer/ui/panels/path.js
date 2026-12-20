@@ -51,7 +51,11 @@ export function createPathPanel(ctx) {
     class: 'pc-in',
     title: 'Start scenario state (u = 0)',
     onchange: () => {
-      if (pairStartSel.value === pairEndSel.value && lastPairStart && lastPairStart !== pairStartSel.value) {
+      if (
+        pairStartSel.value === pairEndSel.value &&
+        lastPairStart &&
+        lastPairStart !== pairStartSel.value
+      ) {
         pairEndSel.value = lastPairStart;
       }
       lastPairStart = pairStartSel.value;
@@ -80,7 +84,11 @@ export function createPathPanel(ctx) {
     class: 'pc-in',
     title: 'End scenario state (u = 1)',
     onchange: () => {
-      if (pairEndSel.value === pairStartSel.value && lastPairEnd && lastPairEnd !== pairEndSel.value) {
+      if (
+        pairEndSel.value === pairStartSel.value &&
+        lastPairEnd &&
+        lastPairEnd !== pairEndSel.value
+      ) {
         pairStartSel.value = lastPairEnd;
       }
       lastPairStart = pairStartSel.value;
@@ -177,7 +185,10 @@ export function createPathPanel(ctx) {
   );
 
   // Scrubber & playback
-  const densityBar = h('div', { class: 'pc-path-density', title: 'Adaptive keyframe distribution' });
+  const densityBar = h('div', {
+    class: 'pc-path-density',
+    title: 'Adaptive keyframe distribution',
+  });
   const slider = h('input', {
     type: 'range',
     min: '0',
@@ -215,7 +226,14 @@ export function createPathPanel(ctx) {
     pairRow,
     densityBar,
     slider,
-    h('div', { class: 'pc-row pc-gap' }, playBtn, loopLabel, h('span', { class: 'pc-spacer' }), paramReadout)
+    h(
+      'div',
+      { class: 'pc-row pc-gap' },
+      playBtn,
+      loopLabel,
+      h('span', { class: 'pc-spacer' }),
+      paramReadout
+    )
   );
 
   const statsEl = h('div', { class: 'pc-path-stats pc-muted' });
@@ -235,7 +253,14 @@ export function createPathPanel(ctx) {
       h('label', {}, 'Max depth', depthIn),
       h('label', {}, 'Max keyframes', maxKfIn)
     ),
-    h('div', { class: 'pc-row pc-gap' }, closedLabel, h('span', { class: 'pc-spacer' }), refineBtn, clearBtn)
+    h(
+      'div',
+      { class: 'pc-row pc-gap' },
+      closedLabel,
+      h('span', { class: 'pc-spacer' }),
+      refineBtn,
+      clearBtn
+    )
   );
 
   const body = h('div', { class: 'pc-path-body' }, form, scrubberBox, statsEl, warnEl);
@@ -473,7 +498,9 @@ export function createPathPanel(ctx) {
         h('span', {
           class: `pc-path-tick${kf.scenario ? ' pc-path-tick-ep' : ''}`,
           style: `left:${(u * 100).toFixed(3)}%`,
-          title: kf.scenario ? `Scenario: ${kf.scenario} (${u.toFixed(3)})` : `Keyframe (${u.toFixed(3)})`,
+          title: kf.scenario
+            ? `Scenario: ${kf.scenario} (${u.toFixed(3)})`
+            : `Keyframe (${u.toFixed(3)})`,
         })
       );
     }
@@ -543,7 +570,8 @@ export function createPathPanel(ctx) {
 
     const hasScenarios = scens.length >= 2;
     const invalidPair =
-      mode === 'pair' && (!pairStartSel.value || !pairEndSel.value || pairStartSel.value === pairEndSel.value);
+      mode === 'pair' &&
+      (!pairStartSel.value || !pairEndSel.value || pairStartSel.value === pairEndSel.value);
     refineBtn.disabled = (!hasScenarios || invalidPair) && !abortCtrl;
 
     if (mode === 'graph') {
@@ -563,11 +591,12 @@ export function createPathPanel(ctx) {
         else densityBar.replaceChildren();
         const sample = ctx.pathSample;
         const segTag =
-          sample?.segmentStatus && sample.segmentStatus !== 'ok' ? ` [${sample.segmentStatus}]` : '';
+          sample?.segmentStatus && sample.segmentStatus !== 'ok'
+            ? ` [${sample.segmentStatus}]`
+            : '';
         paramReadout.textContent = `t = ${fmt(ctx.pairT ?? 0, 3)}${segTag}`;
         const st = graph.stats;
-        statsEl.textContent =
-          `${st.edgeCount} pairs (${st.validEdgeCount} valid) · ${st.totalKeyframes} keyframes · max err ${st.maxPointError.toExponential(2)} · ${st.durationMs}ms`;
+        statsEl.textContent = `${st.edgeCount} pairs (${st.validEdgeCount} valid) · ${st.totalKeyframes} keyframes · max err ${st.maxPointError.toExponential(2)} · ${st.durationMs}ms`;
         warnEl.replaceChildren(...(st.warnings ?? []).slice(0, 6).map((w) => h('li', {}, w)));
       } else {
         densityBar.replaceChildren();
@@ -613,7 +642,9 @@ export function createPathPanel(ctx) {
   }
 
   function normalizeMode(raw) {
-    const m = String(raw ?? '').trim().toLowerCase();
+    const m = String(raw ?? '')
+      .trim()
+      .toLowerCase();
     if (m === 'grid' || m === 'graph' || m === 'walk' || m === 'random-walk' || m === 'all-pairs') {
       return 'graph';
     }

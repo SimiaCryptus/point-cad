@@ -328,7 +328,11 @@ export async function bootHarness(elOrOpts, opts = {}) {
           .join(' · ')
       : '';
     const msg = `solve: converged=${r.converged} iterations=${r.iterations} residual=${r.residualNorm.toExponential(3)} ${per}`;
-    logger.info(msg, { converged: r.converged, iterations: r.iterations, residualNorm: r.residualNorm });
+    logger.info(msg, {
+      converged: r.converged,
+      iterations: r.iterations,
+      residualNorm: r.residualNorm,
+    });
     say(msg);
   });
   el.addEventListener('pointcad:error', (e) => {
@@ -362,7 +366,8 @@ export async function bootHarness(elOrOpts, opts = {}) {
     history.replaceState(null, '', u);
   });
   const urlTarget = resolveUrlParam();
-  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const params =
+    typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
   const openParam = params.get('open');
   if (openParam != null) el.setAttribute('open', openParam);
 

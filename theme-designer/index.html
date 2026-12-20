@@ -1,415 +1,420 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <title>Theme CAD — Point-CAD Theme Designer</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <meta name="theme-color" content="#0a0d14" />
+    <link rel="stylesheet" href="./ui-tokens.css" />
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('pcad-ui-theme');
+          if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background: var(--color-canvas);
+        color: var(--color-text);
+        font:
+          14px/1.5 'Inter',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
 
-<head>
-  <meta charset="utf-8" />
-  <meta content="width=device-width, initial-scale=1" name="viewport" />
-  <title>Theme CAD — Point-CAD Theme Designer</title>
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <meta name="theme-color" content="#0a0d14" />
-  <link rel="stylesheet" href="./ui-tokens.css" />
-  <script>
-    (function () {
-      try {
-        var t = localStorage.getItem('pcad-ui-theme');
-        if (t && t !== 'system') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) { }
-    })();
-  </script>
-  <style>
-    html,
-    body {
-      height: 100%;
-      margin: 0;
-      background: var(--color-canvas);
-      color: var(--color-text);
-      font:
-        14px/1.5 'Inter',
-        system-ui,
-        -apple-system,
-        sans-serif;
-      display: flex;
-      flex-direction: column;
-    }
+      header {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        padding: 8px 16px;
+        background: var(--color-surface-1);
+        border-bottom: 1px solid var(--color-border);
+      }
 
-    header {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-      padding: 8px 16px;
-      background: var(--color-surface-1);
-      border-bottom: 1px solid var(--color-border);
-    }
+      .brand-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 auto 0 0;
+      }
 
-    .brand-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      margin: 0 auto 0 0;
-    }
+      .brand-logo {
+        width: 22px;
+        height: 22px;
+        flex: none;
+      }
 
-    .brand-logo {
-      width: 22px;
-      height: 22px;
-      flex: none;
-    }
+      header h1 {
+        font-size: 15px;
+        font-weight: 600;
+        margin: 0;
+        color: var(--color-text);
+      }
 
-    header h1 {
-      font-size: 15px;
-      font-weight: 600;
-      margin: 0;
-      color: var(--color-text);
-    }
+      .portal-link {
+        font: 12px/1.3 inherit;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text-muted);
+        text-decoration: none;
+        white-space: nowrap;
+      }
 
-    .portal-link {
-      font: 12px/1.3 inherit;
-      padding: 3px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text-muted);
-      text-decoration: none;
-      white-space: nowrap;
-    }
+      .portal-link:hover {
+        color: var(--color-link);
+        border-color: var(--color-link);
+      }
 
-    .portal-link:hover {
-      color: var(--color-link);
-      border-color: var(--color-link);
-    }
+      header button:focus-visible,
+      header a:focus-visible,
+      .docs-menu summary:focus-visible,
+      dialog button:focus-visible,
+      dialog a:focus-visible,
+      dialog select:focus-visible {
+        outline: 2px solid var(--color-link);
+        outline-offset: 2px;
+      }
 
-    header button:focus-visible,
-    header a:focus-visible,
-    .docs-menu summary:focus-visible,
-    dialog button:focus-visible,
-    dialog a:focus-visible,
-    dialog select:focus-visible {
-      outline: 2px solid var(--color-link);
-      outline-offset: 2px;
-    }
+      header button {
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        cursor: pointer;
+      }
 
-    header button {
-      font: 13px/1.4 inherit;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text);
-      cursor: pointer;
-    }
+      header button:hover {
+        border-color: var(--color-link);
+      }
 
-    header button:hover {
-      border-color: var(--color-link);
-    }
+      header button.primary {
+        background: var(--color-brand);
+        border-color: var(--color-brand);
+        color: var(--color-on-brand);
+        font-weight: 600;
+      }
 
-    header button.primary {
-      background: var(--color-brand);
-      border-color: var(--color-brand);
-      color: var(--color-on-brand);
-      font-weight: 600;
-    }
+      .docs-menu {
+        position: relative;
+        margin-left: 4px;
+      }
 
-    .docs-menu {
-      position: relative;
-      margin-left: 4px;
-    }
+      .docs-menu summary {
+        list-style: none;
+        font: 13px/1.4 inherit;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-link);
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
 
-    .docs-menu summary {
-      list-style: none;
-      font: 13px/1.4 inherit;
-      padding: 4px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-link);
-      cursor: pointer;
-      user-select: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
+      .docs-menu summary::-webkit-details-marker {
+        display: none;
+      }
 
-    .docs-menu summary::-webkit-details-marker {
-      display: none;
-    }
+      .docs-menu summary::after {
+        content: '▾';
+        font-size: 11px;
+        opacity: 0.8;
+      }
 
-    .docs-menu summary::after {
-      content: '▾';
-      font-size: 11px;
-      opacity: 0.8;
-    }
+      .docs-menu summary:hover,
+      .docs-menu[open] summary {
+        border-color: var(--color-link);
+      }
 
-    .docs-menu summary:hover,
-    .docs-menu[open] summary {
-      border-color: var(--color-link);
-    }
+      .theme-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
+        flex: none;
+      }
 
-    .theme-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      border: 1px solid color-mix(in oklab, var(--color-text) 25%, transparent);
-      flex: none;
-    }
+      .docs-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        min-width: 210px;
+        padding: 6px;
+        background: var(--color-surface-2);
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        z-index: 100;
+      }
 
-    .docs-dropdown {
-      position: absolute;
-      right: 0;
-      top: calc(100% + 6px);
-      min-width: 210px;
-      padding: 6px;
-      background: var(--color-surface-2);
-      border: 1px solid var(--color-border);
-      border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      z-index: 100;
-    }
+      .docs-dropdown a,
+      .docs-dropdown .theme-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 10px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--color-text);
+        font: 13px/1.4 inherit;
+        text-align: left;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+      }
 
-    .docs-dropdown a,
-    .docs-dropdown .theme-option {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      width: 100%;
-      box-sizing: border-box;
-      padding: 6px 10px;
-      border: 0;
-      border-radius: 5px;
-      background: transparent;
-      color: var(--color-text);
-      font: 13px/1.4 inherit;
-      text-align: left;
-      text-decoration: none;
-      white-space: nowrap;
-      cursor: pointer;
-    }
+      .docs-dropdown a:hover,
+      .docs-dropdown .theme-option:hover {
+        background: var(--color-surface-3);
+        color: var(--color-link);
+      }
 
-    .docs-dropdown a:hover,
-    .docs-dropdown .theme-option:hover {
-      background: var(--color-surface-3);
-      color: var(--color-link);
-    }
+      .docs-dropdown .theme-option.active {
+        background: color-mix(in oklab, var(--color-brand) 18%, transparent);
+        color: var(--color-link);
+        font-weight: 600;
+      }
 
-    .docs-dropdown .theme-option.active {
-      background: color-mix(in oklab, var(--color-brand) 18%, transparent);
-      color: var(--color-link);
-      font-weight: 600;
-    }
+      .theme-chips {
+        display: inline-flex;
+        gap: 2px;
+        flex: none;
+      }
 
-    .theme-chips {
-      display: inline-flex;
-      gap: 2px;
-      flex: none;
-    }
+      .theme-chips i {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
+      }
 
-    .theme-chips i {
-      display: block;
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-      border: 1px solid color-mix(in oklab, var(--color-text) 20%, transparent);
-    }
+      .docs-dropdown .menu-heading {
+        padding: 5px 10px 3px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--color-text-muted);
+      }
 
-    .docs-dropdown .menu-heading {
-      padding: 5px 10px 3px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--color-text-muted);
-    }
+      .docs-dropdown .menu-sep {
+        height: 1px;
+        background: var(--color-border);
+        margin: 4px 0;
+      }
 
-    .docs-dropdown .menu-sep {
-      height: 1px;
-      background: var(--color-border);
-      margin: 4px 0;
-    }
+      point-cad {
+        flex: 1;
+        min-height: 0;
+        display: block;
+      }
 
-    point-cad {
-      flex: 1;
-      min-height: 0;
-      display: block;
-    }
+      #boot-error {
+        display: none;
+        padding: 1.5rem;
+        font-family: ui-monospace, monospace;
+        color: var(--color-warning);
+        white-space: pre-wrap;
+      }
 
-    #boot-error {
-      display: none;
-      padding: 1.5rem;
-      font-family: ui-monospace, monospace;
-      color: var(--color-warning);
-      white-space: pre-wrap;
-    }
+      dialog#about-dialog {
+        max-width: 560px;
+        width: calc(100% - 32px);
+        padding: 0;
+        border: 1px solid var(--color-border);
+        border-radius: 12px;
+        background: var(--color-surface-1);
+        color: var(--color-text);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      }
 
-    dialog#about-dialog {
-      max-width: 560px;
-      width: calc(100% - 32px);
-      padding: 0;
-      border: 1px solid var(--color-border);
-      border-radius: 12px;
-      background: var(--color-surface-1);
-      color: var(--color-text);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
-    }
+      dialog#about-dialog::backdrop {
+        background: rgba(5, 8, 15, 0.65);
+        backdrop-filter: blur(3px);
+      }
 
-    dialog#about-dialog::backdrop {
-      background: rgba(5, 8, 15, 0.65);
-      backdrop-filter: blur(3px);
-    }
+      .about-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid var(--color-border);
+      }
 
-    .about-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--color-border);
-    }
+      .about-header img {
+        width: 32px;
+        height: 32px;
+        flex: none;
+      }
 
-    .about-header img {
-      width: 32px;
-      height: 32px;
-      flex: none;
-    }
+      .about-title {
+        margin: 0 auto 0 0;
+      }
 
-    .about-title {
-      margin: 0 auto 0 0;
-    }
+      .about-title h2 {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.25;
+      }
 
-    .about-title h2 {
-      margin: 0;
-      font-size: 16px;
-      line-height: 1.25;
-    }
+      .about-title .about-meta {
+        font-size: 12px;
+        color: var(--color-text-muted);
+      }
 
-    .about-title .about-meta {
-      font-size: 12px;
-      color: var(--color-text-muted);
-    }
+      .about-close {
+        font: 18px/1 inherit;
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        cursor: pointer;
+      }
 
-    .about-close {
-      font: 18px/1 inherit;
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text);
-      cursor: pointer;
-    }
+      .about-body {
+        padding: 16px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        font-size: 13px;
+      }
 
-    .about-body {
-      padding: 16px 20px 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      font-size: 13px;
-    }
+      .about-body p {
+        margin: 0;
+        color: var(--color-text);
+      }
 
-    .about-body p {
-      margin: 0;
-      color: var(--color-text);
-    }
+      .about-privacy {
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: var(--color-surface-2);
+        border: 1px solid var(--color-border);
+        color: var(--color-text-muted);
+        font-size: 12.5px;
+      }
 
-    .about-privacy {
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: var(--color-surface-2);
-      border: 1px solid var(--color-border);
-      color: var(--color-text-muted);
-      font-size: 12.5px;
-    }
+      .about-section h3 {
+        margin: 0 0 8px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--color-text-muted);
+      }
 
-    .about-section h3 {
-      margin: 0 0 8px;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--color-text-muted);
-    }
+      .about-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
 
-    .about-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+      .about-links a {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-link);
+        text-decoration: none;
+        font-size: 12.5px;
+      }
 
-    .about-links a {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-link);
-      text-decoration: none;
-      font-size: 12.5px;
-    }
+      .about-links a:hover {
+        border-color: var(--color-link);
+      }
 
-    .about-links a:hover {
-      border-color: var(--color-link);
-    }
+      .diag-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
 
-    .diag-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-    }
+      .diag-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12.5px;
+        color: var(--color-text-muted);
+      }
 
-    .diag-row label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12.5px;
-      color: var(--color-text-muted);
-    }
+      .diag-row select,
+      .diag-row button {
+        font: 12.5px/1.4 inherit;
+        padding: 5px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--color-border);
+        background: var(--color-surface-2);
+        color: var(--color-text);
+        cursor: pointer;
+      }
 
-    .diag-row select,
-    .diag-row button {
-      font: 12.5px/1.4 inherit;
-      padding: 5px 10px;
-      border-radius: 6px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text);
-      cursor: pointer;
-    }
+      .diag-row button:hover,
+      .diag-row select:hover {
+        border-color: var(--color-link);
+      }
 
-    .diag-row button:hover,
-    .diag-row select:hover {
-      border-color: var(--color-link);
-    }
-
-    .about-note {
-      font-size: 12px;
-      color: var(--color-text-muted);
-    }
-  </style>
-  <!-- manifest:seo:start (generated by scripts/apply-seo.ts — do not edit) -->
-  <link href="https://pcad.cognotik.com/theme-designer/index.html" rel="canonical" />
-  <meta content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
-    name="description" />
-  <meta content="website" property="og:type" />
-  <meta content="Mathematical Explorations" property="og:site_name" />
-  <meta content="Theme CAD" property="og:title" />
-  <meta content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
-    property="og:description" />
-  <meta content="https://pcad.cognotik.com/theme-designer/index.html" property="og:url" />
-  <meta content="https://tools.cognotik.com/og-image.png" property="og:image" />
-  <meta content="https://tools.cognotik.com/videos/demo_themecad.mp4" property="og:video" />
-  <meta content="summary_large_image" name="twitter:card" />
-  <meta content="Theme CAD" name="twitter:title" />
-  <meta content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
-    property="twitter:description" />
-  <meta content="https://tools.cognotik.com/og-image.png" name="twitter:image" />
-  <script type="application/ld+json">
+      .about-note {
+        font-size: 12px;
+        color: var(--color-text-muted);
+      }
+    </style>
+    <!-- manifest:seo:start (generated by scripts/apply-seo.ts — do not edit) -->
+    <link href="https://pcad.cognotik.com/theme-designer/index.html" rel="canonical" />
+    <meta
+      content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
+      name="description"
+    />
+    <meta content="website" property="og:type" />
+    <meta content="Mathematical Explorations" property="og:site_name" />
+    <meta content="Theme CAD" property="og:title" />
+    <meta
+      content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
+      property="og:description"
+    />
+    <meta content="https://pcad.cognotik.com/theme-designer/index.html" property="og:url" />
+    <meta content="https://tools.cognotik.com/og-image.png" property="og:image" />
+    <meta content="https://tools.cognotik.com/videos/demo_themecad.mp4" property="og:video" />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="Theme CAD" name="twitter:title" />
+    <meta
+      content="A theme designer for PointCAD, allowing you to create and customize themes for your CAD projects."
+      property="twitter:description"
+    />
+    <meta content="https://tools.cognotik.com/og-image.png" name="twitter:image" />
+    <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
@@ -424,246 +429,309 @@
         }
       }
     </script>
-  <!-- manifest:seo:end -->
-</head>
+    <!-- manifest:seo:end -->
+  </head>
 
-<body>
-  <header>
-    <div class="brand-group">
-      <img class="brand-logo" src="./favicon.svg" alt="" width="22" height="22" />
-      <h1>Theme CAD</h1>
-      <a class="portal-link" href="https://tools.cognotik.com" target="_blank" rel="noopener noreferrer"
-        aria-label="All Cognotik Tools">Cognotik Tools ↗</a>
-    </div>
-    <button data-action="open" title="Open a .themecad.js / .mjs / .tcad / .pcad file (or pass ?src=<url>)">
-      Open…
-    </button>
-    <button data-export="js" title="Save as a ThemeCAD JavaScript module (.themecad.js)">
-      Save .js
-    </button>
-    <button data-export="pcad" title="Save the constraint script (.pcad)">Save .pcad</button>
-    <button data-export="css" title="Publish the solved CSS custom properties">Save CSS</button>
-    <button data-export="tokens" title="Export W3C Design Tokens JSON">Save tokens</button>
-    <button data-export="md" title="Export markdown integration guide">Save guide (.md)</button>
-    <details class="docs-menu" id="theme-menu">
-      <summary title="Switch UI colour theme (powered by ThemeCAD)">
-        <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
-      </summary>
-      <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
-    </details>
-    <details class="docs-menu" id="samples-menu">
-      <summary>Samples</summary>
-      <nav class="docs-dropdown" id="samples-dropdown" aria-label="Sample sketches"></nav>
-    </details>
-    <details class="docs-menu" id="docs-menu">
-      <summary>Docs</summary>
-      <nav class="docs-dropdown" aria-label="Documentation">
-        <a href="./onboarding.html" title="ThemeCAD onboarding &amp; CLI reference (HTML &amp; Markdown)">ThemeCAD
-          Onboarding</a>
-        <a href="./language.html" title="ThemeCAD colour constraint language guide (HTML &amp; Markdown)">ThemeCAD
-          Language</a>
-        <a href="./pointcad-cli.html" title="General Point-CAD CLI reference (HTML &amp; Markdown)">Point-CAD CLI</a>
-        <a href="./pointcad-language.html"
-          title="Core Point-CAD Sketch (PCS) language reference (HTML &amp; Markdown)">Point-CAD Language</a>
-      </nav>
-    </details>
-    <button type="button" id="about-btn" aria-haspopup="dialog" aria-controls="about-dialog"
-      title="About Point CAD &amp; Diagnostics">About</button>
-  </header>
+  <body>
+    <header>
+      <div class="brand-group">
+        <img class="brand-logo" src="./favicon.svg" alt="" width="22" height="22" />
+        <h1>Theme CAD</h1>
+        <a
+          class="portal-link"
+          href="https://tools.cognotik.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="All Cognotik Tools"
+          >Cognotik Tools ↗</a
+        >
+      </div>
+      <button
+        data-action="open"
+        title="Open a .themecad.js / .mjs / .tcad / .pcad file (or pass ?src=<url>)"
+      >
+        Open…
+      </button>
+      <button data-export="js" title="Save as a ThemeCAD JavaScript module (.themecad.js)">
+        Save .js
+      </button>
+      <button data-export="pcad" title="Save the constraint script (.pcad)">Save .pcad</button>
+      <button data-export="css" title="Publish the solved CSS custom properties">Save CSS</button>
+      <button data-export="tokens" title="Export W3C Design Tokens JSON">Save tokens</button>
+      <button data-export="md" title="Export markdown integration guide">Save guide (.md)</button>
+      <details class="docs-menu" id="theme-menu">
+        <summary title="Switch UI colour theme (powered by ThemeCAD)">
+          <span class="theme-dot" data-theme-dot></span><span data-theme-label>Theme</span>
+        </summary>
+        <div class="docs-dropdown" data-theme-list role="group" aria-label="UI Themes"></div>
+      </details>
+      <details class="docs-menu" id="samples-menu">
+        <summary>Samples</summary>
+        <nav class="docs-dropdown" id="samples-dropdown" aria-label="Sample sketches"></nav>
+      </details>
+      <details class="docs-menu" id="docs-menu">
+        <summary>Docs</summary>
+        <nav class="docs-dropdown" aria-label="Documentation">
+          <a
+            href="./onboarding.html"
+            title="ThemeCAD onboarding &amp; CLI reference (HTML &amp; Markdown)"
+            >ThemeCAD Onboarding</a
+          >
+          <a
+            href="./language.html"
+            title="ThemeCAD colour constraint language guide (HTML &amp; Markdown)"
+            >ThemeCAD Language</a
+          >
+          <a
+            href="./pointcad-cli.html"
+            title="General Point-CAD CLI reference (HTML &amp; Markdown)"
+            >Point-CAD CLI</a
+          >
+          <a
+            href="./pointcad-language.html"
+            title="Core Point-CAD Sketch (PCS) language reference (HTML &amp; Markdown)"
+            >Point-CAD Language</a
+          >
+        </nav>
+      </details>
+      <button
+        type="button"
+        id="about-btn"
+        aria-haspopup="dialog"
+        aria-controls="about-dialog"
+        title="About Point CAD &amp; Diagnostics"
+      >
+        About
+      </button>
+    </header>
 
-  <dialog id="about-dialog" aria-labelledby="about-dialog-title">
-    <div class="about-header">
-      <img src="./favicon.svg" alt="Point CAD logo" width="32" height="32" />
-      <div class="about-title">
-        <h2 id="about-dialog-title">Point CAD / Theme CAD</h2>
-        <div class="about-meta">v1.0.0 · Apache-2.0 License · SimiaCryptus</div>
-      </div>
-      <button type="button" class="about-close" id="about-close-btn" aria-label="Close About dialog">&times;</button>
-    </div>
-    <div class="about-body">
-      <p>
-        Constraint-based 3D point sketcher and perceptual OKLab colour theme designer powered by a zero-dependency
-        damped Gauss-Newton solver and declarative <code>.pcad</code> / <code>.tcad</code> DSL.
-      </p>
-      <div class="about-privacy">
-        <strong>Privacy &amp; Offline:</strong> Runs 100% locally in your browser; no sketches, palettes, or user files
-        are uploaded.
-      </div>
-      <section class="about-section">
-        <h3>Links</h3>
-        <div class="about-links">
-          <a href="https://tools.cognotik.com" target="_blank" rel="noopener noreferrer">Cognotik Tools Portal ↗</a>
-          <a href="https://tools.cognotik.com/companion/pointcad/" target="_blank" rel="noopener noreferrer">Companion
-            Page ↗</a>
-          <a href="https://github.com/SimiaCryptus/point-cad" target="_blank" rel="noopener noreferrer">GitHub Source
-            ↗</a>
-          <a href="https://github.com/SimiaCryptus/point-cad/issues" target="_blank" rel="noopener noreferrer">Report an
-            Issue ↗</a>
-          <a href="./onboarding.html" target="_blank" rel="noopener noreferrer">Documentation ↗</a>
-          <a href="https://tools.cognotik.com/tools/point-cad/demo/series/" target="_blank"
-            rel="noopener noreferrer">Demo Series ↗</a>
+    <dialog id="about-dialog" aria-labelledby="about-dialog-title">
+      <div class="about-header">
+        <img src="./favicon.svg" alt="Point CAD logo" width="32" height="32" />
+        <div class="about-title">
+          <h2 id="about-dialog-title">Point CAD / Theme CAD</h2>
+          <div class="about-meta">v1.0.0 · Apache-2.0 License · SimiaCryptus</div>
         </div>
-      </section>
-      <section class="about-section">
-        <h3>Runtime &amp; Diagnostics</h3>
-        <div class="diag-row">
-          <label for="diag-log-level">
-            Log level
-            <select id="diag-log-level" aria-label="Console log level">
-              <option value="debug">debug (verbose)</option>
-              <option value="info">info (default)</option>
-              <option value="warn">warn</option>
-              <option value="error">error</option>
-              <option value="silent">silent</option>
-            </select>
-          </label>
-          <button type="button" id="copy-diag-btn">Copy Diagnostics</button>
-        </div>
-        <p class="about-note" id="diag-status">
-          Zero-dependency pure ESM runtime · Pass <code>?log=debug</code> to enable verbose startup logs.
+        <button
+          type="button"
+          class="about-close"
+          id="about-close-btn"
+          aria-label="Close About dialog"
+        >
+          &times;
+        </button>
+      </div>
+      <div class="about-body">
+        <p>
+          Constraint-based 3D point sketcher and perceptual OKLab colour theme designer powered by a
+          zero-dependency damped Gauss-Newton solver and declarative <code>.pcad</code> /
+          <code>.tcad</code> DSL.
         </p>
-      </section>
-    </div>
-  </dialog>
+        <div class="about-privacy">
+          <strong>Privacy &amp; Offline:</strong> Runs 100% locally in your browser; no sketches,
+          palettes, or user files are uploaded.
+        </div>
+        <section class="about-section">
+          <h3>Links</h3>
+          <div class="about-links">
+            <a href="https://tools.cognotik.com" target="_blank" rel="noopener noreferrer"
+              >Cognotik Tools Portal ↗</a
+            >
+            <a
+              href="https://tools.cognotik.com/companion/pointcad/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Companion Page ↗</a
+            >
+            <a
+              href="https://github.com/SimiaCryptus/point-cad"
+              target="_blank"
+              rel="noopener noreferrer"
+              >GitHub Source ↗</a
+            >
+            <a
+              href="https://github.com/SimiaCryptus/point-cad/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Report an Issue ↗</a
+            >
+            <a href="./onboarding.html" target="_blank" rel="noopener noreferrer"
+              >Documentation ↗</a
+            >
+            <a
+              href="https://tools.cognotik.com/tools/point-cad/demo/series/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Demo Series ↗</a
+            >
+          </div>
+        </section>
+        <section class="about-section">
+          <h3>Runtime &amp; Diagnostics</h3>
+          <div class="diag-row">
+            <label for="diag-log-level">
+              Log level
+              <select id="diag-log-level" aria-label="Console log level">
+                <option value="debug">debug (verbose)</option>
+                <option value="info">info (default)</option>
+                <option value="warn">warn</option>
+                <option value="error">error</option>
+                <option value="silent">silent</option>
+              </select>
+            </label>
+            <button type="button" id="copy-diag-btn">Copy Diagnostics</button>
+          </div>
+          <p class="about-note" id="diag-status">
+            Zero-dependency pure ESM runtime · Pass <code>?log=debug</code> to enable verbose
+            startup logs.
+          </p>
+        </section>
+      </div>
+    </dialog>
 
-  <point-cad id="cad" theme="dark" src="./theme.tcad"
-    panels="document,swatches,preview,handoff,variables,points,constraints,script,solve,path,log"></point-cad>
-  <pre id="boot-error"></pre>
+    <point-cad
+      id="cad"
+      theme="dark"
+      src="./theme.tcad"
+      panels="document,swatches,preview,handoff,variables,points,constraints,script,solve,path,log"
+    ></point-cad>
+    <pre id="boot-error"></pre>
 
-  <script type="module">
-    import { PCAD_SAMPLES, THEME_SAMPLES } from './samples/manifest.js';
-    import { initThemeSwitcher } from './ui-theme-switcher.js';
-    import {
-      buildDiagnosticsReport,
-      createLogger,
-      getLogHistory,
-      getLogLevel,
-      installGlobalErrorHandlers,
-      setLogLevel,
-    } from './ui/logger.js';
+    <script type="module">
+      import { PCAD_SAMPLES, THEME_SAMPLES } from './samples/manifest.js';
+      import { initThemeSwitcher } from './ui-theme-switcher.js';
+      import {
+        buildDiagnosticsReport,
+        createLogger,
+        getLogHistory,
+        getLogLevel,
+        installGlobalErrorHandlers,
+        setLogLevel,
+      } from './ui/logger.js';
 
-    const appLog = createLogger('app');
-    installGlobalErrorHandlers('global');
+      const appLog = createLogger('app');
+      installGlobalErrorHandlers('global');
 
-    initThemeSwitcher(document.getElementById('theme-menu'));
+      initThemeSwitcher(document.getElementById('theme-menu'));
 
-    const aboutBtn = document.getElementById('about-btn');
-    const aboutDialog = document.getElementById('about-dialog');
-    const aboutCloseBtn = document.getElementById('about-close-btn');
-    const logLevelSelect = document.getElementById('diag-log-level');
-    const copyDiagBtn = document.getElementById('copy-diag-btn');
-    const diagStatus = document.getElementById('diag-status');
+      const aboutBtn = document.getElementById('about-btn');
+      const aboutDialog = document.getElementById('about-dialog');
+      const aboutCloseBtn = document.getElementById('about-close-btn');
+      const logLevelSelect = document.getElementById('diag-log-level');
+      const copyDiagBtn = document.getElementById('copy-diag-btn');
+      const diagStatus = document.getElementById('diag-status');
 
-    if (aboutBtn && aboutDialog) {
-      const syncDiagUi = () => {
-        if (logLevelSelect) logLevelSelect.value = getLogLevel();
-        if (copyDiagBtn) copyDiagBtn.textContent = `Copy Diagnostics (${getLogHistory().length} logs)`;
-      };
+      if (aboutBtn && aboutDialog) {
+        const syncDiagUi = () => {
+          if (logLevelSelect) logLevelSelect.value = getLogLevel();
+          if (copyDiagBtn)
+            copyDiagBtn.textContent = `Copy Diagnostics (${getLogHistory().length} logs)`;
+        };
 
-      aboutBtn.addEventListener('click', () => {
-        syncDiagUi();
-        aboutDialog.showModal();
-      });
-
-      aboutCloseBtn?.addEventListener('click', () => aboutDialog.close());
-
-      aboutDialog.addEventListener('click', (e) => {
-        if (e.target === aboutDialog) aboutDialog.close();
-      });
-
-      aboutDialog.addEventListener('close', () => {
-        aboutBtn.focus();
-      });
-
-      logLevelSelect?.addEventListener('change', (e) => {
-        const next = e.target.value;
-        setLogLevel(next);
-        appLog.info(`Log level updated to "${next}"`);
-        syncDiagUi();
-      });
-
-      copyDiagBtn?.addEventListener('click', () => {
-        const cadEl = document.getElementById('cad');
-        const report = buildDiagnosticsReport({
-          space: cadEl?.sketch?.space ?? null,
-          points: cadEl?.sketch?.points?.length ?? 0,
-          constraints: cadEl?.sketch?.constraints?.length ?? 0,
-          scenarios: cadEl?.sketch?.scenarios?.length ?? 0,
-          activeScenario: cadEl?.activeScenario ?? null,
+        aboutBtn.addEventListener('click', () => {
+          syncDiagUi();
+          aboutDialog.showModal();
         });
-        navigator.clipboard?.writeText(report).then(
-          () => {
-            if (diagStatus) diagStatus.textContent = 'Diagnostics copied to clipboard.';
-            copyDiagBtn.textContent = 'Copied!';
-            setTimeout(syncDiagUi, 2500);
-          },
-          () => {
-            appLog.info('Diagnostics report (clipboard unavailable)', report);
-            if (diagStatus) diagStatus.textContent = 'Clipboard unavailable — diagnostics written to console.';
-          }
-        );
+
+        aboutCloseBtn?.addEventListener('click', () => aboutDialog.close());
+
+        aboutDialog.addEventListener('click', (e) => {
+          if (e.target === aboutDialog) aboutDialog.close();
+        });
+
+        aboutDialog.addEventListener('close', () => {
+          aboutBtn.focus();
+        });
+
+        logLevelSelect?.addEventListener('change', (e) => {
+          const next = e.target.value;
+          setLogLevel(next);
+          appLog.info(`Log level updated to "${next}"`);
+          syncDiagUi();
+        });
+
+        copyDiagBtn?.addEventListener('click', () => {
+          const cadEl = document.getElementById('cad');
+          const report = buildDiagnosticsReport({
+            space: cadEl?.sketch?.space ?? null,
+            points: cadEl?.sketch?.points?.length ?? 0,
+            constraints: cadEl?.sketch?.constraints?.length ?? 0,
+            scenarios: cadEl?.sketch?.scenarios?.length ?? 0,
+            activeScenario: cadEl?.activeScenario ?? null,
+          });
+          navigator.clipboard?.writeText(report).then(
+            () => {
+              if (diagStatus) diagStatus.textContent = 'Diagnostics copied to clipboard.';
+              copyDiagBtn.textContent = 'Copied!';
+              setTimeout(syncDiagUi, 2500);
+            },
+            () => {
+              appLog.info('Diagnostics report (clipboard unavailable)', report);
+              if (diagStatus)
+                diagStatus.textContent = 'Clipboard unavailable — diagnostics written to console.';
+            }
+          );
+        });
+      }
+
+      const menus = [
+        document.getElementById('samples-menu'),
+        document.getElementById('docs-menu'),
+      ].filter(Boolean);
+      document.addEventListener('click', (e) => {
+        for (const m of menus) {
+          if (m.open && !m.contains(e.target)) m.open = false;
+        }
       });
-    }
-
-    const menus = [
-      document.getElementById('samples-menu'),
-      document.getElementById('docs-menu'),
-    ].filter(Boolean);
-    document.addEventListener('click', (e) => {
-      for (const m of menus) {
-        if (m.open && !m.contains(e.target)) m.open = false;
-      }
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') for (const m of menus) if (m.open) m.open = false;
-    });
-
-    const samplesDropdown = document.getElementById('samples-dropdown');
-    if (samplesDropdown) {
-      const addHeading = (text) => {
-        const d = document.createElement('div');
-        d.className = 'menu-heading';
-        d.textContent = text;
-        samplesDropdown.append(d);
-      };
-      addHeading('ThemeCAD Palettes');
-      for (const t of THEME_SAMPLES) {
-        const a = document.createElement('a');
-        a.href = `?src=${encodeURIComponent(t.path)}`;
-        a.textContent = t.name;
-        a.title = t.description;
-        samplesDropdown.append(a);
-      }
-      const sep = document.createElement('div');
-      sep.className = 'menu-sep';
-      samplesDropdown.append(sep);
-      addHeading('Point-CAD 3D Geometry');
-      for (const s of PCAD_SAMPLES) {
-        const a = document.createElement('a');
-        a.href = `./demo/index.html?sample=${encodeURIComponent(s.id)}`;
-        a.textContent = `${s.name}`;
-        a.title = s.description;
-        samplesDropdown.append(a);
-      }
-    }
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch((err) => {
-        appLog.warn('Service worker registration skipped', err);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') for (const m of menus) if (m.open) m.open = false;
       });
-    }
 
-    const HARNESS_URL = './extensions/theme/ui/harness.js';
-    try {
-      const { bootHarness } = await import(HARNESS_URL);
-      await bootHarness(document.getElementById('cad'));
-    } catch (err) {
-      const el = document.getElementById('boot-error');
-      el.style.display = 'block';
-      el.textContent =
-        'Could not load the theme-designer harness from "' + HARNESS_URL + '".\n\n' + err;
-    }
-  </script>
-</body>
+      const samplesDropdown = document.getElementById('samples-dropdown');
+      if (samplesDropdown) {
+        const addHeading = (text) => {
+          const d = document.createElement('div');
+          d.className = 'menu-heading';
+          d.textContent = text;
+          samplesDropdown.append(d);
+        };
+        addHeading('ThemeCAD Palettes');
+        for (const t of THEME_SAMPLES) {
+          const a = document.createElement('a');
+          a.href = `?src=${encodeURIComponent(t.path)}`;
+          a.textContent = t.name;
+          a.title = t.description;
+          samplesDropdown.append(a);
+        }
+        const sep = document.createElement('div');
+        sep.className = 'menu-sep';
+        samplesDropdown.append(sep);
+        addHeading('Point-CAD 3D Geometry');
+        for (const s of PCAD_SAMPLES) {
+          const a = document.createElement('a');
+          a.href = `./demo/index.html?sample=${encodeURIComponent(s.id)}`;
+          a.textContent = `${s.name}`;
+          a.title = s.description;
+          samplesDropdown.append(a);
+        }
+      }
 
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          appLog.warn('Service worker registration skipped', err);
+        });
+      }
+
+      const HARNESS_URL = './extensions/theme/ui/harness.js';
+      try {
+        const { bootHarness } = await import(HARNESS_URL);
+        await bootHarness(document.getElementById('cad'));
+      } catch (err) {
+        const el = document.getElementById('boot-error');
+        el.style.display = 'block';
+        el.textContent =
+          'Could not load the theme-designer harness from "' + HARNESS_URL + '".\n\n' + err;
+      }
+    </script>
+  </body>
 </html>

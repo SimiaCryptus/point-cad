@@ -47,10 +47,7 @@ export default function createModel(THREE, opts = {}) {
   group.add(bezelRing);
 
   // Brass gimbal arch framing the parametric polyhedron
-  const arch = new THREE.Mesh(
-    new THREE.TorusGeometry(0.46, 0.022, 10, 36, Math.PI),
-    brassMat
-  );
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.022, 10, 36, Math.PI), brassMat);
   arch.position.y = 0.52;
   group.add(arch);
 

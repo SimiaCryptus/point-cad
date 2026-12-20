@@ -24,6 +24,7 @@ Re-running the Gauss-Newton solver on every animation frame or UI slider tick is
 ## 2. Goals & Non-Goals
 
 ### Goals
+
 - **Space-agnostic core**: Works identically for `euclidean3`, `oklab`, and any future registered `Space` via `space.interpolate` and `space.distance`.
 - **Guaranteed linear interpolability**: Every output segment $[t_i, t_{i+1}]$ is verified so that linear interpolation of points and free variables stays within user-specified state and/or residual tolerances.
 - **Minimal, adaptive keyframe density**: Concentrate keyframes where curvature, constraint nonlinearity, or inequality transitions (e.g., contrast thresholds) are high; emit only the two endpoints where the path is already linear.
@@ -32,6 +33,7 @@ Re-running the Gauss-Newton solver on every animation frame or UI slider tick is
 - **First-class integration**: Expose through core JS API, `.pcad`/`.tcad` language syntax, `pointcad` / `themecad` CLIs, and an interactive scrubber + trajectory overlay in the browser UI.
 
 ### Non-Goals (v1)
+
 - **Higher-order spline fitting** (cubic Hermite / Bézier / NURBS output). v1 targets piecewise-linear tables because linear interpolation is universally supported (CSS, shaders, G-code, simple scrubbers) and directly matches the linear-interpolability requirement.
 - **Multi-dimensional parameter surfaces** (e.g., 2D grids over $(u, v)$). v1 covers 1D paths through an ordered sequence of scenarios; the refinement architecture can later generalize to quadtrees/simplices.
 - **Automatic obstacle avoidance or path planning** around infeasible regions in parameter space. Infeasible intervals are diagnosed and reported, not rerouted.
@@ -46,17 +48,21 @@ Re-running the Gauss-Newton solver on every animation frame or UI slider tick is
 A path connects an ordered list of $K + 1 \ge 2$ scenarios $[S_0, S_1, \dots, S_K]$ (optionally `closed: true`, appending $S_K \to S_0$). Each leg $k \in \{0, \dots, K - 1\}$ is parameterized by local $t \in [0, 1]$ (mapped to a global parameter $u = (k + t) / K \in [0, 1]$).
 
 For a leg $(S_a, S_b)$, the **effective override value** of any point or variable at an endpoint follows `buildProblem`'s existing fallback rules in [problem.js](file:///home/andrew/code/cognotik-sites/Tools/tools/point-cad/theme-designer/core/problem.js):
+
 - Point $p$: `scenario.points[p.id] ?? scenario.points[p.label] ?? p.seed`
 - Variable $v$: `scenario.variables[v.id] ?? scenario.variables[v.name] ?? v.value`
 
 At parameter $t \in [0, 1]$, synthetic scenario overrides $P(t)$ are constructed for the union of overridden points and variables across $(S_a, S_b)$:
+
 - **Overridden points** (typically `fixed: true` anchors, or seed overrides):
   $$p_{\text{in}}(t) = \text{space.interpolate}(p_a, p_b, t)$$
 - **Overridden variables** (typically `locked: true` drivers):
   $$v_{\text{in}}(t) = (1 - t)\,v_a + t\,v_b$$
 
 #### Handling `shared` Variables
+
 In Point-CAD, variables marked `shared: true` take a single unknown value across a stacked multi-scenario solve. During path refinement, we support a configurable `sharedPolicy`:
+
 - **`'lock'` (default)**: First run a stacked solve across all scenarios in the path (or use an already-computed multi-scenario `SolveResult`) to obtain the shared variables' optimal values, then lock them at those solved values for every intermediate solve along the path. This guarantees the interpolated states are consistent with the joint multi-scenario solution.
 - **`'interpolate'`**: Solve endpoints independently and linearly interpolate shared variables as inputs.
 - **`'free'`**: Leave shared variables free at every intermediate $t$ (useful when exploring unconstrained trade-offs).
@@ -64,6 +70,7 @@ In Point-CAD, variables marked `shared: true` take a single unknown value across
 ### 3.2 Optimized State & Linear Interpolation
 
 A solved state at parameter $t$ is the plain snapshot already produced by `problem.solutionFor(x, 0)`:
+
 ```js
 {
   t,                    // local parameter in [0, 1] (and global u)
@@ -79,7 +86,7 @@ A solved state at parameter $t$ is the plain snapshot already produced by `probl
 Given two solved states $X_a = X(t_a)$ and $X_b = X(t_b)$, the **linearly interpolated state** at fraction $\alpha = \frac{t - t_a}{t_b - t_a} \in [0, 1]$ is:
 $$\hat{X}(\alpha) = \begin{cases} \hat{p}_i(\alpha) = \text{space.interpolate}\big(X_a.\text{points}[i],\; X_b.\text{points}[i],\; \alpha\big) \\ \hat{v}_j(\alpha) = (1 - \alpha)\,X_a.\text{variables}[j] + \alpha\,X_b.\text{variables}[j] \end{cases}$$
 
-*(In both `euclidean3` and `oklab`, `space.interpolate` is Cartesian linear interpolation, so $\hat{X}(\alpha)$ is literally linear in coordinates while remaining extensible to curved spaces like $S^2$.)*
+_(In both `euclidean3` and `oklab`, `space.interpolate` is Cartesian linear interpolation, so $\hat{X}(\alpha)$ is literally linear in coordinates while remaining extensible to curved spaces like $S^2$.)_
 
 ### 3.3 Linear Interpolability Error Metrics
 
@@ -153,25 +160,33 @@ Rather than naive depth-first recursion, refinement uses a **max-priority queue*
 ### 3.5 Subtle Numerical Issues & Mitigations
 
 #### 1. Rigid-Body Gauge-Fix Sign Flips (`euclidean3` with `frame: 'auto'`)
+
 In [space-euclid3.js](file:///home/andrew/code/cognotik-sites/Tools/tools/point-cad/theme-designer/core/space-euclid3.js), `alignFrame` centers an unanchored point cloud and rotates it onto its principal axes. Along a continuous path, two eigenvalues of the covariance matrix can cross or an eigenvector can flip sign ($v \to -v$), causing a $180^\circ$ jump between adjacent keyframes. Linearly interpolating across a $180^\circ$ flip collapses the shape through the origin and triggers infinite refinement.
 
 **Mitigation**:
+
 - When `frame === 'auto'` and `fixedPoints.length <= 1`:
   - Align the initial endpoint $S_0$ with `space.alignFrame` as usual.
   - For all subsequent solves along the path, run the solver with `frame: 'none'` (warm-started from the previous aligned frame), and apply an optional **Kabsch / Procrustes rigid alignment** to minimize $\sum_i \|R p_i + \tau - p_{i,\text{ref}}\|^2$ against the parent/neighbor keyframe (preserving any single fixed pivot). This guarantees a $C^\infty$-smooth rigid frame along the entire path.
 
 #### 2. Branch Jumps, Bifurcations & Dead-Center Singularities
+
 Mechanisms (like a four-bar linkage passing through a toggle position) can hit singular Jacobians or jump to a mirrored assembly branch.
+
 - **Detection**: Track the error contraction ratio $\rho = E_{\text{child}} / E_{\text{parent}}$. For a smooth $C^2$ curve, chord error scales as $O(h^2)$, so bisecting an interval reduces error by roughly $4\times$ ($\rho \approx 0.25$). If $\rho > 0.85$ for 2+ consecutive depths while $e_{\text{point}} > \varepsilon_p$, flag the interval as a **`discontinuity` / `bifurcation`** and stop subdividing once `t_b - t_a <= discontinuityStep` (preventing runaway refinement).
 - **Continuation fallback**: If a warm-started midpoint solve fails to converge (`!res.converged`), retry once from the closer endpoint's state, and if still non-convergent, mark the keyframe `converged: false` and flag the surrounding segment as **`infeasible`**.
 
 #### 3. Inequality Constraints & Non-Smooth Corners
-When an inequality constraint (`atLeast` / `atMost`, such as `contrast text canvas >= 7` or a mechanical stop) transitions from inactive to active at some $t^* \in (t_a, t_b)$, the optimal trajectory $x^*(t)$ has a $C^0$ corner (kink) at $t^*$.
+
+When an inequality constraint (`atLeast` / `atMost`, such as `contrast text canvas >= 7` or a mechanical stop) transitions from inactive to active at some $t^* \in (t_a, t_b)$, the optimal trajectory $x^_(t)$ has a $C^0$ corner (kink) at $t^_$.
+
 - Chord error near a kink scales as $O(h)$ instead of $O(h^2)$.
 - Adaptive bisection naturally narrows in on $t^*$ until the kink's chord error drops below $\varepsilon_p$ — no special-case code is needed, and the non-smooth contraction ratio ($\rho \approx 0.5$) stays safely below the $0.85$ discontinuity threshold!
 
 #### 4. Angular / Circular Overrides (e.g., Hue in OKLab/OKLCH)
+
 In [theme.tcad](file:///home/andrew/code/cognotik-sites/Tools/tools/point-cad/theme-designer/theme.tcad), hue variables like `brandH` are scalar numbers in degrees (`0..360`). Interpolating from `350°` to `10°` linearly passes through `180°` unless shortest-arc wrap is requested.
+
 - **Mitigation**: Keep linear interpolation as the default for plain variables, and allow an optional per-variable hint in path options (e.g., `wrap: { brandH: 360 }`) or respect `variable.unit === 'deg'` when shortest-arc mode is enabled.
 
 ---
@@ -233,6 +248,7 @@ export function samplePath(pathResult, u, space)
 ```
 
 #### `PathResult` Schema
+
 ```js
 {
   scenarios: ['crank0', 'crank60', 'crank120'],
@@ -284,6 +300,7 @@ export function samplePath(pathResult, u, space)
 ### 4.2 Sketch Model & Serialization (`model.js`, `serialize.js`)
 
 Add an optional, backward-compatible `paths` array to `createSketch` in [model.js](file:///home/andrew/code/cognotik-sites/Tools/tools/point-cad/theme-designer/core/model.js):
+
 - `sketch.paths`: array of `{ id, scenarios: string[], closed?: boolean, tolerance?: number, residualTolerance?: number, maxDepth?: number, maxKeyframes?: number, sharedPolicy?: string }`.
 - Helpers: `definePath(sketch, spec)`, `findPath(sketch, ref)`, and cascade cleanup in `removeEntity` when a referenced scenario is deleted.
 - Validation in `validateSketch`: ensure every `path.id` is a valid identifier, `path.scenarios.length >= 2`, all referenced scenario IDs exist, and numeric tolerances/limits are positive finite numbers.
@@ -321,6 +338,7 @@ path dayNight dark -> light tolerance 0.005 residual-tolerance 0.05
 
 1. **General CLI ([pointcad-cli.mjs](file:///home/andrew/code/cognotik-sites/Tools/tools/point-cad/theme-designer/pointcad-cli.mjs))**:
    Add an `interpolate` subcommand:
+
    ```bash
    pointcad interpolate samples/four-bar.pcad \
      --scenarios crank0,crank60,crank120 \
@@ -372,6 +390,7 @@ path dayNight dark -> light tolerance 0.005 residual-tolerance 0.05
 ## 6. Verification & Testing Strategy
 
 ### Unit & Numerical Tests (Node.js)
+
 1. **Linear Baseline (Exact 2-Keyframe Stop)**:
    - A point constrained to slide linearly between two scenarios (e.g., midpoint of a fixed point and a moving point).
    - Verify `refinePath` terminates immediately at depth 0 with **exactly 2 keyframes** ($u = 0, 1$) and $e_{\text{point}} < 10^{-12}$.
@@ -393,16 +412,17 @@ path dayNight dark -> light tolerance 0.005 residual-tolerance 0.05
    - **Budget exhaustion**: Set `maxKeyframes: 5` on a curved path $\to$ verify priority queue places keyframes in the highest-curvature region and sets `allWithinTolerance: false`.
 
 ### E2E Tests (`e2e/`)
+
 - Add a Playwright spec exercising the UI Path panel on `four-bar.pcad` and `theme.tcad`: clicking Refine, asserting keyframe ticks render, scrubbing the slider, and confirming viewport geometry / CSS tokens update smoothly.
 
 ---
 
 ## 7. Phased Implementation Roadmap
 
-| Phase | Scope | Key Files |
-| ----- | ----- | --------- |
-| **Phase 1: Core Engine** | `interpolateScenarioParams`, `interpolateState`, `stateError`, priority-queue `refinePath`, `samplePath`, Procrustes alignment for `frame: 'auto'`, unit tests | `theme-designer/core/interpolate.js`, `theme-designer/core/index.js`, `theme-designer/core/space-euclid3.js` |
-| **Phase 2: Model & Language** | `sketch.paths` schema, validation, `path` statement in lexer/parser/emitter, round-trip tests | `theme-designer/core/model.js`, `theme-designer/lang/{lexer,parser,emitter}.js` |
-| **Phase 3: CLI & Export** | `pointcad interpolate` (JSON/CSV/`--strict`), ThemeCAD CSS `@keyframes` & token-table export | `theme-designer/pointcad-cli.mjs`, `theme-designer/cli.mjs`, `theme-designer/extensions/theme/emit-css.js` |
-| **Phase 4: Browser UI & Viewport** | Floating Path/Motion panel with scrubber & density bar, `refinePathAsync`, 3D trajectory polylines, Theme-CAD live transition slider, Playwright E2E | `theme-designer/ui/panels/path.js`, `theme-designer/ui/viewport.js`, `theme-designer/ui/point-cad.js`, `theme-designer/extensions/theme/ui/preview.js` |
-| **Phase 5: Docs** | Update `pointcad-language.md`, `pointcad-cli.md`, `language.md`, and run `npm run build:docs` | `theme-designer/*.md` |
+| Phase                              | Scope                                                                                                                                                          | Key Files                                                                                                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Phase 1: Core Engine**           | `interpolateScenarioParams`, `interpolateState`, `stateError`, priority-queue `refinePath`, `samplePath`, Procrustes alignment for `frame: 'auto'`, unit tests | `theme-designer/core/interpolate.js`, `theme-designer/core/index.js`, `theme-designer/core/space-euclid3.js`                                           |
+| **Phase 2: Model & Language**      | `sketch.paths` schema, validation, `path` statement in lexer/parser/emitter, round-trip tests                                                                  | `theme-designer/core/model.js`, `theme-designer/lang/{lexer,parser,emitter}.js`                                                                        |
+| **Phase 3: CLI & Export**          | `pointcad interpolate` (JSON/CSV/`--strict`), ThemeCAD CSS `@keyframes` & token-table export                                                                   | `theme-designer/pointcad-cli.mjs`, `theme-designer/cli.mjs`, `theme-designer/extensions/theme/emit-css.js`                                             |
+| **Phase 4: Browser UI & Viewport** | Floating Path/Motion panel with scrubber & density bar, `refinePathAsync`, 3D trajectory polylines, Theme-CAD live transition slider, Playwright E2E           | `theme-designer/ui/panels/path.js`, `theme-designer/ui/viewport.js`, `theme-designer/ui/point-cad.js`, `theme-designer/extensions/theme/ui/preview.js` |
+| **Phase 5: Docs**                  | Update `pointcad-language.md`, `pointcad-cli.md`, `language.md`, and run `npm run build:docs`                                                                  | `theme-designer/*.md`                                                                                                                                  |

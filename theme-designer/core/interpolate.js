@@ -170,14 +170,7 @@ function wrapPeriodFor(variable, wrapVariables) {
  * Build a synthetic scenario record by interpolating overrides between `s0`
  * and `s1` at local parameter `t` in [0, 1].
  */
-export function interpolateScenarioParams(
-  sketch,
-  s0,
-  s1,
-  t,
-  reg = defaultRegistry,
-  options = {}
-) {
+export function interpolateScenarioParams(sketch, s0, s1, t, reg = defaultRegistry, options = {}) {
   if (!sketch) throw new Error('interpolateScenarioParams requires a sketch');
   const space = reg.getSpace(sketch.space);
   const sc0 = resolveScenarioRef(sketch, s0);
@@ -371,7 +364,10 @@ function isControllableTerm(term, problem) {
   }
   const ref = term.constraint?.target?.ref;
   if (ref != null) {
-    if (problem.varOffset.has(`*:${ref}`) || problem.varOffset.has(`${term.scenarioIndex}:${ref}`)) {
+    if (
+      problem.varOffset.has(`*:${ref}`) ||
+      problem.varOffset.has(`${term.scenarioIndex}:${ref}`)
+    ) {
       return true;
     }
   }
@@ -432,7 +428,11 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   const opts = {
     tolerance: options.tolerance ?? spec.tolerance ?? defaultTol,
     variableTolerance:
-      options.variableTolerance ?? spec.variableTolerance ?? options.tolerance ?? spec.tolerance ?? defaultTol,
+      options.variableTolerance ??
+      spec.variableTolerance ??
+      options.tolerance ??
+      spec.tolerance ??
+      defaultTol,
     residualTolerance: options.residualTolerance ?? spec.residualTolerance ?? null,
     maxDepth: options.maxDepth ?? spec.maxDepth ?? 10,
     minStep: options.minStep ?? 1e-4,
@@ -440,12 +440,15 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
     maxSolves: options.maxSolves ?? 512,
     minSubdivisions: Math.max(1, Math.floor(options.minSubdivisions ?? 1)),
     sharedPolicy: options.sharedPolicy ?? spec.sharedPolicy ?? 'lock',
-    probeAlphas: Array.isArray(options.probeAlphas) && options.probeAlphas.length
-      ? options.probeAlphas
-      : [0.25, 0.5, 0.75],
+    probeAlphas:
+      Array.isArray(options.probeAlphas) && options.probeAlphas.length
+        ? options.probeAlphas
+        : [0.25, 0.5, 0.75],
     wrapVariables: options.wrapVariables ?? null,
     seedPerturbation:
-      options.seedPerturbation != null ? Number(options.seedPerturbation) : DEFAULT_SEED_PERTURBATION,
+      options.seedPerturbation != null
+        ? Number(options.seedPerturbation)
+        : DEFAULT_SEED_PERTURBATION,
     keepVerificationSamples: Boolean(options.keepVerificationSamples),
     solverOptions: {
       maxIterations: sketch.solver?.maxIterations ?? 200,
@@ -462,7 +465,10 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   if (!(opts.variableTolerance > 0) || !Number.isFinite(opts.variableTolerance)) {
     throw new Error(`Invalid variableTolerance: ${opts.variableTolerance}`);
   }
-  if (opts.residualTolerance != null && (!(opts.residualTolerance > 0) || !Number.isFinite(opts.residualTolerance))) {
+  if (
+    opts.residualTolerance != null &&
+    (!(opts.residualTolerance > 0) || !Number.isFinite(opts.residualTolerance))
+  ) {
     throw new Error(`Invalid residualTolerance: ${opts.residualTolerance}`);
   }
   if (!(opts.seedPerturbation >= 0) || !Number.isFinite(opts.seedPerturbation)) {
@@ -549,14 +555,15 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
           if (item.kind === 'point') {
             const p = findPoint(sketch, item.id);
             const hasOverride =
-              (s.points && (item.id in s.points || (p?.label && p.label in s.points)));
+              s.points && (item.id in s.points || (p?.label && p.label in s.points));
             if (!hasOverride && prevAligned.points[item.id]) {
-              for (let k = 0; k < prob.dim; k++) x0[item.offset + k] = prevAligned.points[item.id][k];
+              for (let k = 0; k < prob.dim; k++)
+                x0[item.offset + k] = prevAligned.points[item.id][k];
             }
           } else if (item.kind === 'variable') {
             const v = findVariable(sketch, item.id);
             const hasOverride =
-              (s.variables && (item.id in s.variables || (v?.name && v.name in s.variables)));
+              s.variables && (item.id in s.variables || (v?.name && v.name in s.variables));
             if (!hasOverride && prevAligned.variables[item.id] != null) {
               x0[item.offset] = prevAligned.variables[item.id];
             }
@@ -634,7 +641,14 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
   }
 
   /** Evaluate interval [kfA, kfB] on `leg` and return an interval descriptor. */
-  function evaluateInterval(leg, kfA, kfB, depth, parentPointError = Infinity, nonShrinkStreak = 0) {
+  function evaluateInterval(
+    leg,
+    kfA,
+    kfB,
+    depth,
+    parentPointError = Infinity,
+    nonShrinkStreak = 0
+  ) {
     const tMid = 0.5 * (kfA.t + kfB.t);
     const interpMid = interpolateState(kfA, kfB, 0.5, space);
 
@@ -753,7 +767,14 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
     for (let s = 1; s < sub; s++) {
       const t = s / sub;
       const interp = interpolateState(startEp, endEp, t, space);
-      const seed = perturbInterpolatedState(interp, startEp, endEp, sketch, space, opts.seedPerturbation);
+      const seed = perturbInterpolatedState(
+        interp,
+        startEp,
+        endEp,
+        sketch,
+        space,
+        opts.seedPerturbation
+      );
       const midKf = solveAt(leg, t, seed, legList[legList.length - 1], interp);
       keyframes.push(midKf);
       legList.push(midKf);
@@ -761,7 +782,13 @@ function createRefinementSession(sketch, pathSpec, reg = defaultRegistry, option
 
     let endState = endEp;
     if (needsContinuousAlign && li === K - 1 && spec.closed) {
-      endState = alignStateToReference(endEp, legList[legList.length - 1], sketch, space, fixedPoints);
+      endState = alignStateToReference(
+        endEp,
+        legList[legList.length - 1],
+        sketch,
+        space,
+        fixedPoints
+      );
     }
     const kfEnd = {
       ...endState,
@@ -1097,7 +1124,10 @@ export function samplePath(pathResult, u, spaceOrRegistry = defaultRegistry) {
   const alpha = span > EPS_U ? (clampedU - kfA.u) / span : 0;
   const state = interpolateState(kfA, kfB, alpha, space);
 
-  const K = Math.max(1, pathResult.closed ? pathResult.scenarios.length : pathResult.scenarios.length - 1);
+  const K = Math.max(
+    1,
+    pathResult.closed ? pathResult.scenarios.length : pathResult.scenarios.length - 1
+  );
   const scaled = clampedU * K;
   const leg = Math.min(K - 1, Math.floor(scaled));
   const t = scaled - leg;
@@ -1230,7 +1260,12 @@ function resolveGraphScenarioIds(sketch, scenarioIds) {
  * Synchronously refine all pairwise transitions between the given scenarios
  * (complete state graph) so any pair `(A, B)` can be linearly mixed within tolerance.
  */
-export function refineScenarioGraph(sketch, scenarioIds = null, reg = defaultRegistry, options = {}) {
+export function refineScenarioGraph(
+  sketch,
+  scenarioIds = null,
+  reg = defaultRegistry,
+  options = {}
+) {
   const t0Ms = Date.now();
   const ids = resolveGraphScenarioIds(sketch, scenarioIds);
   const pairs = [];

@@ -914,14 +914,14 @@ try {
 }
 
 const solvers = { gaussNewton: gaussNewtonSolver };
-const __re_648t39 = __req("core/registry.js"); __exp["registry"] = __re_648t39["registry"]; __exp["Registry"] = __re_648t39["Registry"]; __exp["arityRange"] = __re_648t39["arityRange"]; __exp["arityText"] = __re_648t39["arityText"];
-const __re_v3tt2e = __req("core/events.js"); __exp["Emitter"] = __re_v3tt2e["Emitter"];
-const __re_mc4mar = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_mc4mar["euclidean3"];
-const __re_ksmfuh = __req("core/measures.js"); __exp["distanceKind"] = __re_ksmfuh["distanceKind"]; __exp["angleKind"] = __re_ksmfuh["angleKind"]; __exp["exprKind"] = __re_ksmfuh["exprKind"]; __exp["builtinConstraintKinds"] = __re_ksmfuh["builtinConstraintKinds"];
-const __re_ob5kkc = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_ob5kkc["gaussNewtonSolver"]; __exp["solveLinear"] = __re_ob5kkc["solveLinear"]; __exp["matrixRank"] = __re_ob5kkc["matrixRank"];
-const __re_az7q6n = __req("core/problem.js"); __exp["buildProblem"] = __re_az7q6n["buildProblem"]; __exp["evaluateConstraints"] = __re_az7q6n["evaluateConstraints"]; __exp["statusFor"] = __re_az7q6n["statusFor"]; __exp["alignSketchFrame"] = __re_az7q6n["alignSketchFrame"]; __exp["resolveScenarios"] = __re_az7q6n["resolveScenarios"]; __exp["effectiveConstraints"] = __re_az7q6n["effectiveConstraints"]; __exp["residualFor"] = __re_az7q6n["residualFor"]; __exp["isObjectiveTarget"] = __re_az7q6n["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_az7q6n["isInequalityTarget"];
-const __re_ebn7fr = __req("core/serialize.js"); __exp["toJSON"] = __re_ebn7fr["toJSON"]; __exp["toJSONString"] = __re_ebn7fr["toJSONString"]; __exp["fromJSON"] = __re_ebn7fr["fromJSON"]; __exp["migrate"] = __re_ebn7fr["migrate"]; __exp["sniffFormat"] = __re_ebn7fr["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_ebn7fr["CURRENT_VERSION"];
-const __re_0y483t = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_0y483t["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_0y483t["interpolateScenarioParams"]; __exp["interpolateState"] = __re_0y483t["interpolateState"]; __exp["perturbInterpolatedState"] = __re_0y483t["perturbInterpolatedState"]; __exp["stateError"] = __re_0y483t["stateError"]; __exp["refinePath"] = __re_0y483t["refinePath"]; __exp["refinePathAsync"] = __re_0y483t["refinePathAsync"]; __exp["samplePath"] = __re_0y483t["samplePath"]; __exp["applyPathSample"] = __re_0y483t["applyPathSample"]; __exp["edgeKey"] = __re_0y483t["edgeKey"]; __exp["getScenarioEdge"] = __re_0y483t["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_0y483t["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_0y483t["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_0y483t["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_0y483t["chooseNextWalkTarget"];
+const __re_c2ul1t = __req("core/registry.js"); __exp["registry"] = __re_c2ul1t["registry"]; __exp["Registry"] = __re_c2ul1t["Registry"]; __exp["arityRange"] = __re_c2ul1t["arityRange"]; __exp["arityText"] = __re_c2ul1t["arityText"];
+const __re_alb7fi = __req("core/events.js"); __exp["Emitter"] = __re_alb7fi["Emitter"];
+const __re_wjvurt = __req("core/space-euclid3.js"); __exp["euclidean3"] = __re_wjvurt["euclidean3"];
+const __re_8fcy5b = __req("core/measures.js"); __exp["distanceKind"] = __re_8fcy5b["distanceKind"]; __exp["angleKind"] = __re_8fcy5b["angleKind"]; __exp["exprKind"] = __re_8fcy5b["exprKind"]; __exp["builtinConstraintKinds"] = __re_8fcy5b["builtinConstraintKinds"];
+const __re_p7ilmo = __req("core/solver-gn.js"); __exp["gaussNewtonSolver"] = __re_p7ilmo["gaussNewtonSolver"]; __exp["solveLinear"] = __re_p7ilmo["solveLinear"]; __exp["matrixRank"] = __re_p7ilmo["matrixRank"];
+const __re_dgkuov = __req("core/problem.js"); __exp["buildProblem"] = __re_dgkuov["buildProblem"]; __exp["evaluateConstraints"] = __re_dgkuov["evaluateConstraints"]; __exp["statusFor"] = __re_dgkuov["statusFor"]; __exp["alignSketchFrame"] = __re_dgkuov["alignSketchFrame"]; __exp["resolveScenarios"] = __re_dgkuov["resolveScenarios"]; __exp["effectiveConstraints"] = __re_dgkuov["effectiveConstraints"]; __exp["residualFor"] = __re_dgkuov["residualFor"]; __exp["isObjectiveTarget"] = __re_dgkuov["isObjectiveTarget"]; __exp["isInequalityTarget"] = __re_dgkuov["isInequalityTarget"];
+const __re_bflw7h = __req("core/serialize.js"); __exp["toJSON"] = __re_bflw7h["toJSON"]; __exp["toJSONString"] = __re_bflw7h["toJSONString"]; __exp["fromJSON"] = __re_bflw7h["fromJSON"]; __exp["migrate"] = __re_bflw7h["migrate"]; __exp["sniffFormat"] = __re_bflw7h["sniffFormat"]; __exp["CURRENT_VERSION"] = __re_bflw7h["CURRENT_VERSION"];
+const __re_56d28t = __req("core/interpolate.js"); __exp["defaultPathTolerance"] = __re_56d28t["defaultPathTolerance"]; __exp["interpolateScenarioParams"] = __re_56d28t["interpolateScenarioParams"]; __exp["interpolateState"] = __re_56d28t["interpolateState"]; __exp["perturbInterpolatedState"] = __re_56d28t["perturbInterpolatedState"]; __exp["stateError"] = __re_56d28t["stateError"]; __exp["refinePath"] = __re_56d28t["refinePath"]; __exp["refinePathAsync"] = __re_56d28t["refinePathAsync"]; __exp["samplePath"] = __re_56d28t["samplePath"]; __exp["applyPathSample"] = __re_56d28t["applyPathSample"]; __exp["edgeKey"] = __re_56d28t["edgeKey"]; __exp["getScenarioEdge"] = __re_56d28t["getScenarioEdge"]; __exp["refineScenarioGraph"] = __re_56d28t["refineScenarioGraph"]; __exp["refineScenarioGraphAsync"] = __re_56d28t["refineScenarioGraphAsync"]; __exp["sampleScenarioPair"] = __re_56d28t["sampleScenarioPair"]; __exp["chooseNextWalkTarget"] = __re_56d28t["chooseNextWalkTarget"];
 Object.assign(__exp, __req("core/model.js"));
 
 __exp["registerBuiltins"] = registerBuiltins;
@@ -7328,15 +7328,15 @@ try {
 } catch (err) {
   console.error('[theme-extension] Automatic registration with default registry failed:', err);
 }
-const __re_xyxepb = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_xyxepb["oklab"];
+const __re_8v8np8 = __req("extensions/theme/space-oklab.js"); __exp["oklab"] = __re_8v8np8["oklab"];
 Object.assign(__exp, __req("extensions/theme/measures-color.js"));
 Object.assign(__exp, __req("extensions/theme/constraints-color.js"));
 Object.assign(__exp, __req("extensions/theme/themes.js"));
-const __re_m6naad = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_m6naad["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_m6naad["emitPathKeyframesCSS"];
-const __re_royn0p = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_royn0p["emitTokens"]; __exp["emitTokensString"] = __re_royn0p["emitTokensString"];
-const __re_99hivx = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_99hivx["emitGuide"]; __exp["resolveCssOptions"] = __re_99hivx["resolveCssOptions"];
-const __re_1he5k3 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_1he5k3["emitManifest"]; __exp["emitManifestJS"] = __re_1he5k3["emitManifestJS"]; __exp["humanizeThemeId"] = __re_1he5k3["humanizeThemeId"];
-const __re_jlejgi = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_jlejgi["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_jlejgi["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_jlejgi["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_jlejgi["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_jlejgi["formatThemeModule"];
+const __re_7f5gjf = __req("extensions/theme/emit-css.js"); __exp["emitCSS"] = __re_7f5gjf["emitCSS"]; __exp["emitPathKeyframesCSS"] = __re_7f5gjf["emitPathKeyframesCSS"];
+const __re_8crfo4 = __req("extensions/theme/emit-tokens.js"); __exp["emitTokens"] = __re_8crfo4["emitTokens"]; __exp["emitTokensString"] = __re_8crfo4["emitTokensString"];
+const __re_joavuk = __req("extensions/theme/emit-guide.js"); __exp["emitGuide"] = __re_joavuk["emitGuide"]; __exp["resolveCssOptions"] = __re_joavuk["resolveCssOptions"];
+const __re_akcsz1 = __req("extensions/theme/emit-manifest.js"); __exp["emitManifest"] = __re_akcsz1["emitManifest"]; __exp["emitManifestJS"] = __re_akcsz1["emitManifestJS"]; __exp["humanizeThemeId"] = __re_akcsz1["humanizeThemeId"];
+const __re_8p2gm9 = __req("extensions/theme/theme-module.js"); __exp["THEME_JS_EXTENSIONS"] = __re_8p2gm9["THEME_JS_EXTENSIONS"]; __exp["THEME_JS_MIMES"] = __re_8p2gm9["THEME_JS_MIMES"]; __exp["isThemeModuleSource"] = __re_8p2gm9["isThemeModuleSource"]; __exp["normalizeThemeModule"] = __re_8p2gm9["normalizeThemeModule"]; __exp["formatThemeModule"] = __re_8p2gm9["formatThemeModule"];
 
 __exp["registerTheme"] = registerTheme;
 

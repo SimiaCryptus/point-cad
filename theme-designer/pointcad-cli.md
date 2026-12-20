@@ -247,7 +247,6 @@ solver gauss-newton iterations 200 tolerance 1e-6
 | General 3D geometry / arbitrary `.pcad` or `.json` sketches, DOF analysis, CSV/JSON/PCS export, `--set`/`--move` sweeps             | `pointcad` | `https://pcad.cognotik.com/pointcad.mjs` |
 | Colour palettes & `.themecad.js` modules, emitting CSS custom properties, `themes.js` manifests, W3C tokens, and integration guides | `themecad` | `https://pcad.cognotik.com/themecad.mjs` |
 
-
 ---
 
 ## Adaptive Scenario Path Interpolation (`interpolate`)
@@ -268,18 +267,18 @@ Or run a `path` declared inside the sketch:
 pointcad interpolate sketch.pcad --path stroke --format csv --stdout
 ```
 
-| Flag | Description |
-| --- | --- |
-| `--path <id>` | Use a named `path` statement declared in the sketch. |
-| `--scenarios <s0,s1,...\|all>` | Ordered comma-separated scenario IDs (defaults to all scenarios). |
-| `--closed` | Close the loop from the last scenario back to the first. |
-| `--tolerance <n>` | Maximum point distance deviation from linear interpolation. |
-| `--var-tolerance <n>` | Maximum free-variable deviation (defaults to `--tolerance`). |
-| `--residual-tolerance <n>` | Maximum constraint residual at interpolated probe points. |
-| `--max-depth <n>` | Maximum bisection depth per leg (default `10`). |
-| `--max-keyframes <n>` | Maximum total keyframes (default `256`). |
-| `--shared <lock\|interpolate\|free>` | Policy for `shared` variables (default `lock`). |
-| `--format <json\|csv>` | Output format (JSON `PathResult` or flat CSV keyframe table). |
-| `--strict` | Exit with code `1` if any segment exceeds tolerance or is infeasible. |
+| Flag                                 | Description                                                           |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| `--path <id>`                        | Use a named `path` statement declared in the sketch.                  |
+| `--scenarios <s0,s1,...\|all>`       | Ordered comma-separated scenario IDs (defaults to all scenarios).     |
+| `--closed`                           | Close the loop from the last scenario back to the first.              |
+| `--tolerance <n>`                    | Maximum point distance deviation from linear interpolation.           |
+| `--var-tolerance <n>`                | Maximum free-variable deviation (defaults to `--tolerance`).          |
+| `--residual-tolerance <n>`           | Maximum constraint residual at interpolated probe points.             |
+| `--max-depth <n>`                    | Maximum bisection depth per leg (default `10`).                       |
+| `--max-keyframes <n>`                | Maximum total keyframes (default `256`).                              |
+| `--shared <lock\|interpolate\|free>` | Policy for `shared` variables (default `lock`).                       |
+| `--format <json\|csv>`               | Output format (JSON `PathResult` or flat CSV keyframe table).         |
+| `--strict`                           | Exit with code `1` if any segment exceeds tolerance or is infeasible. |
 
 - `--all-pairs`: Refine all $\binom{M}{2}$ pairwise transitions between scenarios into a complete state-grid JSON (`ScenarioGraphResult`) for arbitrary pair mixing and random-walk playback.
