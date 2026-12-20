@@ -29,25 +29,31 @@ import { createConstraintsPanel } from './panels/constraints.js';
 import { createScriptPanel } from './panels/script.js';
 import { createSolvePanel } from './panels/solve.js';
 import { createPathPanel } from './panels/path.js';
+import { createLogPanel } from './panels/log.js';
+import { createDocumentPanel } from './panels/document.js';
 
 const PANELS = {
+  document: createDocumentPanel,
   variables: createVariablesPanel,
   points: createPointsPanel,
   constraints: createConstraintsPanel,
   script: createScriptPanel,
   solve: createSolvePanel,
   path: createPathPanel,
+  log: createLogPanel,
 };
 const TITLES = {
+  document: 'Document',
   variables: 'Variables',
   points: 'Points',
   constraints: 'Constraints',
   script: 'Script',
   solve: 'Solve',
   path: 'Path',
+  log: 'Log',
 };
-const DEFAULT_PANELS = 'variables,points,constraints,script,solve,path';
-const DEFAULT_OPEN = 'constraints,solve';
+const DEFAULT_PANELS = 'document,variables,points,constraints,script,solve,path,log';
+const DEFAULT_OPEN = '';
 const SRC_PARAM_KEYS = ['src', 'url', 'file', 'pcad', 'tcad'];
 
 const splitList = (s) =>
@@ -78,6 +84,8 @@ export class PointCad extends HTMLElement {
     this._selection = new Set();
     this._pick = null;
     this._windows = new Map(); // name -> { name, panel, btn, open, x, y, index }
+    this._logs = [];
+    this._docInfo = { title: '', category: '', description: '', source: '' };
     this._built = false;
   }
 
@@ -101,6 +109,7 @@ export class PointCad extends HTMLElement {
   }
 
   set sketch(value) {
+    this.stopAutoplay();
     this.cancelSolve();
     this._sketch = createSketch(value ?? {});
     this._result = null;
@@ -264,6 +273,65 @@ export class PointCad extends HTMLElement {
   /** Names of the tool windows that are currently open. */
   get windows() {
     return [...this._windows.values()].filter((w) => w.open).map((w) => w.name);
+  }
+
+  /** Log lines displayed in the floating Log window. */
+  get logs() {
+    return this._logs.slice();
+  }
+
+  /** Append a line to the floating Log window. */
+  log(message) {
+    const line = String(message ?? '');
+    this._logs.push(line);
+    if (this._logs.length > 500) this._logs.splice(0, this._logs.length - 500);
+    const w = this._windows.get('log');
+    if (w && w.open) w.panel.update();
+  }
+
+  /** Clear all lines in the floating Log window. */
+  clearLog() {
+    this._logs = [];
+    const w = this._windows.get('log');
+    if (w && w.open) w.panel.update();
+  }
+
+  /** General document metadata shown in the collapsible Document info panel. */
+  get documentInfo() {
+    return { ...this._docInfo };
+  }
+
+  set documentInfo(info) {
+    this.setDocumentInfo(info);
+  }
+
+  setDocumentInfo(info = {}) {
+    this._docInfo = {
+      title: String(info?.title ?? '').trim(),
+      category: String(info?.category ?? '').trim(),
+      description: String(info?.description ?? '').trim(),
+      source: String(info?.source ?? '').trim(),
+    };
+    const w = this._windows.get('document');
+    if (w && w.open) w.panel.update();
+  }
+
+  /**
+   * Refine and start an auto-playing walk or cycle across the sketch's scenarios.
+   * Supports `{ mode: 'grid' | 'cycle' | 'pair', from, to, loop, closed, speed }`.
+   */
+  async startAutoplay(options = {}) {
+    const pathWin = this._windows.get('path');
+    if (pathWin?.panel?.autoplay) {
+      return pathWin.panel.autoplay(options);
+    }
+    return false;
+  }
+
+  /** Stop any active path/walk playback. */
+  stopAutoplay() {
+    const pathWin = this._windows.get('path');
+    if (pathWin?.panel?.stopPlay) pathWin.panel.stopPlay();
   }
 
   /**
@@ -644,6 +712,7 @@ export class PointCad extends HTMLElement {
   }
 
   _adopt(res, source, reason) {
+    this.stopAutoplay();
     this.cancelSolve();
     this._sketch = res.sketch;
     const ids = new Set(this._sketch.points.map((p) => p.id));
@@ -729,13 +798,6 @@ export class PointCad extends HTMLElement {
     if (!this._built) return;
     this._root.classList.toggle('pc-readonly', this.readonly);
     this._root.classList.toggle('pc-solving', this._solving);
-    if (this._solveToolbarBtn) {
-      this._solveToolbarBtn.disabled = this._solving;
-      const cur = this._resolveCurrentScenario();
-      this._solveToolbarBtn.title = cur
-        ? `Solve current scenario (${cur})`
-        : 'Solve the sketch';
-    }
     this._updateSolveOverlay();
     this._projBtn.textContent =
       this._sketch.view.camera.projection === 'orthographic' ? 'Ortho' : 'Persp';
@@ -752,6 +814,16 @@ export class PointCad extends HTMLElement {
     const self = this;
     return {
       registry: this.registry,
+      shadowRoot: this.shadowRoot,
+      host: this,
+      get logs() {
+        return self._logs;
+      },
+      get documentInfo() {
+        return self._docInfo;
+      },
+      addLog: (msg) => self.log(msg),
+      clearLog: () => self.clearLog(),
       get sketch() {
         return self._sketch;
       },
@@ -839,6 +911,7 @@ export class PointCad extends HTMLElement {
       cancelPick: () => self.cancelPick(),
       pickPoint: (id) => self._pickPoint(id),
       showWindow: (name, open) => self.showWindow(name, open),
+      onAutoplayChange: (detail) => self._dispatch('pointcad:autoplay', detail),
       error: (kind, detail) => self._error(kind, detail),
     };
   }
@@ -868,16 +941,9 @@ export class PointCad extends HTMLElement {
     this._projBtn = tool('Persp', 'Toggle perspective / orthographic (5)', () =>
       vp.toggleProjection()
     );
-    this._solveToolbarBtn = tool(
-      'Solve',
-      'Solve the current scenario',
-      () => this._ctx.solveAsync(),
-      'pc-primary'
-    );
     this._toolView = h(
       'div',
       { class: 'pc-toolbar-group', role: 'toolbar', 'aria-label': 'View' },
-      this._solveToolbarBtn,
       tool('Center', 'Re-centre the sketch and align it to its principal axes', () =>
         this.center()
       ),

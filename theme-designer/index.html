@@ -237,22 +237,6 @@
       display: block;
     }
 
-    #log {
-      height: 44px;
-      overflow: auto;
-      margin: 0;
-      padding: 6px 16px;
-      font:
-        12px ui-monospace,
-        Menlo,
-        Consolas,
-        monospace;
-      background: var(--color-surface-1);
-      color: var(--color-text-muted);
-      border-top: 1px solid var(--color-border);
-      box-sizing: border-box;
-    }
-
     #boot-error {
       display: none;
       padding: 1.5rem;
@@ -454,7 +438,6 @@
     <button data-action="open" title="Open a .themecad.js / .mjs / .tcad / .pcad file (or pass ?src=<url>)">
       Open…
     </button>
-    <button class="primary" data-action="solve">Solve themes</button>
     <button data-export="js" title="Save as a ThemeCAD JavaScript module (.themecad.js)">
       Save .js
     </button>
@@ -543,9 +526,8 @@
     </div>
   </dialog>
 
-  <point-cad id="cad" theme="dark" src="./theme.tcad" open="swatches,preview,script"
-    panels="swatches,preview,handoff,variables,points,constraints,script,solve,path"></point-cad>
-  <pre id="log"></pre>
+  <point-cad id="cad" theme="dark" src="./theme.tcad"
+    panels="document,swatches,preview,handoff,variables,points,constraints,script,solve,path,log"></point-cad>
   <pre id="boot-error"></pre>
 
   <script type="module">
@@ -674,7 +656,7 @@
     const HARNESS_URL = './extensions/theme/ui/harness.js';
     try {
       const { bootHarness } = await import(HARNESS_URL);
-      await bootHarness(document.getElementById('cad'), { log: document.getElementById('log') });
+      await bootHarness(document.getElementById('cad'));
     } catch (err) {
       const el = document.getElementById('boot-error');
       el.style.display = 'block';

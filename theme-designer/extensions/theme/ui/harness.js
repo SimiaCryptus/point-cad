@@ -302,9 +302,22 @@ export async function bootHarness(elOrOpts, opts = {}) {
     throw err;
   }
   const say = (s) => {
-    if (!log) return;
-    log.textContent += s + '\n';
-    log.scrollTop = log.scrollHeight;
+    if (log) {
+      log.textContent += s + '\n';
+      log.scrollTop = log.scrollHeight;
+    } else if (typeof el.log === 'function') {
+      el.log(s);
+    }
+  };
+
+  const syncDocInfo = (source = '') => {
+    const doc = themeDoc.get();
+    el.setDocumentInfo?.({
+      title: doc.project || '',
+      category: el.sketch?.space === 'oklab' ? 'ThemeCAD' : '',
+      description: doc.summary || '',
+      source: source || doc.sourceUrl || '',
+    });
   };
 
   el.addEventListener('pointcad:solve', (e) => {
@@ -322,7 +335,36 @@ export async function bootHarness(elOrOpts, opts = {}) {
     logger.error(`Point-CAD error [${e.detail?.kind}]`, e.detail?.detail);
     say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`);
   });
+  el.addEventListener('pointcad:autoplay', (e) => {
+    if (typeof history === 'undefined' || typeof location === 'undefined') return;
+    const d = e.detail ?? {};
+    const u = new URL(location.href);
+    if (d.playing) {
+      u.searchParams.set('autoplay', 'true');
+      u.searchParams.set('mode', d.mode || 'grid');
+      if (d.mode === 'pair' && d.from && d.to) {
+        u.searchParams.set('from', d.from);
+        u.searchParams.set('to', d.to);
+      } else {
+        u.searchParams.delete('from');
+        u.searchParams.delete('to');
+      }
+      if (d.loop === false) u.searchParams.set('loop', 'false');
+      else u.searchParams.delete('loop');
+    } else {
+      u.searchParams.delete('autoplay');
+      u.searchParams.delete('play');
+      u.searchParams.delete('mode');
+      u.searchParams.delete('from');
+      u.searchParams.delete('to');
+      u.searchParams.delete('loop');
+    }
+    history.replaceState(null, '', u);
+  });
   const urlTarget = resolveUrlParam();
+  const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
+  const openParam = params.get('open');
+  if (openParam != null) el.setAttribute('open', openParam);
 
   const embedded = readEmbeddedDoc(scope);
   await customElements.whenDefined('point-cad');
@@ -338,6 +380,7 @@ export async function bootHarness(elOrOpts, opts = {}) {
         : `loaded ${urlTarget} with ${r.errors.length} parse error(s)`;
       console.log(msg);
       say(msg);
+      syncDocInfo(urlTarget);
     } catch (err) {
       console.error(`Failed to load URL parameter "${urlTarget}":`, err);
       say(`failed to load ${urlTarget}: ${err.message}`);
@@ -362,6 +405,7 @@ export async function bootHarness(elOrOpts, opts = {}) {
       console.log(msg);
       say(msg);
     }
+    syncDocInfo('embedded');
   } else if (el.hasAttribute('src')) {
     // 3. `src` attribute on <point-cad>: load & resolve templates relative to src
     const srcAttr = el.getAttribute('src');
@@ -374,6 +418,7 @@ export async function bootHarness(elOrOpts, opts = {}) {
         : `loaded ${srcAttr} with ${r.errors.length} parse error(s)`;
       console.log(msg);
       say(msg);
+      syncDocInfo(srcAttr);
     } catch (err) {
       console.error(`Failed to load src="${srcAttr}":`, err);
       say(`failed to load ${srcAttr}: ${err.message}`);
@@ -383,6 +428,7 @@ export async function bootHarness(elOrOpts, opts = {}) {
   el.addEventListener('pointcad:change', async (e) => {
     if (e.detail?.reason === 'script' || e.detail?.reason === 'exec') {
       themeDoc.syncFromSketch(el.sketch);
+      syncDocInfo();
       const base = themeDoc.get().sourceUrl || location.href;
       await resolveSketchTemplates(el.sketch, base);
     }
@@ -511,6 +557,20 @@ export async function bootHarness(elOrOpts, opts = {}) {
     'ready — edit constraints in Script, preview live with referenced templates, solve, and export CSS / .pcad';
   logger.info(readyMsg);
   say(readyMsg);
+
+  const autoplayRaw = (params.get('autoplay') ?? params.get('play') ?? '').toLowerCase();
+  if (autoplayRaw === 'true' || autoplayRaw === '1' || autoplayRaw === 'yes') {
+    const mode = params.get('mode') || 'grid';
+    const from = params.get('from') || null;
+    const to = params.get('to') || null;
+    const loopRaw = params.get('loop');
+    const loop = loopRaw == null ? true : !['false', '0', 'no'].includes(loopRaw.toLowerCase());
+    const speed = params.get('speed') ? Number(params.get('speed')) : undefined;
+    if ((el.sketch?.scenarios?.length ?? 0) >= 2) {
+      el.startAutoplay?.({ mode, from, to, loop, speed });
+    }
+  }
+
   return {
     element: el,
     save,

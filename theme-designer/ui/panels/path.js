@@ -24,6 +24,7 @@ export function createPathPanel(ctx) {
   let walkPrev = null;
   let walkProgress = 0;
   let walkDwell = 0;
+  let speedScale = 1;
 
   const modeSel = h(
     'select',
@@ -241,13 +242,26 @@ export function createPathPanel(ctx) {
   const el = panelShell('Path', body);
   el.style.width = '360px';
 
+  function notifyAutoplay(isPlaying) {
+    ctx.onAutoplayChange?.({
+      playing: isPlaying,
+      mode: mode === 'graph' ? 'grid' : mode,
+      from: mode === 'pair' ? pairStartSel.value || null : null,
+      to: mode === 'pair' ? pairEndSel.value || null : null,
+      loop: loopChk.checked,
+      speed: speedScale,
+    });
+  }
+
   function stopPlay() {
+    const wasPlaying = playing;
     playing = false;
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
     playBtn.textContent = mode === 'graph' ? 'Random walk' : 'Play';
+    if (wasPlaying) notifyAutoplay(false);
   }
 
   function startPlay() {
@@ -258,12 +272,13 @@ export function createPathPanel(ctx) {
     if (!ctx.pathResult) return;
     playing = true;
     playBtn.textContent = 'Pause';
+    notifyAutoplay(true);
     lastFrameMs = performance.now();
     const tick = (now) => {
       if (!playing || !ctx.pathResult) return;
       const dt = Math.min(0.1, (now - lastFrameMs) / 1000);
       lastFrameMs = now;
-      let u = ctx.pathU + dt * 0.22; // ~4.5s full cycle
+      let u = ctx.pathU + dt * 0.22 * speedScale; // ~4.5s full cycle at 1x
       if (u > 1) {
         if (loopChk.checked) u = u - Math.floor(u);
         else {
@@ -283,6 +298,7 @@ export function createPathPanel(ctx) {
     if (!graph || graph.scenarios.length < 2) return;
     playing = true;
     playBtn.textContent = 'Pause walk';
+    notifyAutoplay(true);
     let current = ctx.pairFrom ?? graph.scenarios[0];
     let target =
       ctx.pairTo && ctx.pairTo !== current
@@ -303,7 +319,7 @@ export function createPathPanel(ctx) {
       if (walkDwell > 0) {
         walkDwell = Math.max(0, walkDwell - dt);
       } else {
-        walkProgress += dt * 0.55; // ~1.8s per transition edge
+        walkProgress += dt * 0.55 * speedScale; // ~1.8s per transition edge at 1x
         if (walkProgress >= 1) {
           ctx.setPairMix(current, target, 1);
           walkPrev = current;
@@ -596,5 +612,56 @@ export function createPathPanel(ctx) {
     }
   }
 
-  return { el, update };
+  function normalizeMode(raw) {
+    const m = String(raw ?? '').trim().toLowerCase();
+    if (m === 'grid' || m === 'graph' || m === 'walk' || m === 'random-walk' || m === 'all-pairs') {
+      return 'graph';
+    }
+    if (m === 'pair' || m === 'state' || m === 'ab') return 'pair';
+    return 'cycle';
+  }
+
+  async function autoplay(opts = {}) {
+    stopPlay();
+    cancelRefine();
+    const sk = ctx.sketch;
+    const scens = sk.scenarios ?? [];
+    if (scens.length < 2) return false;
+    mode = normalizeMode(opts.mode ?? 'grid');
+    if (opts.loop != null) loopChk.checked = Boolean(opts.loop);
+    if (opts.closed != null) closedChk.checked = Boolean(opts.closed);
+    if (opts.speed != null && Number.isFinite(Number(opts.speed)) && Number(opts.speed) > 0) {
+      speedScale = Number(opts.speed);
+    } else {
+      speedScale = 1;
+    }
+    update();
+    if (mode === 'pair') {
+      const ids = scens.map((s) => s.id);
+      if (opts.from && ids.includes(opts.from)) pairStartSel.value = opts.from;
+      if (opts.to && ids.includes(opts.to) && opts.to !== pairStartSel.value) {
+        pairEndSel.value = opts.to;
+      }
+      lastPairStart = pairStartSel.value;
+      lastPairEnd = pairEndSel.value;
+    }
+    await runRefine();
+    if (mode === 'graph' && ctx.pathGraph) {
+      startRandomWalk();
+      return true;
+    }
+    if (mode !== 'graph' && ctx.pathResult) {
+      startPlay();
+      return true;
+    }
+    return false;
+  }
+
+  return {
+    el,
+    update,
+    autoplay,
+    stopPlay,
+    isPlaying: () => playing,
+  };
 }

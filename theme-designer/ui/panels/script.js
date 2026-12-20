@@ -1,4 +1,5 @@
 import { h, panelShell } from '../dom.js';
+import { mountMonacoEditor } from '../monaco-pcs.js';
 
 export function createScriptPanel(ctx) {
   if (!ctx) {
@@ -8,9 +9,15 @@ export function createScriptPanel(ctx) {
   const history = [];
   let hIdx = 0;
 
-  // The textarea grows/shrinks with the tool window (see `.pc-fill` /
-  // `.pc-grow`); it owns its own scrollbar instead of the window body.
+  let monacoHandle = null;
+  let monacoState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
+  let suppressChange = false;
+
+  // Fallback textarea (shown immediately and kept if Monaco CDN is unavailable)
   const ta = h('textarea', { class: 'pc-script pc-grow', spellcheck: 'false', rows: 18 });
+  const monacoHost = h('div', { class: 'pc-monaco-host pc-grow', hidden: true });
+  const editorWrap = h('div', { class: 'pc-editor-wrap pc-grow' }, ta, monacoHost);
+
   const errBox = h('div', { class: 'pc-errors' });
   const applyBtn = h(
     'button',
@@ -23,6 +30,28 @@ export function createScriptPanel(ctx) {
     class: 'pc-in pc-console',
     placeholder: 'console › point E at (10, 20, 30) · solve · set theta = 45',
   });
+
+  function getEditorValue() {
+    return monacoHandle ? monacoHandle.getValue() : ta.value;
+  }
+
+  function setEditorValue(text) {
+    const next = text ?? '';
+    if (ta.value !== next) ta.value = next;
+    if (monacoHandle && monacoHandle.getValue() !== next) {
+      suppressChange = true;
+      try {
+        monacoHandle.setValue(next);
+      } finally {
+        suppressChange = false;
+      }
+    }
+  }
+
+  function isEditorFocused() {
+    if (monacoHandle) return monacoHandle.hasFocus();
+    return ta.matches(':focus');
+  }
 
   ta.addEventListener('input', () => {
     dirty = true;
@@ -73,12 +102,57 @@ export function createScriptPanel(ctx) {
   const body = h(
     'div',
     { class: 'pc-fill' },
-    ta,
+    editorWrap,
     h('div', { class: 'pc-row' }, applyBtn, revertBtn),
     errBox,
     consoleIn
   );
   const el = panelShell('Script', body, { fill: true });
+  el.style.width = '520px';
+  el.style.height = '440px';
+
+  // Keep Monaco sized to the floating window when resized
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => {
+      if (monacoHandle && !el.hidden) {
+        monacoHandle.layout();
+      }
+    });
+    ro.observe(editorWrap);
+  }
+
+  function ensureMonaco() {
+    if (monacoState !== 'idle' || typeof window === 'undefined') return;
+    monacoState = 'loading';
+    mountMonacoEditor(monacoHost, {
+      value: ta.value,
+      readonly: Boolean(ctx?.readonly),
+      ctx,
+      onChange: (val) => {
+        if (suppressChange) return;
+        ta.value = val;
+        dirty = true;
+        el.classList.add('pc-dirty');
+      },
+      onApply: () => apply(),
+    })
+      .then((handle) => {
+        monacoHandle = handle;
+        monacoState = 'ready';
+        ta.hidden = true;
+        monacoHost.hidden = false;
+        if (!dirty && typeof ctx?.toScript === 'function') {
+          setEditorValue(ctx.toScript());
+        } else if (ta.value !== handle.getValue()) {
+          setEditorValue(ta.value);
+        }
+        requestAnimationFrame(() => handle.layout());
+      })
+      .catch((err) => {
+        monacoState = 'failed';
+        console.warn('[ScriptPanel] Monaco Editor unavailable, using plain textarea:', err?.message ?? err);
+      });
+  }
 
   function apply() {
     try {
@@ -87,7 +161,7 @@ export function createScriptPanel(ctx) {
         showErrors([{ line: 0, message: 'Script execution context missing fromScript method' }]);
         return;
       }
-      const res = ctx.fromScript(ta.value);
+      const res = ctx.fromScript(getEditorValue());
       if (res && res.ok) {
         dirty = false;
         el.classList.remove('pc-dirty');
@@ -136,12 +210,19 @@ export function createScriptPanel(ctx) {
       consoleIn.disabled = ro;
       applyBtn.disabled = ro;
       revertBtn.disabled = ro;
-      if (dirty || ta.matches(':focus')) return;
+      if (monacoHandle) {
+        monacoHandle.setReadOnly(ro);
+        monacoHandle.setTheme();
+        if (!el.hidden) requestAnimationFrame(() => monacoHandle.layout());
+      } else if (!el.hidden) {
+        ensureMonaco();
+      }
+      if (dirty || isEditorFocused()) return;
       if (typeof ctx?.toScript !== 'function') {
         return;
       }
       const text = ctx.toScript();
-      if (ta.value !== text) ta.value = text ?? '';
+      setEditorValue(text ?? '');
     } catch (err) {
       console.error('Exception during script panel update:', err);
     }

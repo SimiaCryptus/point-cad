@@ -26,6 +26,8 @@
           sans-serif;
         background: var(--color-canvas);
         color: var(--color-text);
+        display: flex;
+        flex-direction: column;
       }
 
       header {
@@ -45,23 +47,8 @@
 
       point-cad {
         display: block;
-        height: calc(100vh - 54px - 60px);
-      }
-
-      #log {
-        height: 60px;
-        overflow: auto;
-        margin: 0;
-        padding: 6px 16px;
-        font:
-          12px ui-monospace,
-          Menlo,
-          Consolas,
-          monospace;
-        background: var(--color-surface-1);
-        color: var(--color-text-muted);
-        border-top: 1px solid var(--color-border);
-        box-sizing: border-box;
+        flex: 1;
+        min-height: 0;
       }
 
       button,
@@ -92,7 +79,6 @@
       >
         Open…
       </button>
-      <button class="primary" data-action="solve">Solve themes</button>
       <button data-export="css">Save CSS</button>
       <button data-export="tokens">Save tokens</button>
       <button data-export="pcad">Save .pcad</button>
@@ -108,11 +94,9 @@
    harness (.html)" writes this page with the sketch and every field embedded. -->
     <point-cad
       id="cad"
-      open="swatches,handoff,solve"
-      panels="swatches,preview,handoff,variables,points,constraints,script,solve,path"
+      panels="document,swatches,preview,handoff,variables,points,constraints,script,solve,path,log"
       src="./palette.pcad"
     ></point-cad>
-    <pre id="log"></pre>
 
     <!-- Handoff document. This demo page carries none (its sketch comes from src=
    above). A harness written by demo/analyze.op.md or by "Save harness (.html)"
@@ -144,7 +128,7 @@
       import { initThemeSwitcher } from '../ui-theme-switcher.js';
 
       initThemeSwitcher(document.getElementById('theme-select'));
-      bootHarness(document.getElementById('cad'), { log: document.getElementById('log') });
+      bootHarness(document.getElementById('cad'));
     </script>
   </body>
 </html>

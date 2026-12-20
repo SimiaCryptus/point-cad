@@ -199,74 +199,10 @@
       margin: 4px 0;
     }
 
-    #sample-bar {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding: 6px 16px;
-      background: var(--color-surface-1);
-      border-bottom: 1px solid var(--color-border);
-      font-size: 12.5px;
-      color: var(--color-text-muted);
-    }
-
-    #sample-bar .badge {
-      padding: 1px 8px;
-      border-radius: 999px;
-      background: color-mix(in oklab, var(--color-accent) 16%, var(--color-surface-2));
-      border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
-      color: var(--color-accent);
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    #sample-bar strong {
-      color: var(--color-text);
-    }
-
-    #scenario-wrap {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      margin-left: auto;
-    }
-
-    #scenario-wrap.visible {
-      display: inline-flex;
-    }
-
-    #scenario-select {
-      font: 12px/1.3 inherit;
-      padding: 2px 8px;
-      border-radius: 5px;
-      border: 1px solid var(--color-border);
-      background: var(--color-surface-2);
-      color: var(--color-text);
-    }
-
     point-cad {
       flex: 1;
       min-height: 0;
       display: block;
-    }
-
-    #log {
-      height: 76px;
-      overflow: auto;
-      margin: 0;
-      padding: 6px 16px;
-      font:
-        12px ui-monospace,
-        Menlo,
-        Consolas,
-        monospace;
-      background: var(--color-surface-1);
-      color: var(--color-text-muted);
-      border-top: 1px solid var(--color-border);
-      box-sizing: border-box;
     }
   </style>
   <script src="../index.js" type="module"></script>
@@ -309,7 +245,6 @@
       <select id="sample-select" aria-label="Choose a Point-CAD sample"></select>
       <button class="icon-btn" id="next-sample" title="Next sample">›</button>
     </div>
-    <button class="primary" id="solve">Solve</button>
     <button id="load" title="Reload current sample from source">Reload</button>
     <button id="export-json">Export JSON</button>
     <button id="export-pcad">Export .pcad</button>
@@ -332,19 +267,7 @@
     </details>
   </header>
 
-  <div id="sample-bar">
-    <span class="badge" id="sample-category">Structures</span>
-    <strong id="sample-title">Roof Truss</strong>
-    <span id="sample-desc"></span>
-    <div id="scenario-wrap">
-      <label for="scenario-select">Scenario:</label>
-      <select id="scenario-select"></select>
-    </div>
-  </div>
-
-  <point-cad id="cad" theme="dark" panels="variables,points,constraints,script,solve,path"
-    open="constraints,script"></point-cad>
-  <pre id="log"></pre>
+  <point-cad id="cad" theme="dark" panels="document,variables,points,constraints,script,solve,path,log"></point-cad>
 
   <script type="module">
     import { PCAD_SAMPLES } from '../samples/manifest.js';
@@ -353,13 +276,7 @@
     initThemeSwitcher(document.getElementById('theme-menu'));
 
     const el = document.getElementById('cad');
-    const log = document.getElementById('log');
     const sampleSelect = document.getElementById('sample-select');
-    const sampleCategory = document.getElementById('sample-category');
-    const sampleTitle = document.getElementById('sample-title');
-    const sampleDesc = document.getElementById('sample-desc');
-    const scenarioWrap = document.getElementById('scenario-wrap');
-    const scenarioSelect = document.getElementById('scenario-select');
 
     const docsMenu = document.getElementById('docs-menu');
     if (docsMenu) {
@@ -372,8 +289,7 @@
     }
 
     const say = (s) => {
-      log.textContent += s + '\n';
-      log.scrollTop = log.scrollHeight;
+      if (typeof el.log === 'function') el.log(s);
     };
 
     // Populate grouped sample selector
@@ -396,33 +312,11 @@
 
     let currentIndex = 0;
 
-    function syncScenarioUI() {
-      const scenarios = el.sketch?.scenarios ?? [];
-      scenarioSelect.innerHTML = '';
-      if (scenarios.length > 0) {
-        for (const sc of scenarios) {
-          const opt = document.createElement('option');
-          opt.value = sc.id;
-          opt.textContent = sc.id;
-          scenarioSelect.append(opt);
-        }
-        if (el.activeScenario && scenarios.some((s) => s.id === el.activeScenario)) {
-          scenarioSelect.value = el.activeScenario;
-        }
-        scenarioWrap.classList.add('visible');
-      } else {
-        scenarioWrap.classList.remove('visible');
-      }
-    }
-
     async function loadSample(id, { updateUrl = true } = {}) {
       const idx = PCAD_SAMPLES.findIndex((s) => s.id === id);
       currentIndex = idx >= 0 ? idx : 0;
       const sample = PCAD_SAMPLES[currentIndex];
       sampleSelect.value = sample.id;
-      sampleCategory.textContent = sample.category;
-      sampleTitle.textContent = sample.name;
-      sampleDesc.textContent = sample.description;
 
       if (updateUrl && typeof history !== 'undefined') {
         const u = new URL(location.href);
@@ -430,21 +324,29 @@
         history.replaceState(null, '', u);
       }
 
+      el.stopAutoplay?.();
+      el.setDocumentInfo?.({
+        title: sample.name,
+        category: sample.category,
+        description: sample.description,
+        source: sample.path,
+      });
+
       try {
         const resp = await fetch(sample.path);
         if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${sample.path}`);
         const text = await resp.text();
         el.fromScript(text);
-        syncScenarioUI();
         const scenarios = el.sketch?.scenarios ?? [];
         if (scenarios.length > 0) {
           el.activeScenario = scenarios[0].id;
-          scenarioSelect.value = scenarios[0].id;
         }
         await el.solveAsync();
         say(`loaded sample "${sample.name}" (${sample.path})`);
+        return true;
       } catch (err) {
         say(`error loading "${sample.name}": ${err.message}`);
+        return false;
       }
     }
 
@@ -457,8 +359,31 @@
     el.addEventListener('pointcad:error', (e) =>
       say(`error [${e.detail.kind}]: ${JSON.stringify(e.detail.detail)}`)
     );
-    el.addEventListener('pointcad:change', (e) => {
-      if (['set', 'script'].includes(e.detail.reason)) syncScenarioUI();
+    el.addEventListener('pointcad:autoplay', (e) => {
+      if (typeof history === 'undefined') return;
+      const d = e.detail ?? {};
+      const u = new URL(location.href);
+      if (d.playing) {
+        u.searchParams.set('autoplay', 'true');
+        u.searchParams.set('mode', d.mode || 'grid');
+        if (d.mode === 'pair' && d.from && d.to) {
+          u.searchParams.set('from', d.from);
+          u.searchParams.set('to', d.to);
+        } else {
+          u.searchParams.delete('from');
+          u.searchParams.delete('to');
+        }
+        if (d.loop === false) u.searchParams.set('loop', 'false');
+        else u.searchParams.delete('loop');
+      } else {
+        u.searchParams.delete('autoplay');
+        u.searchParams.delete('play');
+        u.searchParams.delete('mode');
+        u.searchParams.delete('from');
+        u.searchParams.delete('to');
+        u.searchParams.delete('loop');
+      }
+      history.replaceState(null, '', u);
     });
 
     sampleSelect.onchange = () => loadSample(sampleSelect.value);
@@ -470,19 +395,7 @@
       const next = (currentIndex + 1) % PCAD_SAMPLES.length;
       loadSample(PCAD_SAMPLES[next].id);
     };
-    scenarioSelect.onchange = () => {
-      el.activeScenario = scenarioSelect.value;
-      say(`scenario: ${scenarioSelect.value}`);
-    };
 
-    document.getElementById('solve').onclick = () => {
-      const scenarios = el.sketch?.scenarios ?? [];
-      if (scenarios.length > 0) {
-        const cur = scenarioSelect.value || scenarios[0].id;
-        el.activeScenario = cur;
-      }
-      el.solveAsync();
-    };
     document.getElementById('load').onclick = () =>
       loadSample(PCAD_SAMPLES[currentIndex].id, { updateUrl: false });
     document.getElementById('export-json').onclick = () =>
@@ -498,12 +411,45 @@
       URL.revokeObjectURL(a.href);
     }
 
-    const initialSample =
-      new URLSearchParams(location.search).get('sample') || PCAD_SAMPLES[0].id;
-    loadSample(initialSample, { updateUrl: false });
+    const params = new URLSearchParams(location.search);
+    const openParam = params.get('open');
+    if (openParam != null) {
+      el.setAttribute('open', openParam);
+    }
+
+    const initialSample = params.get('sample') || PCAD_SAMPLES[0].id;
+    const autoplayRaw = (params.get('autoplay') ?? params.get('play') ?? '').toLowerCase();
+    const shouldAutoplay = autoplayRaw === 'true' || autoplayRaw === '1' || autoplayRaw === 'yes';
+    const modeParam = params.get('mode') || (shouldAutoplay ? 'grid' : null);
+    const fromParam = params.get('from') || null;
+    const toParam = params.get('to') || null;
+    const loopRaw = params.get('loop');
+    const loopParam = loopRaw == null ? true : !['false', '0', 'no'].includes(loopRaw.toLowerCase());
+    const speedParam = params.get('speed') ? Number(params.get('speed')) : undefined;
+
+    await customElements.whenDefined('point-cad');
+    const loaded = await loadSample(initialSample, { updateUrl: false });
     say(
       'ready — orbit: drag · pan: right/shift-drag · zoom: wheel · dbl-click: focus/fit · use ‹ › or dropdown to browse samples'
     );
+
+    if (loaded && shouldAutoplay) {
+      const scens = el.sketch?.scenarios ?? [];
+      if (scens.length >= 2) {
+        say(`autoplay: starting ${modeParam} walk across ${scens.length} scenarios…`);
+        el.startAutoplay({
+          mode: modeParam,
+          from: fromParam,
+          to: toParam,
+          loop: loopParam,
+          speed: speedParam,
+        }).then((started) => {
+          if (started) say(`autoplay: ${modeParam} running`);
+        });
+      } else {
+        say('autoplay: skipped (sample defines fewer than 2 scenarios)');
+      }
+    }
   </script>
 </body>
 

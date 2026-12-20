@@ -67,6 +67,75 @@
   overflow: hidden;
 }
 
+/* ---- floating document info panel ---- */
+.pc-doc-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pc-doc-head {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pc-doc-title {
+  color: var(--pc-fg);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pc-doc-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--pc-accent-2) 16%, var(--pc-bg));
+  border: 1px solid color-mix(in oklab, var(--pc-accent-2) 45%, var(--pc-border));
+  color: var(--pc-accent-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+.pc-doc-desc {
+  line-height: 1.45;
+  color: var(--pc-fg);
+  font-size: 12.5px;
+}
+
+.pc-doc-scenario {
+  align-items: center;
+}
+
+.pc-doc-scenario-sel {
+  flex: 1;
+  min-width: 0;
+}
+
+.pc-doc-meta-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--pc-border);
+  border-radius: 6px;
+  background: var(--pc-bg);
+  font-size: 11.5px;
+}
+
+.pc-doc-meta-grid dt {
+  color: var(--pc-muted);
+  font-weight: 600;
+}
+
+.pc-doc-meta-grid dd {
+  margin: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  word-break: break-word;
+}
+
 /* ---- viewport ---- */
 .pc-view {
   position: absolute;
@@ -1161,4 +1230,135 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ---- floating log window ---- */
+.pc-log-output {
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  font:
+    11.5px/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  background: var(--pc-bg);
+  color: var(--pc-muted);
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-sizing: border-box;
+}
+
+.pc-log-count {
+  font-size: 11px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* ---- Monaco script editor wrapper ---- */
+.pc-editor-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 180px;
+  border: 1px solid var(--pc-border);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--pc-bg);
+}
+
+.pc-editor-wrap > .pc-script {
+  border: 0;
+  border-radius: 0;
+}
+
+.pc-monaco-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+  flex: 1;
+}
+
+/* ---- Shadow-DOM-safe PCS hover documentation card ---- */
+.pc-hover-card {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(380px, calc(100vw - 24px));
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--pc-border);
+  background: var(--pc-panel);
+  color: var(--pc-fg);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.pc-hover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pc-hover-head strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  color: var(--pc-accent);
+}
+
+.pc-hover-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--pc-accent) 16%, var(--pc-bg));
+  border: 1px solid color-mix(in srgb, var(--pc-accent) 35%, var(--pc-border));
+  color: var(--pc-fg);
+}
+
+.pc-hover-badge-err {
+  background: color-mix(in srgb, var(--pc-bad) 18%, var(--pc-bg));
+  border-color: var(--pc-bad);
+  color: var(--pc-bad);
+}
+
+.pc-hover-syntax {
+  margin: 0;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--pc-bg);
+  border: 1px solid color-mix(in srgb, var(--pc-border) 75%, transparent);
+  font:
+    11.5px/1.4 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Consolas,
+    monospace;
+  color: var(--pc-fg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pc-hover-body {
+  color: var(--pc-fg);
+  white-space: pre-line;
+}
+
+.pc-hover-diag {
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pc-bad) 14%, var(--pc-bg));
+  border-left: 2px solid var(--pc-bad);
+  color: var(--pc-bad);
+  font-size: 11.5px;
 }
