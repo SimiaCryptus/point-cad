@@ -25,11 +25,18 @@ done
 npm run build
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
-  echo "[dry-run] Would copy ./theme-designer/ to s3://pcad.cognotik.com/ and invalidate CloudFront EKDUFGIO25T04"
+  echo "[dry-run] Would sync ./theme-designer/ to s3://pcad.cognotik.com/ and invalidate CloudFront EKDUFGIO25T04"
   exit 0
 fi
 
-aws s3 cp --recursive ./theme-designer/ s3://pcad.cognotik.com/
+aws s3 sync --delete \
+  --exclude "node_modules/*" \
+  --exclude "*/node_modules/*" \
+  --exclude ".git/*" \
+  --exclude ".*" \
+  --exclude ".*/*" \
+  --exclude "*.sh" \
+  ./theme-designer/ s3://pcad.cognotik.com/
 
 aws cloudfront create-invalidation \
   --no-cli-pager \
