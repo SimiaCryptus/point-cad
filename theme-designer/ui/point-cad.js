@@ -1023,7 +1023,7 @@ export class PointCad extends HTMLElement {
     for (const name of wanted) {
       const factory = PANELS[name];
       if (!factory) {
-        console.warn(`[PointCad] Panel "${name}" is not registered`);
+        // Extension panels (e.g. swatches, preview, handoff) may register after connect.
         continue;
       }
       const panel = factory(this._ctx);

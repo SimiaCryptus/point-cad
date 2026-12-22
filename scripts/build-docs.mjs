@@ -21,7 +21,7 @@ const DOCS = [
     {
         slug: 'language',
         title: 'ThemeCAD — Language Guide (OKLab)',
-        description: 'Complete reference for the ThemeCAD colour constraint language: OKLab coordinates, colour literals, variables, point roles, contrast/gamut constraints, and themes.',
+        description: 'Reference for the ThemeCAD OKLab colour constraint language: coordinates, colour literals, variables, point roles, contrast/gamut rules, and themes.',
         navLabel: 'ThemeCAD Language',
     },
     {
@@ -33,7 +33,7 @@ const DOCS = [
     {
         slug: 'pointcad-language',
         title: 'Point-CAD — Language Reference (PCS)',
-        description: 'Complete specification of the core Point-CAD Sketch (PCS) constraint language: Euclidean 3D geometry, vector expressions, distance/angle constraints, macros, scenarios, solver, and commands.',
+        description: 'Specification of the Point-CAD Sketch (PCS) constraint language: 3D geometry, vector expressions, distance/angle rules, macros, scenarios, and solver.',
         navLabel: 'Point-CAD Language',
     },
 ];
@@ -245,6 +245,8 @@ function wrapPage(doc, bodyHtml, toc) {
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${escHtml(doc.title)}</title>
   <meta name="description" content="${escHtml(doc.description)}"/>
+  <link rel="canonical" href="https://pcad.cognotik.com/${doc.slug}.html"/>
+  <meta property="og:image" content="https://tools.cognotik.com/og-image.png"/>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg"/>
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"/>
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png"/>
