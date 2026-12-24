@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport" />
     <title>Theme CAD — Point-CAD Theme Designer</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -21,8 +21,10 @@
     <style>
       html,
       body {
-        height: 100%;
+        height: 100vh;
+        height: 100dvh;
         margin: 0;
+        overflow: hidden;
         background: var(--color-canvas);
         color: var(--color-text);
         font:
@@ -231,9 +233,25 @@
       }
 
       point-cad {
-        flex: 1;
+        flex: 1 1 auto;
         min-height: 0;
+        min-width: 0;
         display: block;
+      }
+
+      @media (max-width: 760px) {
+        header {
+          padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px
+            max(10px, env(safe-area-inset-left));
+          gap: 6px;
+        }
+
+        header button,
+        .docs-menu summary {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+        }
       }
 
       #boot-error {

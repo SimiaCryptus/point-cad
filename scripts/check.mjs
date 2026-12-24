@@ -20,6 +20,7 @@ const CHECKS = [
       'test/solver.test.mjs',
       'test/theme.test.mjs',
       'test/logger.test.mjs',
+      'test/layout.test.mjs',
       'test/compliance.test.mjs',
       'theme-designer/test/expr.test.mjs',
       'theme-designer/test/interpolate.test.mjs',
