@@ -1,0 +1,22 @@
+# Point CAD & ThemeCAD
+
+> Constraint-based 3D point sketcher and OKLab colour theme designer solved on demand with a damped Gauss-Newton solver, declarative `.pcad`/`.tcad` DSL, and embeddable `<point-cad>` web component.
+
+## Main Pages
+
+- [Point CAD & ThemeCAD App](https://pcad.cognotik.com/): Interactive constraint-based 3D geometry sketcher and perceptual OKLab/OKLCH theme designer.
+- [Tool Overview](https://tools.cognotik.com/point-cad/): Standalone overview, architecture notes, and showcase video on Cognotik Tools.
+- [Demo Series](https://tools.cognotik.com/point-cad/demos/): Narrated Playwright walkthrough episodes.
+- [Showcase Video](https://tools.cognotik.com/point-cad/video/): Full narrated showcase video.
+
+## Documentation
+
+- [Onboarding Guide](https://pcad.cognotik.com/onboarding.md): Quick-start guide to ThemeCAD and Point CAD.
+- [ThemeCAD Language Reference](https://pcad.cognotik.com/language.md): Declarative `.tcad` constraint syntax for OKLab/OKLCH palettes.
+- [Point CAD Language Reference](https://pcad.cognotik.com/pointcad-language.md): Declarative `.pcad` 3D constraint geometry DSL.
+- [Point CAD CLI Reference](https://pcad.cognotik.com/pointcad-cli.md): Command-line usage for solving and exporting designs.
+
+## Related
+
+- [Cognotik Tools Hub](https://tools.cognotik.com/): Directory of all Cognotik open-source browser tools.
+- [Source Repository](https://github.com/SimiaCryptus/point-cad): Open-source repository for Point CAD & ThemeCAD.

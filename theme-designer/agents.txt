@@ -1,0 +1,25 @@
+# Point CAD & ThemeCAD — Agent Guide
+
+> Constraint-based 3D point sketcher and perceptual OKLab/OKLCH colour theme designer solved on demand with a damped Gauss-Newton solver, declarative `.pcad`/`.tcad`/`.themecad.js` DSLs, zero-dependency Node.js CLI, and embeddable `<point-cad>` web component.
+
+## Agent Onboarding
+
+- [ThemeCAD Onboarding Reference (Markdown)](https://pcad.cognotik.com/onboarding.md): Fetch the standalone zero-dependency CLI, author `.themecad.js` palettes, solve to production CSS and theme manifests, and open in the web UI.
+- [ThemeCAD Onboarding Reference (HTML)](https://pcad.cognotik.com/onboarding.html): Rendered HTML version of the onboarding guide.
+
+## Agent Entry Points
+
+- [Standalone ThemeCAD CLI](https://pcad.cognotik.com/themecad.mjs): Single-file, zero-dependency Node.js 18+ CLI (`curl -fsSL https://pcad.cognotik.com/themecad.mjs -o themecad.mjs`) for solving and validating constraint-based themes.
+- [Point CAD & ThemeCAD Web UI](https://pcad.cognotik.com/): Interactive constraint-based 3D sketcher and perceptual OKLab/OKLCH theme designer.
+
+## Documentation
+
+- [ThemeCAD Language Guide (Markdown)](https://pcad.cognotik.com/language.md): Declarative OKLab/OKLCH constraint syntax and palette rules ([HTML](https://pcad.cognotik.com/language.html)).
+- [Point CAD CLI Reference (Markdown)](https://pcad.cognotik.com/pointcad-cli.md): Command-line usage for solving and exporting 3D point designs ([HTML](https://pcad.cognotik.com/pointcad-cli.html)).
+- [Point CAD Language Reference (Markdown)](https://pcad.cognotik.com/pointcad-language.md): Core `.pcad` 3D constraint geometry DSL ([HTML](https://pcad.cognotik.com/pointcad-language.html)).
+
+## Related
+
+- [llms.txt](https://pcad.cognotik.com/llms.txt): Site discovery index for LLMs.
+- [Tool Overview](https://tools.cognotik.com/point-cad/): Standalone overview, demos, and showcase video on Cognotik Tools.
+- [Source Repository](https://github.com/SimiaCryptus/point-cad): Open-source repository for Point CAD & ThemeCAD.
