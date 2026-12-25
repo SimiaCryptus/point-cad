@@ -3,8 +3,8 @@
   "slug": "01-pointcad-workspace",
   "title": "Episode 1 — 3D Parametric Sketching & Solver",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-18T17:48:35.123Z",
-  "clockOriginEpochMs": 1797616055867,
+  "generatedAt": "2026-12-25T14:19:43.572Z",
+  "clockOriginEpochMs": 1798208322501,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 54800,
-    "rawVideoDurationMs": 54280
+    "durationMs": 56600,
+    "rawVideoDurationMs": 56080
   },
   "segments": {
     "introSplash": {
-      "startMs": 9,
-      "endMs": 2531,
-      "durationMs": 2522,
+      "startMs": 10,
+      "endMs": 2534,
+      "durationMs": 2524,
       "label": "3D Parametric Sketching & Solver"
     },
     "gameplay": {
-      "startMs": 2531,
-      "endMs": 50500,
-      "durationMs": 47969,
+      "startMs": 2534,
+      "endMs": 52227,
+      "durationMs": 49693,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 50500,
-      "endMs": 54398,
-      "durationMs": 3898,
+      "startMs": 52227,
+      "endMs": 56120,
+      "durationMs": 3893,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 1: 3D parametric sketching, tool windows, and camera views",
         "status": "passed",
         "startMs": 0,
-        "endMs": 54400,
-        "durationMs": 54506
+        "endMs": 56123,
+        "durationMs": 56213
       }
     ]
   },
@@ -49,8 +49,8 @@
     {
       "kind": "splash_intro",
       "label": "3D Parametric Sketching & Solver",
-      "startMs": 9,
-      "endMs": 2531,
+      "startMs": 10,
+      "endMs": 2534,
       "box": {
         "x": 166.1,
         "y": 311,
@@ -65,17 +65,22 @@
         "badge": "Episode 1",
         "title": "3D Parametric Sketching & Solver",
         "subtitle": "Describe shapes by relationships, inspect live constraints and DOF, and explore the 3D viewport.",
-        "commands": ["Roof Truss", "Constraints & Script", "Solve & DOF", "3D Views"],
+        "commands": [
+          "Roof Truss",
+          "Constraints & Script",
+          "Solve & DOF",
+          "3D Views"
+        ],
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2522
+      "durationMs": 2524
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2841,
-      "endMs": 10521,
+      "startMs": 3353,
+      "endMs": 11033,
       "durationMs": 7680,
       "data": {
         "cueIndex": 1,
@@ -88,8 +93,8 @@
     {
       "kind": "screenshot",
       "label": "01-roof-truss-overview",
-      "startMs": 11009,
-      "endMs": 11148,
+      "startMs": 11530,
+      "endMs": 12040,
       "data": {
         "slug": "01-roof-truss-overview",
         "narrative": "Point-CAD 3D workspace loaded with the Roof Truss sample, Constraints, and Script windows.",
@@ -97,13 +102,13 @@
         "index": 1
       },
       "id": 3,
-      "durationMs": 139
+      "durationMs": 510
     },
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 11148,
-      "endMs": 20348,
+      "startMs": 12041,
+      "endMs": 21241,
       "durationMs": 9200,
       "data": {
         "cueIndex": 2,
@@ -116,8 +121,8 @@
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 20810,
-      "endMs": 27450,
+      "startMs": 21713,
+      "endMs": 28353,
       "durationMs": 6640,
       "data": {
         "cueIndex": 3,
@@ -130,21 +135,21 @@
     {
       "kind": "click",
       "label": "Script",
-      "startMs": 21528,
-      "endMs": 21962,
+      "startMs": 22463,
+      "endMs": 22913,
       "point": {
-        "x": 283,
-        "y": 108.6,
-        "normX": 0.1965,
-        "normY": 0.1086
+        "x": 372.8,
+        "y": 75.1,
+        "normX": 0.2589,
+        "normY": 0.0751
       },
       "box": {
-        "x": 254.6,
-        "y": 94.5,
+        "x": 344.4,
+        "y": 61,
         "width": 56.8,
         "height": 28.2,
-        "normX": 0.1768,
-        "normY": 0.0945,
+        "normX": 0.2392,
+        "normY": 0.061,
         "normWidth": 0.0394,
         "normHeight": 0.0282
       },
@@ -155,29 +160,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 20810
+        "glideStartMs": 21713
       },
       "id": 6,
-      "durationMs": 434
+      "durationMs": 450
     },
     {
       "kind": "click",
       "label": "Solve",
-      "startMs": 22667,
-      "endMs": 23196,
+      "startMs": 23613,
+      "endMs": 24145,
       "point": {
-        "x": 342.5,
-        "y": 108.6,
-        "normX": 0.2379,
-        "normY": 0.1086
+        "x": 432.4,
+        "y": 75.1,
+        "normX": 0.3002,
+        "normY": 0.0751
       },
       "box": {
-        "x": 315.4,
-        "y": 94.5,
+        "x": 405.2,
+        "y": 61,
         "width": 54.3,
         "height": 28.2,
-        "normX": 0.219,
-        "normY": 0.0945,
+        "normX": 0.2814,
+        "normY": 0.061,
         "normWidth": 0.0377,
         "normHeight": 0.0282
       },
@@ -188,16 +193,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 21962
+        "glideStartMs": 22913
       },
       "id": 7,
-      "durationMs": 529
+      "durationMs": 532
     },
     {
       "kind": "screenshot",
       "label": "02-solve-dof-panel",
-      "startMs": 27932,
-      "endMs": 28063,
+      "startMs": 28825,
+      "endMs": 29397,
       "data": {
         "slug": "02-solve-dof-panel",
         "narrative": "Solve window showing convergence status, residual norm, and degrees-of-freedom report.",
@@ -205,13 +210,13 @@
         "index": 2
       },
       "id": 8,
-      "durationMs": 131
+      "durationMs": 572
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 28063,
-      "endMs": 36063,
+      "startMs": 29397,
+      "endMs": 37397,
       "durationMs": 8000,
       "data": {
         "cueIndex": 4,
@@ -224,21 +229,21 @@
     {
       "kind": "click",
       "label": "Front",
-      "startMs": 28772,
-      "endMs": 29238,
+      "startMs": 30184,
+      "endMs": 30669,
       "point": {
         "x": 1280.8,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.8894,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1253.6,
-        "y": 94.5,
+        "y": 61,
         "width": 54.5,
         "height": 28.2,
         "normX": 0.8705,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0378,
         "normHeight": 0.0282
       },
@@ -249,29 +254,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 28063
+        "glideStartMs": 29397
       },
       "id": 10,
-      "durationMs": 466
+      "durationMs": 485
     },
     {
       "kind": "click",
       "label": "Top",
-      "startMs": 29923,
-      "endMs": 30421,
+      "startMs": 31363,
+      "endMs": 31853,
       "point": {
         "x": 1227.5,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.8524,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1205.4,
-        "y": 94.5,
+        "y": 61,
         "width": 44.2,
         "height": 28.2,
         "normX": 0.8371,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0307,
         "normHeight": 0.0282
       },
@@ -282,29 +287,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 29238
+        "glideStartMs": 30669
       },
       "id": 11,
-      "durationMs": 498
+      "durationMs": 490
     },
     {
       "kind": "click",
       "label": "Iso",
-      "startMs": 31118,
-      "endMs": 31601,
+      "startMs": 32565,
+      "endMs": 33062,
       "point": {
         "x": 1181.1,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.8202,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1160.9,
-        "y": 94.5,
+        "y": 61,
         "width": 40.5,
         "height": 28.2,
         "normX": 0.8062,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0281,
         "normHeight": 0.0282
       },
@@ -315,29 +320,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 30421
+        "glideStartMs": 31853
       },
       "id": 12,
-      "durationMs": 483
+      "durationMs": 497
     },
     {
       "kind": "click",
       "label": "Persp",
-      "startMs": 32315,
-      "endMs": 32745,
+      "startMs": 33764,
+      "endMs": 34199,
       "point": {
         "x": 1398.6,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.9713,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1370.2,
-        "y": 94.5,
+        "y": 61,
         "width": 56.8,
         "height": 28.2,
         "normX": 0.9515,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0394,
         "normHeight": 0.0282
       },
@@ -348,16 +353,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 31601
+        "glideStartMs": 33062
       },
       "id": 13,
-      "durationMs": 430
+      "durationMs": 435
     },
     {
       "kind": "screenshot",
       "label": "03-iso-ortho-view",
-      "startMs": 36539,
-      "endMs": 36666,
+      "startMs": 37876,
+      "endMs": 38390,
       "data": {
         "slug": "03-iso-ortho-view",
         "narrative": "Isometric orthographic projection of the solved Roof Truss.",
@@ -365,13 +370,13 @@
         "index": 3
       },
       "id": 14,
-      "durationMs": 127
+      "durationMs": 514
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 36666,
-      "endMs": 43626,
+      "startMs": 38390,
+      "endMs": 45350,
       "durationMs": 6960,
       "data": {
         "cueIndex": 5,
@@ -383,43 +388,42 @@
     },
     {
       "kind": "click",
-      "label": "solve",
-      "startMs": 38440,
-      "endMs": 38969,
+      "label": "Solve",
+      "startMs": 40166,
+      "endMs": 40686,
       "point": {
-        "x": 947.3,
-        "y": 23.5,
-        "normX": 0.6578,
-        "normY": 0.0235
+        "x": 996.1,
+        "y": 310.1,
+        "normX": 0.6918,
+        "normY": 0.3101
       },
       "box": {
-        "x": 918.5,
-        "y": 11,
-        "width": 57.6,
-        "height": 25,
-        "normX": 0.6378,
-        "normY": 0.011,
-        "normWidth": 0.04,
-        "normHeight": 0.025
+        "x": 969,
+        "y": 296,
+        "width": 54.3,
+        "height": 28.2,
+        "normX": 0.6729,
+        "normY": 0.296,
+        "normWidth": 0.0377,
+        "normHeight": 0.0282
       },
       "target": {
         "tag": "button",
-        "id": "solve",
-        "className": "primary",
+        "className": "pc-btn pc-primary",
         "text": "Solve"
       },
       "data": {
         "button": "left",
-        "glideStartMs": 37748
+        "glideStartMs": 39493
       },
       "id": 16,
-      "durationMs": 529
+      "durationMs": 520
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 44091,
-      "endMs": 50011,
+      "startMs": 45814,
+      "endMs": 51734,
       "durationMs": 5920,
       "data": {
         "cueIndex": 6,
@@ -432,8 +436,8 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 50500,
-      "endMs": 54398,
+      "startMs": 52227,
+      "endMs": 56120,
       "box": {
         "x": 168.4,
         "y": 276.8,
@@ -450,18 +454,18 @@
         "installCmd": "npx themecad solve ui-theme.themecad.js",
         "theme": "dark",
         "qrBox": {
-          "x": 949.5,
-          "y": 373.2,
-          "width": 253.2,
-          "height": 279.9,
-          "normX": 0.6593,
-          "normY": 0.3732,
-          "normWidth": 0.1758,
-          "normHeight": 0.2799
+          "x": 949,
+          "y": 375.8,
+          "width": 252.7,
+          "height": 279.4,
+          "normX": 0.659,
+          "normY": 0.3758,
+          "normWidth": 0.1755,
+          "normHeight": 0.2794
         }
       },
       "id": 18,
-      "durationMs": 3898
+      "durationMs": 3893
     }
   ]
 }

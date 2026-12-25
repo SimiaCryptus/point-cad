@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-18T17:54:48.422Z",
+  "generatedAt": "2026-12-25T14:26:09.205Z",
   "episodes": [
     {
       "slug": "01-pointcad-workspace",
       "title": "Episode 1 — 3D Parametric Sketching & Solver",
-      "duration": "54.8s",
-      "durationSec": 54.8,
+      "duration": "56.6s",
+      "durationSec": 56.6,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -20,8 +20,8 @@
     {
       "slug": "02-polyhedra-gauge-fixing",
       "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
-      "duration": "55.4s",
-      "durationSec": 55.44,
+      "duration": "57.1s",
+      "durationSec": 57.12,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -34,8 +34,8 @@
     {
       "slug": "03-mechanisms-and-inequalities",
       "title": "Episode 3 — Multi-Scenario Mechanisms & Inequalities",
-      "duration": "57.4s",
-      "durationSec": 57.4,
+      "duration": "58.8s",
+      "durationSec": 58.8,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -48,8 +48,8 @@
     {
       "slug": "04-themecad-colour-solver",
       "title": "Episode 4 — ThemeCAD: Colours as Points in OKLab Space",
-      "duration": "63.6s",
-      "durationSec": 63.6,
+      "duration": "64.0s",
+      "durationSec": 64.04,
       "provider": "elevenlabs",
       "cueCount": 6,
       "hasVideo": true,
@@ -62,8 +62,8 @@
     {
       "slug": "05-dogfooded-themes-and-handoff",
       "title": "Episode 5 — 12-Theme Dogfooding, Theme Switcher & Handoff",
-      "duration": "53.0s",
-      "durationSec": 53.04,
+      "duration": "55.0s",
+      "durationSec": 54.96,
       "provider": "elevenlabs",
       "cueCount": 5,
       "hasVideo": true,
@@ -76,8 +76,8 @@
     {
       "slug": "06-scenario-path-interpolation",
       "title": "Episode 6 — Closed-Loop Paths, All-Pairs Mixing & Random Walk",
-      "duration": "116.3s",
-      "durationSec": 116.28,
+      "duration": "121.0s",
+      "durationSec": 120.96,
       "provider": "elevenlabs",
       "cueCount": 8,
       "hasVideo": true,

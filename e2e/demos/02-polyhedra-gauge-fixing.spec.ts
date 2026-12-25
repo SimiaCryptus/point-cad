@@ -7,6 +7,7 @@ import {
   setupEpisode,
   showIntroSplash,
   showOutroSplash,
+  waitForSampleLoaded,
   type EpisodeContext,
 } from "../fixtures/demoHarness";
 
@@ -72,11 +73,10 @@ test("Episode 2: 3D polyhedra solving and rigid-body gauge fixing", async ({
     commands: ["Tetrahedron", "Gauge Fixing", "Octahedron", "Free Variables"],
   });
 
-  await page.goto(`${appUrl}/demo/index.html?sample=tetrahedron`);
-  await expect(page.locator("#sample-title")).toHaveText("Regular Tetrahedron");
-  await expect(page.locator("#log")).toContainText('loaded sample "Regular Tetrahedron"');
-
+  await page.goto(`${appUrl}/demo/index.html?sample=tetrahedron&open=constraints,script`);
   const cad = page.locator("point-cad");
+  await waitForSampleLoaded(page, "tetrahedron", "Regular Tetrahedron");
+
   const windowBar = cad.locator('[aria-label="Tool windows"]');
   const viewBar = cad.locator('[aria-label="View"]');
 
@@ -103,7 +103,7 @@ test("Episode 2: 3D polyhedra solving and rigid-body gauge fixing", async ({
 
   await narrator.speakDuring(page, NARRATION.octahedron, async () => {
     await demoSelect(page, page.locator("#sample-select"), "octahedron", paced, 450);
-    await expect(page.locator("#sample-title")).toHaveText("Regular Octahedron");
+    await waitForSampleLoaded(page, "octahedron", "Regular Octahedron");
   });
 
   await narrator.speakDuring(page, NARRATION.variables, async () => {

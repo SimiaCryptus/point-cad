@@ -7,6 +7,7 @@ import {
   setupEpisode,
   showIntroSplash,
   showOutroSplash,
+  waitForSampleLoaded,
   type EpisodeContext,
 } from "../fixtures/demoHarness";
 
@@ -99,9 +100,9 @@ test("Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk", a
 
   // ---- Part 1: Four-Bar Linkage (Default Closed-Loop Cycle) ------------
   await page.goto(`${appUrl}/demo/index.html?sample=four-bar`);
-  await expect(page.locator("#sample-title")).toHaveText("Four-Bar Linkage");
-
   const cad = page.locator("point-cad");
+  await waitForSampleLoaded(page, "four-bar", "Four-Bar Linkage");
+
   const windowBar = cad.locator('[aria-label="Tool windows"]');
   const pathToggle = windowBar.getByRole("button", { name: "Path", exact: true });
   await expect(pathToggle).toBeVisible();
@@ -203,12 +204,14 @@ test("Episode 6: Closed-loop paths, all-pairs linear mixing, and random walk", a
   );
 
   // ---- Part 3: ThemeCAD Closed-Loop Transition -------------------------
-  await page.goto(`${appUrl}/index.html`);
+  await page.goto(`${appUrl}/index.html?open=preview,swatches`);
   await expect(page.locator("header h1")).toHaveText("Theme CAD");
 
   const tCad = page.locator("point-cad");
   const tWindowBar = tCad.locator('[aria-label="Tool windows"]');
-  await expect(tCad.locator(".pc-theme-tabs button").first()).toBeVisible();
+  await expect(
+    tCad.locator('[data-window="swatches"] .pc-theme-tabs button').first(),
+  ).toBeVisible();
 
   for (const name of ["Script", "Swatches"]) {
     const btn = tWindowBar.getByRole("button", { name, exact: true });

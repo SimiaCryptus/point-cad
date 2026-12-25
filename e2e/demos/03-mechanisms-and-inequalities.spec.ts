@@ -72,9 +72,14 @@ test("Episode 3: Multi-scenario mechanisms and inequality constraints", async ({
     commands: ["Four-Bar Linkage", "Scenarios", "Camera Tripod (>=", "Guyed Mast (<="],
   });
 
-  await page.goto(`${appUrl}/demo/index.html?sample=four-bar`);
-  await expect(page.locator("#sample-title")).toHaveText("Four-Bar Linkage");
-  await expect(page.locator("#scenario-wrap")).toHaveClass(/visible/);
+  await page.goto(`${appUrl}/demo/index.html?sample=four-bar&open=document`);
+  const cad = page.locator("point-cad");
+  const docPanel = cad.locator('[data-window="document"]');
+  const windowBar = cad.locator('[aria-label="Tool windows"]');
+  await expect(page.locator("#sample-select")).toHaveValue("four-bar");
+  await expect(docPanel.locator(".pc-doc-title")).toHaveText("Four-Bar Linkage");
+  const scenarioSelect = docPanel.locator(".pc-doc-scenario-sel");
+  await expect(scenarioSelect).toBeVisible();
 
   await narrator.say(page, NARRATION.intro);
   await demo.capture(
@@ -83,7 +88,6 @@ test("Episode 3: Multi-scenario mechanisms and inequality constraints", async ({
     "Four-Bar Linkage mechanism solved across multiple crank-angle scenarios.",
   );
 
-  const scenarioSelect = page.locator("#scenario-select");
   const scenarioValues = await scenarioSelect
     .locator("option")
     .evaluateAll((opts) => opts.map((o) => (o as HTMLOptionElement).value));
@@ -101,7 +105,8 @@ test("Episode 3: Multi-scenario mechanisms and inequality constraints", async ({
 
   await narrator.speakDuring(page, NARRATION.tripod, async () => {
     await demoSelect(page, page.locator("#sample-select"), "tripod", paced, 450);
-    await expect(page.locator("#sample-title")).toHaveText("Camera Tripod");
+    await expect(page.locator("#sample-select")).toHaveValue("tripod");
+    await expect(docPanel.locator(".pc-doc-title")).toHaveText("Camera Tripod");
   });
 
   await narrator.speakDuring(page, NARRATION.inequality, async () => {
@@ -115,8 +120,20 @@ test("Episode 3: Multi-scenario mechanisms and inequality constraints", async ({
 
   await narrator.speakDuring(page, NARRATION.mast, async () => {
     await demoSelect(page, page.locator("#sample-select"), "guyed-mast", paced, 450);
-    await expect(page.locator("#sample-title")).toHaveText("Guyed Radio Mast");
-    await demoClick(page, page.locator("#solve"), paced, 400);
+    await expect(page.locator("#sample-select")).toHaveValue("guyed-mast");
+    await expect(docPanel.locator(".pc-doc-title")).toHaveText("Guyed Radio Mast");
+    await demoClick(
+      page,
+      windowBar.getByRole("button", { name: "Solve", exact: true }),
+      paced,
+      300,
+    );
+    await demoClick(
+      page,
+      cad.locator('[data-window="solve"]').getByRole("button", { name: "Solve", exact: true }),
+      paced,
+      400,
+    );
   });
   await demo.capture(
     page,

@@ -6,6 +6,7 @@ import {
   setupEpisode,
   showIntroSplash,
   showOutroSplash,
+  waitForSampleLoaded,
   type EpisodeContext,
 } from "../fixtures/demoHarness";
 
@@ -71,9 +72,9 @@ test("Episode 1: 3D parametric sketching, tool windows, and camera views", async
     commands: ["Roof Truss", "Constraints & Script", "Solve & DOF", "3D Views"],
   });
 
-  await page.goto(`${appUrl}/demo/index.html?sample=truss`);
-  await expect(page.locator("#sample-title")).toHaveText("Roof Truss");
-  await expect(page.locator("#log")).toContainText('loaded sample "Roof Truss"');
+  await page.goto(`${appUrl}/demo/index.html?sample=truss&open=constraints,script`);
+  const cad = page.locator("point-cad");
+  await waitForSampleLoaded(page, "truss", "Roof Truss");
 
   await narrator.say(page, NARRATION.intro);
   await demo.capture(
@@ -84,7 +85,6 @@ test("Episode 1: 3D parametric sketching, tool windows, and camera views", async
 
   await narrator.say(page, NARRATION.truss);
 
-  const cad = page.locator("point-cad");
   const windowBar = cad.locator('[aria-label="Tool windows"]');
   const viewBar = cad.locator('[aria-label="View"]');
 
@@ -142,7 +142,12 @@ test("Episode 1: 3D parametric sketching, tool windows, and camera views", async
 
   await narrator.speakDuring(page, NARRATION.orbit, async () => {
     await demoOrbitViewport(page, 140, -60, paced);
-    await demoClick(page, page.locator("#solve"), paced, 400);
+    await demoClick(
+      page,
+      cad.locator('[data-window="solve"]').getByRole("button", { name: "Solve", exact: true }),
+      paced,
+      400,
+    );
   });
 
   await narrator.say(page, NARRATION.closing);

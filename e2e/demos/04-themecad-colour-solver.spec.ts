@@ -72,15 +72,14 @@ test("Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios", async (
     commands: ["space oklab", "WCAG Contrast", "Multi-Theme", "Live Preview"],
   });
 
-  await page.goto(`${appUrl}/index.html`);
+  await page.goto(`${appUrl}/index.html?open=preview,swatches`);
   await expect(page.locator("header h1")).toHaveText("Theme CAD");
   const cad = page.locator("point-cad");
   const windowBar = cad.locator('[aria-label="Tool windows"]');
-  const themeTabs = cad.locator(".pc-theme-tabs button");
-  await expect(themeTabs.first()).toBeVisible();
+  const swatchesTabs = cad.locator('[data-window="swatches"] .pc-theme-tabs');
+  await expect(swatchesTabs.locator("button").first()).toBeVisible();
 
   // Arrange Preview on the left and Swatches on the right so the 3D OKLab solid stays clear
-  await windowBar.getByRole("button", { name: "Script", exact: true }).click();
   await positionPanel(page, "preview", 16, 56);
   await positionPanel(page, "swatches", 1020, 56);
 
@@ -95,9 +94,7 @@ test("Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios", async (
 
   await narrator.speakDuring(page, NARRATION.scenarios, async () => {
     for (const themeName of ["light", "dim", "midnight", "highContrast", "paper"]) {
-      const btn = cad
-        .locator(".pc-theme-tabs")
-        .getByRole("button", { name: themeName, exact: true });
+      const btn = swatchesTabs.getByRole("button", { name: themeName, exact: true });
       if ((await btn.count()) > 0) {
         await demoClick(page, btn, paced, 450);
       }
@@ -110,15 +107,19 @@ test("Episode 4: ThemeCAD perceptual OKLab colour solver and scenarios", async (
   );
 
   await narrator.speakDuring(page, NARRATION.solve, async () => {
-    const darkBtn = cad
-      .locator(".pc-theme-tabs")
-      .getByRole("button", { name: "dark", exact: true });
+    const darkBtn = swatchesTabs.getByRole("button", { name: "dark", exact: true });
     if ((await darkBtn.count()) > 0) {
       await demoClick(page, darkBtn, paced, 350);
     }
     await demoClick(
       page,
-      page.locator('header button[data-action="solve"]'),
+      windowBar.getByRole("button", { name: "Solve", exact: true }),
+      paced,
+      300,
+    );
+    await demoClick(
+      page,
+      cad.locator('[data-window="solve"]').getByRole("button", { name: "Solve all", exact: true }),
       paced,
       450,
     );

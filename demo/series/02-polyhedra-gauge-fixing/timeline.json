@@ -3,8 +3,8 @@
   "slug": "02-polyhedra-gauge-fixing",
   "title": "Episode 2 — 3D Polyhedra & Rigid-Body Gauge Fixing",
   "projectName": "Point-CAD",
-  "generatedAt": "2026-12-18T17:49:35.180Z",
-  "clockOriginEpochMs": 1797616115262,
+  "generatedAt": "2026-12-25T14:20:45.547Z",
+  "clockOriginEpochMs": 1798208383680,
   "viewport": {
     "width": 1440,
     "height": 1000
@@ -13,26 +13,26 @@
     "videoRelPath": "video.mp4",
     "srtRelPath": "video.srt",
     "vttRelPath": "video.vtt",
-    "durationMs": 55440,
-    "rawVideoDurationMs": 54920
+    "durationMs": 57120,
+    "rawVideoDurationMs": 56600
   },
   "segments": {
     "introSplash": {
       "startMs": 2,
-      "endMs": 2509,
-      "durationMs": 2507,
+      "endMs": 2462,
+      "durationMs": 2460,
       "label": "3D Polyhedra & Gauge Fixing"
     },
     "gameplay": {
-      "startMs": 2509,
-      "endMs": 51112,
-      "durationMs": 48603,
+      "startMs": 2462,
+      "endMs": 52726,
+      "durationMs": 50264,
       "label": "gameplay"
     },
     "outroSplash": {
-      "startMs": 51112,
-      "endMs": 55014,
-      "durationMs": 3902,
+      "startMs": 52726,
+      "endMs": 56613,
+      "durationMs": 3887,
       "label": "Explore Point-CAD"
     },
     "sections": [
@@ -40,8 +40,8 @@
         "title": "Episode 2: 3D polyhedra solving and rigid-body gauge fixing",
         "status": "passed",
         "startMs": 0,
-        "endMs": 55017,
-        "durationMs": 55093
+        "endMs": 56615,
+        "durationMs": 56676
       }
     ]
   },
@@ -50,32 +50,37 @@
       "kind": "splash_intro",
       "label": "3D Polyhedra & Gauge Fixing",
       "startMs": 2,
-      "endMs": 2509,
+      "endMs": 2462,
       "box": {
-        "x": 166.1,
-        "y": 311,
-        "width": 1107.7,
-        "height": 404.3,
-        "normX": 0.1154,
-        "normY": 0.311,
-        "normWidth": 0.7693,
-        "normHeight": 0.4043
+        "x": 167.2,
+        "y": 313.7,
+        "width": 1105.6,
+        "height": 403.5,
+        "normX": 0.1161,
+        "normY": 0.3137,
+        "normWidth": 0.7678,
+        "normHeight": 0.4035
       },
       "data": {
         "badge": "Episode 2",
         "title": "3D Polyhedra & Gauge Fixing",
         "subtitle": "Solve unanchored 3D polyhedra with automatic origin centering and principal-axis alignment.",
-        "commands": ["Tetrahedron", "Gauge Fixing", "Octahedron", "Free Variables"],
+        "commands": [
+          "Tetrahedron",
+          "Gauge Fixing",
+          "Octahedron",
+          "Free Variables"
+        ],
         "theme": "system"
       },
       "id": 1,
-      "durationMs": 2507
+      "durationMs": 2460
     },
     {
       "kind": "narration",
       "label": "cue-1",
-      "startMs": 2708,
-      "endMs": 10308,
+      "startMs": 3157,
+      "endMs": 10757,
       "durationMs": 7600,
       "data": {
         "cueIndex": 1,
@@ -88,8 +93,8 @@
     {
       "kind": "narration",
       "label": "cue-2",
-      "startMs": 10772,
-      "endMs": 19812,
+      "startMs": 11218,
+      "endMs": 20258,
       "durationMs": 9040,
       "data": {
         "cueIndex": 2,
@@ -102,21 +107,21 @@
     {
       "kind": "click",
       "label": "Solve",
-      "startMs": 11477,
-      "endMs": 11958,
+      "startMs": 11918,
+      "endMs": 12414,
       "point": {
-        "x": 342.5,
-        "y": 108.6,
-        "normX": 0.2379,
-        "normY": 0.1086
+        "x": 432.4,
+        "y": 75.1,
+        "normX": 0.3002,
+        "normY": 0.0751
       },
       "box": {
-        "x": 315.4,
-        "y": 94.5,
+        "x": 405.2,
+        "y": 61,
         "width": 54.3,
         "height": 28.2,
-        "normX": 0.219,
-        "normY": 0.0945,
+        "normX": 0.2814,
+        "normY": 0.061,
         "normWidth": 0.0377,
         "normHeight": 0.0282
       },
@@ -127,29 +132,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 10773
+        "glideStartMs": 11219
       },
       "id": 4,
-      "durationMs": 481
+      "durationMs": 496
     },
     {
       "kind": "click",
       "label": "Center",
-      "startMs": 12687,
-      "endMs": 13164,
+      "startMs": 13160,
+      "endMs": 13677,
       "point": {
         "x": 1073.6,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.7456,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1042.1,
-        "y": 94.5,
+        "y": 61,
         "width": 63,
         "height": 28.2,
         "normX": 0.7237,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0437,
         "normHeight": 0.0282
       },
@@ -160,16 +165,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 11958
+        "glideStartMs": 12414
       },
       "id": 5,
-      "durationMs": 477
+      "durationMs": 517
     },
     {
       "kind": "screenshot",
       "label": "01-tetrahedron-gauge-fixed",
-      "startMs": 20292,
-      "endMs": 20417,
+      "startMs": 20739,
+      "endMs": 21248,
       "data": {
         "slug": "01-tetrahedron-gauge-fixed",
         "narrative": "Regular Tetrahedron solved with automatic rigid-body gauge fixing.",
@@ -177,13 +182,13 @@
         "index": 1
       },
       "id": 6,
-      "durationMs": 125
+      "durationMs": 509
     },
     {
       "kind": "narration",
       "label": "cue-3",
-      "startMs": 20418,
-      "endMs": 27778,
+      "startMs": 21248,
+      "endMs": 28608,
       "durationMs": 7360,
       "data": {
         "cueIndex": 3,
@@ -196,8 +201,8 @@
     {
       "kind": "select",
       "label": "sample-select",
-      "startMs": 20418,
-      "endMs": 21643,
+      "startMs": 21249,
+      "endMs": 22492,
       "point": {
         "x": 324.7,
         "y": 23.5,
@@ -224,13 +229,13 @@
         "value": "octahedron"
       },
       "id": 8,
-      "durationMs": 1225
+      "durationMs": 1243
     },
     {
       "kind": "narration",
       "label": "cue-4",
-      "startMs": 28243,
-      "endMs": 35603,
+      "startMs": 29074,
+      "endMs": 36434,
       "durationMs": 7360,
       "data": {
         "cueIndex": 4,
@@ -243,21 +248,21 @@
     {
       "kind": "click",
       "label": "Constraints",
-      "startMs": 28954,
-      "endMs": 29343,
+      "startMs": 29781,
+      "endMs": 30176,
       "point": {
-        "x": 204.7,
-        "y": 108.6,
-        "normX": 0.1421,
-        "normY": 0.1086
+        "x": 294.5,
+        "y": 75.1,
+        "normX": 0.2045,
+        "normY": 0.0751
       },
       "box": {
-        "x": 158.8,
-        "y": 94.5,
+        "x": 248.7,
+        "y": 61,
         "width": 91.8,
         "height": 28.2,
-        "normX": 0.1103,
-        "normY": 0.0945,
+        "normX": 0.1727,
+        "normY": 0.061,
         "normWidth": 0.0637,
         "normHeight": 0.0282
       },
@@ -268,29 +273,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 28243
+        "glideStartMs": 29075
       },
       "id": 10,
-      "durationMs": 389
+      "durationMs": 395
     },
     {
       "kind": "click",
       "label": "Script",
-      "startMs": 30081,
-      "endMs": 30462,
+      "startMs": 30911,
+      "endMs": 31312,
       "point": {
-        "x": 283,
-        "y": 108.6,
-        "normX": 0.1965,
-        "normY": 0.1086
+        "x": 372.8,
+        "y": 75.1,
+        "normX": 0.2589,
+        "normY": 0.0751
       },
       "box": {
-        "x": 254.6,
-        "y": 94.5,
+        "x": 344.4,
+        "y": 61,
         "width": 56.8,
         "height": 28.2,
-        "normX": 0.1768,
-        "normY": 0.0945,
+        "normX": 0.2392,
+        "normY": 0.061,
         "normWidth": 0.0394,
         "normHeight": 0.0282
       },
@@ -301,29 +306,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 29343
+        "glideStartMs": 30176
       },
       "id": 11,
-      "durationMs": 381
+      "durationMs": 401
     },
     {
       "kind": "click",
       "label": "Variables",
-      "startMs": 31155,
-      "endMs": 31611,
+      "startMs": 32038,
+      "endMs": 32493,
       "point": {
-        "x": 51.9,
-        "y": 108.6,
-        "normX": 0.036,
-        "normY": 0.1086
+        "x": 141.7,
+        "y": 75.1,
+        "normX": 0.0984,
+        "normY": 0.0751
       },
       "box": {
-        "x": 13,
-        "y": 94.5,
+        "x": 102.8,
+        "y": 61,
         "width": 77.8,
         "height": 28.2,
-        "normX": 0.009,
-        "normY": 0.0945,
+        "normX": 0.0714,
+        "normY": 0.061,
         "normWidth": 0.054,
         "normHeight": 0.0282
       },
@@ -334,29 +339,29 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 30462
+        "glideStartMs": 31312
       },
       "id": 12,
-      "durationMs": 456
+      "durationMs": 455
     },
     {
       "kind": "click",
       "label": "Points",
-      "startMs": 32331,
-      "endMs": 32782,
+      "startMs": 33238,
+      "endMs": 33682,
       "point": {
-        "x": 124.8,
-        "y": 108.6,
-        "normX": 0.0867,
-        "normY": 0.1086
+        "x": 214.6,
+        "y": 75.1,
+        "normX": 0.1491,
+        "normY": 0.0751
       },
       "box": {
-        "x": 94.8,
-        "y": 94.5,
+        "x": 184.6,
+        "y": 61,
         "width": 60,
         "height": 28.2,
-        "normX": 0.0658,
-        "normY": 0.0945,
+        "normX": 0.1282,
+        "normY": 0.061,
         "normWidth": 0.0417,
         "normHeight": 0.0282
       },
@@ -367,16 +372,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 31611
+        "glideStartMs": 32493
       },
       "id": 13,
-      "durationMs": 451
+      "durationMs": 444
     },
     {
       "kind": "screenshot",
       "label": "02-octahedron-variables-points",
-      "startMs": 36084,
-      "endMs": 36237,
+      "startMs": 36919,
+      "endMs": 37456,
       "data": {
         "slug": "02-octahedron-variables-points",
         "narrative": "Regular Octahedron with Variables and Points panels showing the solved free diagonal.",
@@ -384,13 +389,13 @@
         "index": 2
       },
       "id": 14,
-      "durationMs": 153
+      "durationMs": 537
     },
     {
       "kind": "narration",
       "label": "cue-5",
-      "startMs": 36237,
-      "endMs": 42877,
+      "startMs": 37456,
+      "endMs": 44096,
       "durationMs": 6640,
       "data": {
         "cueIndex": 5,
@@ -403,21 +408,21 @@
     {
       "kind": "click",
       "label": "Fit",
-      "startMs": 38023,
-      "endMs": 38478,
+      "startMs": 39276,
+      "endMs": 39783,
       "point": {
         "x": 1138.5,
-        "y": 108.6,
+        "y": 75.1,
         "normX": 0.7906,
-        "normY": 0.1086
+        "normY": 0.0751
       },
       "box": {
         "x": 1120.1,
-        "y": 94.5,
+        "y": 61,
         "width": 36.8,
         "height": 28.2,
         "normX": 0.7778,
-        "normY": 0.0945,
+        "normY": 0.061,
         "normWidth": 0.0256,
         "normHeight": 0.0282
       },
@@ -428,16 +433,16 @@
       },
       "data": {
         "button": "left",
-        "glideStartMs": 37305
+        "glideStartMs": 38540
       },
       "id": 16,
-      "durationMs": 455
+      "durationMs": 507
     },
     {
       "kind": "screenshot",
       "label": "03-octahedron-orbited",
-      "startMs": 43359,
-      "endMs": 43507,
+      "startMs": 44581,
+      "endMs": 45118,
       "data": {
         "slug": "03-octahedron-orbited",
         "narrative": "Orbited 3D view of the solved Regular Octahedron.",
@@ -445,13 +450,13 @@
         "index": 3
       },
       "id": 17,
-      "durationMs": 148
+      "durationMs": 537
     },
     {
       "kind": "narration",
       "label": "cue-6",
-      "startMs": 43507,
-      "endMs": 50627,
+      "startMs": 45119,
+      "endMs": 52239,
       "durationMs": 7120,
       "data": {
         "cueIndex": 6,
@@ -464,17 +469,17 @@
     {
       "kind": "splash_outro",
       "label": "Explore Point-CAD",
-      "startMs": 51112,
-      "endMs": 55014,
+      "startMs": 52726,
+      "endMs": 56613,
       "box": {
-        "x": 166.1,
-        "y": 270.9,
-        "width": 1107.8,
-        "height": 484.4,
-        "normX": 0.1154,
-        "normY": 0.2709,
-        "normWidth": 0.7693,
-        "normHeight": 0.4844
+        "x": 168.4,
+        "y": 276.8,
+        "width": 1103.2,
+        "height": 482.4,
+        "normX": 0.1169,
+        "normY": 0.2768,
+        "normWidth": 0.7661,
+        "normHeight": 0.4824
       },
       "data": {
         "heading": "Explore Point-CAD",
@@ -482,18 +487,18 @@
         "installCmd": "npx themecad solve ui-theme.themecad.js",
         "theme": "dark",
         "qrBox": {
-          "x": 949.5,
-          "y": 373.2,
-          "width": 253.2,
-          "height": 279.9,
-          "normX": 0.6593,
-          "normY": 0.3732,
-          "normWidth": 0.1758,
-          "normHeight": 0.2799
+          "x": 948.5,
+          "y": 378.6,
+          "width": 252.2,
+          "height": 278.8,
+          "normX": 0.6587,
+          "normY": 0.3786,
+          "normWidth": 0.1751,
+          "normHeight": 0.2788
         }
       },
       "id": 19,
-      "durationMs": 3902
+      "durationMs": 3887
     }
   ]
 }

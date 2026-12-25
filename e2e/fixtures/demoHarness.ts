@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   createDemoHarness,
   demoClick,
@@ -97,4 +97,25 @@ export async function positionPanel(
     },
     { winName: name, x: left, y: top },
   );
+}
+
+/**
+ * Wait until the Point-CAD demo page has finished loading and solving a sample.
+ */
+export async function waitForSampleLoaded(
+  page: Page,
+  sampleId: string,
+  sampleTitle: string,
+): Promise<void> {
+  await expect(page.locator("#sample-select")).toHaveValue(sampleId);
+  await expect
+    .poll(async () =>
+      page.evaluate(() => {
+        const cad = document.querySelector("point-cad") as
+          | (HTMLElement & { logs?: string[] })
+          | null;
+        return (cad?.logs ?? []).join("\n");
+      }),
+    )
+    .toContain(`loaded sample "${sampleTitle}"`);
 }

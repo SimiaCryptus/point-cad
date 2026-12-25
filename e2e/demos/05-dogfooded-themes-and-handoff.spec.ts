@@ -69,13 +69,14 @@ test("Episode 5: Dogfooded 12-theme palette, live UI switcher, and Handoff expor
     commands: ["ui-theme.themecad.js", "12 Live Themes", "Handoff CSS & Tokens"],
   });
 
-  await page.goto(`${appUrl}/index.html?src=./ui-theme.themecad.js`);
+  await page.goto(`${appUrl}/index.html?src=./ui-theme.themecad.js&open=preview,swatches`);
   await expect(page.locator("header h1")).toHaveText("Theme CAD");
   const cad = page.locator("point-cad");
   const windowBar = cad.locator('[aria-label="Tool windows"]');
-  await expect(cad.locator(".pc-theme-tabs button").first()).toBeVisible();
+  await expect(
+    cad.locator('[data-window="swatches"] .pc-theme-tabs button').first(),
+  ).toBeVisible();
 
-  await windowBar.getByRole("button", { name: "Script", exact: true }).click();
   await positionPanel(page, "preview", 16, 56);
   await positionPanel(page, "swatches", 1020, 56);
 
